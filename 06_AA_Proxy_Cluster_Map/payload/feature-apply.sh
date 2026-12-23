@@ -1,6 +1,8 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 06 AA Proxy Cluster Map - feature-apply.sh (version 12, 22.12:
+# NAC UNCHAINED - 06 AA Proxy Cluster Map - feature-apply.sh (version 13, 23.12:
+# libiap.so with the one byte that feature 12 changes is known too - 12 no
+# longer takes the CarPlay manoeuvres away; version 12, 22.12:
 # our files in /etc whole or not at all on a full disk, a config edited on
 # Windows; version 11, 22.12: --early - the words for our libraries in the first
 # seconds of a start, by a unit of their own; version 10, 21.12:
@@ -288,6 +290,17 @@ cp_known() {   # is the CarPlay receiver the one our library was made for (and i
     [ "$EARLY" = 1 ] || echo "$cp_sig" > "$CP_OK" 2>/dev/null
     return 0
 }
+# version 13: feature 12 (CarPlay Cover, COVER_FRESH=1) changes one byte of libiap.so, at 0x8694, stock 0, then 1 -
+# far from every place our library reads or steps into (0x12680...0x15f3c). Such a libiap is as good as the known one:
+# its md5 is taken with the stock byte put back, so any other difference still makes it unknown.
+iap_md5() {
+    if [ "$(dd if="$IAP_LIB" bs=1 skip=34452 count=1 2>/dev/null | md5sum)" = "$(printf '\001' | md5sum)" ]; then
+        { dd if="$IAP_LIB" bs=4 count=8613; printf '\000'; dd if="$IAP_LIB" bs=1 skip=34453 count=3
+          dd if="$IAP_LIB" bs=4 skip=8614; } 2>/dev/null | md5sum | cut -c1-32
+    else
+        md5sum "$IAP_LIB" 2>/dev/null | cut -c1-32
+    fi
+}
 iap_known() {  # version 10: are libiap.so and ipod-player the ones our manoeuvre library was made for (and is there their service)?
     [ -f "$IAP_LIB" ] && [ -f "$IAP_PLAYER" ] || return 1
     [ -f "$SYSD/$CPTUNIT" ] || [ -f "$R/lib/systemd/system/$CPTUNIT" ] || return 1
@@ -295,7 +308,7 @@ iap_known() {  # version 10: are libiap.so and ipod-player the ones our manoeuvr
     # checked before and neither size nor time changed since: no md5 at every boot
     [ -f "$IAP_OK" ] && [ "$(cat "$IAP_OK" 2>/dev/null)" = "$ik_sig" ] && return 0
     case " $IAP_MD5S " in
-        *" $(md5sum "$IAP_LIB" 2>/dev/null | cut -c1-32):$(md5sum "$IAP_PLAYER" 2>/dev/null | cut -c1-32) "*) ;;
+        *" $(iap_md5):$(md5sum "$IAP_PLAYER" 2>/dev/null | cut -c1-32) "*) ;;
         *) return 1 ;;
     esac
     [ "$EARLY" = 1 ] || echo "$ik_sig" > "$IAP_OK" 2>/dev/null
