@@ -57,6 +57,9 @@ copy_in() {     # copy_in FILE NAME: FILE of the package -> NAME of the feature 
 . "$ROOT/_framework/fw-detect.sh"
 fw_confirm 07 "$ROOT" 07 || exit 1
 
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
+nacu_show() { :; }
+if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 07-install; fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT/bin" || die "cannot make $FEAT"
@@ -96,6 +99,7 @@ say "done. A REBOOT is needed: the stock services read our drop-ins when they st
 say "and the quieter DLT log starts with the NAC. Nothing has changed before the reboot."
 say "after the reboot: sh /opt/nac-unchained/features/07-debloat/feature-apply.sh --status"
 say "settings: $FEAT/config; undo: sh 07_Debloating/uninstall.sh"
+nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/07] Reboot the NAC now? [y/N] "
 read -r a

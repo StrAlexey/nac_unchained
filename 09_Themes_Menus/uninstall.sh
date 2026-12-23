@@ -27,6 +27,9 @@ ASK=1; [ "$1" = "--no-reboot" ] && ASK=0
 say() { echo "[NAC UNCHAINED/09] $*"; }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
+nacu_show() { :; }
+if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 09-uninstall; fi
 mount -o remount,rw /
 
 # a damaged installation (scripts missing there): undo with the scripts of this folder
@@ -72,6 +75,7 @@ sync
 say "the interface leaves the wrapper with the next reboot - then the themes are stock again"
 say "(until then a selected theme 7 or 8 shows without its pictures)"
 
+nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/09] Reboot the NAC now? [y/N] "
 read -r a

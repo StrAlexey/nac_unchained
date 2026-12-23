@@ -14,7 +14,8 @@ RemainAfterExit=yes
 # /opt is mounted by the stock early-init in the background - possibly after
 # this unit starts (bench 20.11: the framework was skipped at 3 s). So wait
 # for the file instead of checking it once.
-ExecStart=/bin/sh -c 'until test -e /opt/nac-unchained/boot-apply.sh; do usleep 100000; done; exec /bin/sh /opt/nac-unchained/boot-apply.sh'
+# "-": boot-apply.sh ends with 1 when a feature failed; that does not make this unit a failed one
+ExecStart=-/bin/sh -c 'until test -e /opt/nac-unchained/boot-apply.sh; do usleep 100000; done; exec /bin/sh /opt/nac-unchained/boot-apply.sh'
 TimeoutStartSec=120
 
 [Install]

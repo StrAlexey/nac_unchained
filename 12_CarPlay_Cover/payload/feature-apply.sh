@@ -122,6 +122,8 @@ bin_write() {   # FILE SITES new|old WIN EXPECTED-MD5: copy, write our bytes, ch
         printf "$b" | dd bs=1 seek="$o" 1<>"$t" 2>/dev/null
     done
     if [ "$(win_md5 "$t" "$4")" = "$5" ] && [ "$(fsize "$t")" = "$(fsize "$1")" ]; then
+        # byte for byte the emergency copy (made with cp -p) again: also its time, as stock (as 05 does)
+        if [ "$3" = old ] && cmp -s "$BKP/${1##*/}" "$t"; then touch -r "$BKP/${1##*/}" "$t" 2>/dev/null; fi
         sync; mv -f "$t" "$1" && return 0
         rm -f "$t"; say "   cannot swap the patched copy in for $1"; return 1
     fi

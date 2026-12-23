@@ -70,6 +70,9 @@ done
 . "$ROOT/_framework/fw-detect.sh"
 fw_confirm 04 "$ROOT" 04 || exit 1
 
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
+nacu_show() { :; }
+if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 04-install; fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
@@ -112,6 +115,7 @@ say "and the hook (no \"Area not mapped\" over our map) into the navigation when
 say "after the reboot: connect Android Auto, open a navigation app, then switch the NAC to radio:"
 say "the map goes on the cluster. Log: /tmp/nacu-clusternav.log; settings: $FEAT/config"
 say "undo: sh 04_Cluster_Nav_From_Phone/uninstall.sh"
+nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/04] Reboot the NAC now? [y/N] "
 read -r a

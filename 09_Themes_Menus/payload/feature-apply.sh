@@ -95,6 +95,7 @@ if [ "$1" = "--status" ]; then
 fi
 
 if [ "$1" = "--selfcheck" ]; then
+    [ -d "$D" ] || { say "not installed: the selfcheck runs during the installation (sh 09_Themes_Menus/install.sh)"; exit 1; }
     [ -f "$D/selfcheck.sh" ] || { fail "$D/selfcheck.sh is missing - run install.sh again"; exit 1; }
     sc_before=$(ours)
     unshare -m sh "$D/selfcheck.sh"

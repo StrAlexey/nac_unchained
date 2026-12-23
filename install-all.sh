@@ -250,6 +250,14 @@ export NACU_FW_OK
 ANSWERS=""
 if [ -z "$R" ] || [ "${NACU_ASK_FEATURES:-0}" = 1 ]; then questions "$@"; fi
 
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle. The installers inherit this and
+# are told that there was a terminal (_framework/hold.sh).
+[ -t 1 ] && export NACU_ON_TTY=1
+trap '' HUP
+# one writing run at a time, for all the features of this one; the logs of an earlier run go, they would read as this one's
+nacu_unlock() { :; }
+if [ -f "$HERE/_framework/hold.sh" ]; then . "$HERE/_framework/hold.sh"; nacu_lock; fi
+rm -f "${NACU_TMP:-/tmp}"/nacu-*-install.log "${NACU_TMP:-/tmp}/nacu-install-all.log"
 rc=0; DONE=""; FAILED=""
 for n in "$@"; do
     d=$(folder_of "$n")
@@ -288,6 +296,8 @@ echo
 [ -n "$DONE" ] && say "installed:$DONE"
 [ -n "$FAILED" ] && say "!! FAILED:$FAILED - see the lines with !! above"
 say "done (rc=$rc). A reboot applies everything."
+(echo "installed:$DONE  FAILED:$FAILED  rc=$rc" > "${NACU_TMP:-/tmp}/nacu-install-all.log") 2>/dev/null
+nacu_unlock
 if [ -n "$R" ] && [ "${NACU_ASK_REBOOT:-0}" != 1 ]; then exit $rc; fi
 [ -n "$DONE" ] || exit $rc          # nothing was installed: no reboot to offer
 ask "[NAC UNCHAINED] Reboot the NAC now? [y/N] "

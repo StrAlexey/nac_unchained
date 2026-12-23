@@ -128,6 +128,8 @@ bin_write() {   # FILE SITES new|old WIN EXPECTED-MD5: copy, write our bytes, ch
         printf "$b" | dd bs=1 seek="$o" 1<>"$t" 2>/dev/null
     done
     if [ "$(win_md5 "$t" "$4")" = "$5" ] && [ "$(fsize "$t")" = "$(fsize "$1")" ]; then
+        # byte for byte the emergency copy (made with cp -p) again: also its time, as stock (as 05 does)
+        if [ "$3" = old ] && cmp -s "$BKP/${1##*/}" "$t"; then touch -r "$BKP/${1##*/}" "$t" 2>/dev/null; fi
         sync; mv -f "$t" "$1" && return 0
         rm -f "$t"; say "   cannot swap the patched copy in for $1"; return 1
     fi
@@ -180,6 +182,20 @@ grp_undo() {   # the original code back at every one of our places that is patch
     bin_apply 0 "$MAL" $MAL_SIZE $MAL_W3 $MAL_O3 $MAL_N3 "$MAL_S3" "Carlife's adapter"
     bin_apply 0 "$EXC" $EXC_SIZE $EXC_W1 $EXC_O1 $EXC_N1 "$EXC_S1" "CarPlay as source 9" $EXC_V1
 }
+grp_room() {   # before the first write: room for all of it? One place at a time could stop half-way, with no room to undo it
+    # libMediaAppLogic: the running program holds the old file until the reboot, so its room does not come back when
+    # the first patched copy is swapped in: that copy, the next temporary one, and the emergency copy if there is none yet
+    gr=1024
+    [ "$(bin_state "$MAL" $MAL_SIZE $MAL_W1 $MAL_O1 $MAL_N1) $(bin_state "$MAL" $MAL_SIZE $MAL_W2 $MAL_O2 $MAL_N2) $(bin_state "$MAL" $MAL_SIZE $MAL_W3 $MAL_O3 $MAL_N3)" = "patched patched patched" ] || {
+        gr=$((gr + 2 * (MAL_SIZE / 1024 + 1)))
+        [ -f "$BKP/${MAL##*/}" ] || gr=$((gr + MAL_SIZE / 1024 + 1))
+    }
+    gr=$((gr + 2 * (EXC_SIZE / 1024 + 1)))
+    [ -f "$BKP/${EXC##*/}" ] || gr=$((gr + EXC_SIZE / 1024 + 1))
+    free=$(df -k "$(dirname "$MAL")" 2>/dev/null | tail -n 1 | awk '{print $(NF-2)}')
+    [ "${free:-0}" -gt "$gr" ] 2>/dev/null && return 0
+    fail "less than $gr KB free next to $MAL (${free:-0} KB) - not patched"; return 1
+}
 grp_apply_all() {   # WANT: 1 = all 4 places patched, else none; non-zero = left stock
     [ "$1" = 1 ] || { grp_undo; return 0; }
     case "$(grp_state)" in
@@ -189,6 +205,7 @@ grp_apply_all() {   # WANT: 1 = all 4 places patched, else none; non-zero = left
             grp_undo; return 1 ;;
     esac
     # original, or mixed (an earlier run stopped half-way): patch what is still original
+    grp_room || { grp_undo; return 1; }
     ga_f0=$FAILS
     bin_apply 1 "$MAL" $MAL_SIZE $MAL_W1 $MAL_O1 $MAL_N1 "$MAL_S1" "CarPlay no longer skipped" &&
     bin_apply 1 "$MAL" $MAL_SIZE $MAL_W2 $MAL_O2 $MAL_N2 "$MAL_S2" "adapter key 12" &&

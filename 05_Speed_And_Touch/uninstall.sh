@@ -23,6 +23,9 @@ ASK=1; [ "$1" = "--no-reboot" ] && ASK=0
 say() { echo "[NAC UNCHAINED/05] $*"; }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
+nacu_show() { :; }
+if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 05-uninstall; fi
 mount -o remount,rw /
 
 # a damaged installation (no feature-apply.sh there): undo with the one from this folder
@@ -59,6 +62,7 @@ udevadm control --reload 2>/dev/null
 sync
 say "the frame rate is stock again; the fast touch and Android Auto at 60 stay until the reboot"
 
+nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/05] Reboot the NAC now? [y/N] "
 read -r a

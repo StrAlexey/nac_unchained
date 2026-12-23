@@ -216,6 +216,9 @@ changed=0; FAILS=0
 
 say() { echo "$ID: $*"; }
 fail() { echo "$ID: !! $*"; FAILS=$((FAILS + 1)); }
+if [ "$EARLY" = 1 ] && [ ! -d "$D" ]; then
+    say "not installed: nothing to do (sh 06_AA_Proxy_Cluster_Map/install.sh)"; exit 0
+fi
 rw() { [ "$changed" = 1 ] || mount -o remount,rw / 2>/dev/null; changed=1; }
 uptime_s() { up_s=0; read -r up_s up_r < "$UPTIME" 2>/dev/null; echo "$up_s"; }      # seconds since the NAC started
 present() { if [ -e "$1" ] || [ -L "$1" ]; then echo present; else echo absent; fi; }

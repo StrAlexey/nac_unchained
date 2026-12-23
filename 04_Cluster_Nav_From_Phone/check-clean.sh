@@ -150,3 +150,4 @@ if cp "$OUT" "$HERE/" 2>/dev/null; then
 else
     echo "[NAC UNCHAINED/04] report stays in $OUT"
 fi
+[ "$LEFT" = 0 ]

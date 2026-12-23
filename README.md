@@ -4,6 +4,15 @@ A set of add-ons ("features") for the **NAC Wave 4** head unit (HW19 and HW21). 
 
 The features are installed on the NAC's working file system and survive reboots. Each one installs and uninstalls on its own: any combination, in any order. Factory files are never replaced as a whole. A feature changes only its own line, block or a few bytes, and restores exactly those on removal.
 
+## What this fork adds
+
+This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained) v1.5. It adds:
+
+- features **10–13** for CarPlay: the track and the album cover on the cluster, map drag, 60 pictures per second;
+- installers that finish even if the connection drops, and do not run two at a time.
+
+What was changed, why, and what was and was not checked: **[FORK_CHANGES.md](FORK_CHANGES.md)**.
+
 ## READ THIS FIRST
 
 The features were tested, and are known to work, **only on a Peugeot 3008 (P84)**.
@@ -69,6 +78,10 @@ sh 02_Wireless_AA_CarPlay/install.sh
 
 Always run the scripts as `sh <script>`: a USB stick on the NAC is mounted without execute permission.
 
+**If the connection drops** while a script is writing, the script goes on to its end. Run at a terminal, `install.sh` and `uninstall.sh` therefore show their output when the writing is done, not line by line, and keep it in `/tmp/nacu-<NN>-install.log` or `/tmp/nacu-<NN>-uninstall.log` until the next reboot. After reconnecting, read that file; `install-all.sh` and `uninstall-all.sh` also leave a one-line result in `/tmp/nacu-install-all.log` or `/tmp/nacu-uninstall-all.log`.
+
+**One change at a time.** While an install or uninstall is running, a second one refuses with `another install or uninstall is still running`: wait until the first has ended, do not reboot in the middle of it. This protection covers a dropped telnet or SSH session with a terminal; do not pipe the output of an installer back over the link.
+
 ## Uninstallation
 
 ```
@@ -76,7 +89,8 @@ sh uninstall-all.sh
 ```
 - The dialog lists the installed features and asks which ones to remove.
 - By numbers, without questions: `sh uninstall-all.sh 03`. One feature on its own: `sh 03_True_Fullscreen/uninstall.sh`.
-- After the reboot you can check that a feature left nothing behind: `sh 07_Debloating/check-clean.sh` (read-only; every feature has its own).
+- After the reboot you can check that a feature left nothing behind: `sh 07_Debloating/check-clean.sh` (read-only; every feature has its own). It ends with exit code 0 when nothing is left and 1 when there are `LEFT` lines.
+- A factory file that is back to its factory content gets its factory time back too.
 - When the last feature is removed, the shared part (`nac-unchained.service`) goes with it.
 - Backup copies of factory files in `/opt/nac-unchained/backup` are kept on purpose.
 
@@ -95,6 +109,12 @@ sh uninstall-all.sh
 
 ## What's new
 
+- **Not released yet**
+  - **All features:** a dropped connection no longer cuts an install or uninstall in the middle, and two of them cannot run at once.
+  - **All features:** after removal the restored factory files also have their factory time.
+  - **02, 04, 05, 06, 07, 08:** `check-clean.sh` ends with exit code 1 when something is left.
+  - **02, 06, 08, 09:** a feature that is not installed no longer says "run install.sh again".
+  - **Boot hook:** reports a failure by its exit code and keeps the newer half of a grown log instead of emptying it.
 - **v1.5**
   - **02:** fixed phone calls and Siri in wireless CarPlay.
   - **06:** maneuvers from CarPlay on the cluster's own navigation widget (iPhone on a cable; Apple Maps and Google Maps, but not Waze: it does not give them to the car).

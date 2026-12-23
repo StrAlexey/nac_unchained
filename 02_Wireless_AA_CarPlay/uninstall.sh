@@ -26,6 +26,9 @@ ASK=1; [ "$1" = "--no-reboot" ] && ASK=0
 say() { echo "[NAC UNCHAINED/02] $*"; }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
+nacu_show() { :; }
+if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 02-uninstall; fi
 mount -o remount,rw /
 
 # a damaged installation (no feature-apply.sh there): undo with the one from this folder
@@ -83,6 +86,7 @@ sync
 say "the transport leaves the Android Auto service with the next reboot (until then nobody asks it to connect);"
 say "so do the CarPlay libraries in the media and CarPlay services (their switch files are gone: they do nothing)"
 
+nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/02] Reboot the NAC now? [y/N] "
 read -r a

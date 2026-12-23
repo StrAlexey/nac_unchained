@@ -79,6 +79,10 @@ Expected:
 - there are `Convert picture from path` and `Convert picture size` lines and **no** `Can not find extension` line;
 - the cover on the Music screen matches the song; what the cluster shows you will see for yourself.
 
+## Together with feature 06
+
+Feature 06 checks `libiap.so` as a whole before it puts the CarPlay manoeuvres on the cluster. From its version 13 it knows the byte changed here. An **older 06** (NAC UNCHAINED 1.5) does not: after the reboot the manoeuvres are gone, and `/tmp/nac-unchained.log` says `libiap.so or ipod-player is not a known one`. Nothing else is affected. Install 06 from this folder too (your settings are kept): `sh 06_AA_Proxy_Cluster_Map/install.sh`. The installer of 12 says so when it finds an older 06.
+
 ## If something behaves oddly
 
 SSH does not depend on the cluster or the player. If one thing is wrong, switch off **only that one** (the switches are independent):

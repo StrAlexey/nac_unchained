@@ -109,7 +109,8 @@ one_part() {   # one_part <part file> <library>: our part of one more shared lis
     else fail "cannot write $1"; fi
 }
 cp_why_not() { # why wireless CarPlay cannot be switched on here (nothing = it can)
-    [ -f "$D/libnacu02cpw.so" ] && [ -f "$D/libnacu02dipo.so" ] && [ -f "$D/wireless-cp-run.sh" ] && [ -f "$D/$CPUNIT" ] ||
+    # "status" of a feature that is not installed: no files of its own to miss yet, only whether this NAC would do
+    { [ "$1" = status ] && [ ! -d "$D" ]; } || { [ -f "$D/libnacu02cpw.so" ] && [ -f "$D/libnacu02dipo.so" ] && [ -f "$D/wireless-cp-run.sh" ] && [ -f "$D/$CPUNIT" ]; } ||
         { echo "a file of the feature is missing (libnacu02cpw.so, libnacu02dipo.so, wireless-cp-run.sh or $CPUNIT) - run install.sh again"; return; }
     [ -f "$SYSD/mms.service" ] && [ -f "$SYSD/oip-pi-dipo.service" ] && [ -f "$SYSD/mdnsd.service" ] ||
         { echo "this NAC has no media, CarPlay or Bonjour service (mms, oip-pi-dipo, mdnsd)"; return; }
@@ -180,7 +181,7 @@ if [ "$1" = "--status" ]; then
     say "  transport: our part $PART: $(present "$PART"); the shared drop-in $SHARED: $(present "$SHARED"), our library $sh_t"
     say "  watcher unit        $UNIT_DST: $(present "$UNIT_DST"), enabled: $(present "$UNIT_WANTS")"
     say "  program files       $(present "$D/libnacu02wl.so") / $(present "$D/wireless-aa-run.sh")"
-    cw=$(cp_why_not)
+    cw=$(cp_why_not status)
     say "  wireless CarPlay: CARPLAY=$CARPLAY$([ -z "$cw" ] || echo "; cannot be on here: $cw")"
     say "    parts $(present "$PART_MMS") / $(present "$PART_DIPO"); watcher unit $(present "$CPUNIT_DST"), enabled: $(present "$CPUNIT_WANTS"); switch files $(present "$CPW_SWITCH") / $(present "$DIPO_SWITCH")"
     say "    program files $(present "$D/libnacu02cpw.so") / $(present "$D/libnacu02dipo.so") / $(present "$D/wireless-cp-run.sh")"

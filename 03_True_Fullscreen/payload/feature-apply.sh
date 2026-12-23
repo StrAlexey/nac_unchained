@@ -177,6 +177,13 @@ bin_write() {   # FILE SITES new|old WIN EXPECTED-MD5: copy, write our bytes, ch
         printf "$b" | dd bs=1 seek="$o" 1<>"$t" 2>/dev/null
     done
     if [ "$(win_md5 "$t" "$4")" = "$5" ] && [ "$(fsize "$t")" = "$(fsize "$1")" ]; then
+        # byte for byte an emergency copy (made with cp -p) again: also its time, as stock (as 05 does). The copy
+        # of this feature, or of another one that patches the same library: theirs may be the stock one
+        if [ "$3" = old ]; then
+            for nb in "$BKP/${1##*/}" "${BKP%/*}"/*/"${1##*/}"; do
+                cmp -s "$nb" "$t" && { touch -r "$nb" "$t" 2>/dev/null; break; }
+            done
+        fi
         sync; mv -f "$t" "$1" && return 0
         rm -f "$t"; say "   cannot swap the patched copy in for $1"; return 1
     fi
@@ -404,6 +411,7 @@ for n in $SB_FILES; do
     fi
     if [ "$SIDEBARS" != 1 ]; then
         if txt_put "$f" mmc blk_out "$f"; then say "removed our block from $f"
+            if cmp -s "$BKP/$n" "$f"; then touch -r "$BKP/$n" "$f" 2>/dev/null; fi    # the stock file again: its time too
         else fail "could not remove our block from $f"; fi
         continue
     fi
@@ -443,7 +451,7 @@ fi
 # ---- 5. CarPlay across the whole screen (only with side panels that can hide) ----------
 CP_WANT=0
 if [ "$CARPLAY_FULLSCREEN" = 1 ]; then
-    if [ "$SIDEBARS" != 1 ]; then say "CARPLAY_FULLSCREEN needs the side panels that hide (SIDEBARS) - CarPlay stays stock"
+    if [ "$SIDEBARS" != 1 ]; then say "CARPLAY_FULLSCREEN needs the side panels that hide (SIDEBARS, off too while AA_CFG is 0 or Android Auto is not patched) - CarPlay stays stock"
     elif [ "$CAN_HIDE" != 1 ]; then say "a side panel would not hide (the line with !! above) - CarPlay stays stock"
     else CP_WANT=1; fi
 fi

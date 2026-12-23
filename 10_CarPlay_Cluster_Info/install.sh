@@ -44,6 +44,9 @@ fw_confirm 10 "$ROOT" 10 || exit 1
 # before anything is written: is every place to patch the known one?
 sh "$HERE/payload/feature-apply.sh" --check || die "nothing was changed: the places to patch are not the known 44.07.33.32 or 44.06.44.22 ones (other firmware, or another change there)"
 
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
+nacu_show() { :; }
+if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 10-install; fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
@@ -78,6 +81,7 @@ fi
 say "done. A REBOOT is needed: the patched program and library load at start-up."
 say "after the reboot: play music in CarPlay and look at the media view of the cluster (it may be titled iPod)"
 say "undo: sh 10_CarPlay_Cluster_Info/uninstall.sh"
+nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/10] Reboot the NAC now? [y/N] "
 read -r a

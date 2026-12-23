@@ -42,6 +42,9 @@ fw_confirm 11 "$ROOT" 11 || exit 1
 # before anything is written: is every place to patch the known one?
 sh "$HERE/payload/feature-apply.sh" --check || die "nothing was changed: the place to patch is not the known 44.07.33.32 or 44.06.44.22 one (other firmware, or another change there)"
 
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
+nacu_show() { :; }
+if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 11-install; fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
@@ -76,6 +79,7 @@ fi
 say "done. A REBOOT is needed: the CarPlay service loads the library at start-up."
 say "after the reboot: in a CarPlay map, drag it with one finger"
 say "undo: sh 11_CarPlay_Map_Drag/uninstall.sh"
+nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/11] Reboot the NAC now? [y/N] "
 read -r a

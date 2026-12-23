@@ -65,6 +65,9 @@ config2() {     # a version 1 config (before Android Auto at 60) as version 2: y
 . "$ROOT/_framework/fw-detect.sh"
 fw_confirm 05 "$ROOT" 05 || exit 1
 
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
+nacu_show() { :; }
+if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 05-install; fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
@@ -104,6 +107,7 @@ say "done. The frame rate is full now; the fast touch and Android Auto at 60 sta
 say "check after the reboot: sh /opt/nac-unchained/features/05-speed-touch/feature-apply.sh --status"
 say "log of the touch relay: /tmp/nacu05-touchd.log; settings: $FEAT/config"
 say "undo: sh 05_Speed_And_Touch/uninstall.sh"
+nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/05] Reboot the NAC now? [y/N] "
 read -r a

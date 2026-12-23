@@ -82,6 +82,9 @@ fi
 . "$ROOT/_framework/fw-detect.sh"
 fw_confirm 02 "$ROOT" 02 || exit 1
 
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
+nacu_show() { :; }
+if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 02-install; fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
@@ -137,6 +140,7 @@ say "and the CarPlay libraries into the media and CarPlay services (wireless Car
 say "after the reboot: the NAC's hotspot on, the phone joined to it with its head unit server running -"
 say "Android Auto comes up by itself within seconds. Log: /tmp/nacu02-wireless-aa.log; settings: $FEAT/config"
 say "undo: sh 02_Wireless_AA_CarPlay/uninstall.sh"
+nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/02] Reboot the NAC now? [y/N] "
 read -r a

@@ -94,6 +94,13 @@ bin_write() {   # FILE SITES new|old WIN EXPECTED-MD5: copy, write our bytes, ch
         printf "$b" | dd bs=1 seek="$o" 1<>"$t" 2>/dev/null
     done
     if [ "$(win_md5 "$t" "$4")" = "$5" ] && [ "$(fsize "$t")" = "$(fsize "$1")" ]; then
+        # byte for byte an emergency copy (made with cp -p) again: also its time, as stock (as 05 does). The copy
+        # of this feature, or of another one that patches the same library: theirs may be the stock one
+        if [ "$3" = old ]; then
+            for nb in "$BKP/${1##*/}" "${BKP%/*}"/*/"${1##*/}"; do
+                cmp -s "$nb" "$t" && { touch -r "$nb" "$t" 2>/dev/null; break; }
+            done
+        fi
         sync; mv -f "$t" "$1" && return 0
         rm -f "$t"; say "   cannot swap the patched copy in for $1"; return 1
     fi

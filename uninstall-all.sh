@@ -123,6 +123,14 @@ else
     set -f; set -- $args; set +f
 fi
 
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle. The uninstallers inherit this and
+# are told that there was a terminal (_framework/hold.sh).
+[ -t 1 ] && export NACU_ON_TTY=1
+trap '' HUP
+# one writing run at a time, for all the features of this one; the logs of an earlier run go, they would read as this one's
+nacu_unlock() { :; }
+if [ -f "$HERE/_framework/hold.sh" ]; then . "$HERE/_framework/hold.sh"; nacu_lock; fi
+rm -f "${NACU_TMP:-/tmp}"/nacu-*-uninstall.log "${NACU_TMP:-/tmp}/nacu-uninstall-all.log"
 rc=0; DONE=""; FAILED=""; CHECKS=""
 for n in "$@"; do
     d=$(folder_of "$n")
@@ -148,6 +156,8 @@ if [ -n "$CHECKS" ]; then
     for c in $CHECKS; do say "   sh $c"; done
 fi
 say "done (rc=$rc). A reboot completes the removal."
+(echo "removed:$DONE  FAILED:$FAILED  rc=$rc" > "${NACU_TMP:-/tmp}/nacu-uninstall-all.log") 2>/dev/null
+nacu_unlock
 if [ -n "$R" ] && [ "${NACU_ASK_REBOOT:-0}" != 1 ]; then exit $rc; fi
 [ -n "$DONE" ] || exit $rc          # nothing was removed: no reboot to offer
 ask "[NAC UNCHAINED] Reboot the NAC now? [y/N] "

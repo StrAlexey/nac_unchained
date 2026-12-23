@@ -111,6 +111,9 @@ fw_confirm 09 "$ROOT" 09 || exit 1
 
 # ---- 3. the framework and our files (never written into a file that may be in use:
 #      a new file and mv, the old one lives on for programs that have it open) -----------
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
+nacu_show() { :; }
+if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 09-install; fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 mkdir -p "$FEAT/state" "$FEAT/stock" || die "cannot make $FEAT"
 # off from here until the selfcheck has passed: if anything below fails, the framework's boot
@@ -196,6 +199,7 @@ say "7 SAPPHIRE and 8 CASHMERE; 1, 2, 4 and 6 as before."
 say "status: sh /opt/nac-unchained/features/$ID/feature-apply.sh --status"
 say "Logs: /tmp/nacu09-apply.log, /tmp/nacu09-pixelwrap.log, /tmp/nacu09-selfcheck.log; a line per boot: $FEAT/state/boots.log"
 say "undo: sh 09_Themes_Menus/uninstall.sh"
+nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/09] Reboot the NAC now? [y/N] "
 read -r a

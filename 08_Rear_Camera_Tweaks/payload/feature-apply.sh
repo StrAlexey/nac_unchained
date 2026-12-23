@@ -158,7 +158,7 @@ if [ "$1" = "--status" ]; then
     bad=$(words_bad "$W")
     # !! only while 08 is on: switched off, its boots are stock anyway (and an uninstall when 08
     # is not installed - no config there - shows no line with !!)
-    if [ -z "$bad" ]; then n=""; elif [ "$OFF" = 0 ]; then n=" - !! $bad: the boots are stock"; else n=" - $bad"; fi
+    if [ -z "$bad" ]; then n=""; elif [ "$OFF" = 0 ] && [ -d "$D" ]; then n=" - !! $bad: the boots are stock"; else n=" - $bad"; fi
     say "  config: WORDS=\"$W\" ($D/config)$n"
     wu=$(words_unknown "$W")
     [ -n "$wu" ] && say "  config: words our library does not know (it ignores them): $wu"

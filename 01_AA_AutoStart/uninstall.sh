@@ -17,6 +17,9 @@ FEAT=$BASE/features/01-aa-autostart
 say() { echo "[NAC UNCHAINED/01] $*"; }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
+nacu_show() { :; }
+if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 01-uninstall; fi
 mount -o remount,rw /
 
 RULE=$R/etc/udev/rules.d/90-nacu-aa-autoconnect.rules

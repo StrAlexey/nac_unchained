@@ -37,6 +37,9 @@ die() { echo "[NAC UNCHAINED/03] ERROR: $*" >&2; exit 1; }
 . "$ROOT/_framework/fw-detect.sh"
 fw_confirm 03 "$ROOT" 03 || exit 1
 
+# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
+nacu_show() { :; }
+if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 03-install; fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
@@ -88,6 +91,7 @@ fi
 say "done. A REBOOT is needed: the patched programs and panels load at start-up."
 say "after the reboot: connect Android Auto or the iPhone (CarPlay); screenshot: sh 03_True_Fullscreen/shot.sh"
 say "undo: sh 03_True_Fullscreen/uninstall.sh"
+nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/03] Reboot the NAC now? [y/N] "
 read -r a

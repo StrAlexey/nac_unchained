@@ -22,6 +22,9 @@ The title, album and artist of the CarPlay track on the instrument cluster. Inst
 
 Side effect: the cluster may label CarPlay music as "iPod".
 
+Side effect: Baidu Carlife loses its export cell, so a Carlife track would not be sent to the cluster (read from
+the code, not tried: Carlife is not used on a European car).
+
 Note: during the tests the Music screen sometimes showed a cover from an earlier track. That is not caused by this feature: the cover file itself was stale, because of how `libiap` names it. Feature 12 fixes it.
 
 ## Why source 3 (found in a DLT log)
@@ -48,9 +51,9 @@ The cause was found in the DLT log of the unit itself (CarPlay playing, two trac
 
 Differences from the code of feature 03 (small, checked on the bench):
 - `install.sh` first runs `feature-apply.sh --check` and refuses, writing nothing, if the places are not the known ones;
-- the free space is counted from the file size (`libMediaAppLogic` is 4.4 MB) plus 1 MB, not a fixed 4 MB;
+- the free space for all 4 places together is checked before the first write (about 15 MB on the first install: the running program keeps the old 4.4 MB `libMediaAppLogic` on the disk until the reboot, and the emergency copy needs room too). With less, nothing is patched;
 - the emergency copy is made through a temporary name, so an interrupted copy is not taken for a finished one;
-- if `/` was read-only before the write, it is put back to read-only;
+- if `/` was read-only before the write, it is made writable and stays so until the reboot;
 - `uninstall.sh` returns our bytes even when the feature folder on the NAC is already gone (it copies `feature-apply.sh` back, switched off, and runs it).
 
 ## Before installing: keep factory copies on your computer
