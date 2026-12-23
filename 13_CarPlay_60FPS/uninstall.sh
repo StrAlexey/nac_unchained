@@ -3,7 +3,7 @@
 # NAC UNCHAINED - 13 CarPlay 60 FPS - uninstaller
 # Run as root ON THE NAC:   sh 13_CarPlay_60FPS/uninstall.sh [--no-reboot]
 # Undoes only this feature, at the same small scale it was applied:
-# our byte at our place; other changes in the same file (03, 11) stay.
+# our byte at our place; other changes in the same file (03, 05) stay.
 # Other NAC UNCHAINED features keep working. The shared framework goes too only
 # when no feature is left.
 # Needs a reboot at the end (--no-reboot: do not ask, used by uninstall-all.sh).

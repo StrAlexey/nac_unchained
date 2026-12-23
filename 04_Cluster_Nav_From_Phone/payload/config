@@ -28,7 +28,7 @@ ONLY_OFF_SCREEN=1
 # 1 = no "Area not mapped" on the cluster while our map is shown there: the
 # NAC navigation loads a small library that makes its street-name frame say
 # "map here" for that time (the NAC map keeps its text). 0 = stock.
-# Needs NAC 44.07.33.32. After a change:
+# Needs NAC 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52. After a change:
 #   sh /opt/nac-unchained/features/04-cluster-nav/feature-apply.sh   and a reboot
 # (0 already works after: systemctl restart nacu-clusternav.service)
 HIDE_UNMAPPED=1

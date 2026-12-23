@@ -29,7 +29,7 @@ BKP=$R/opt/nac-unchained/backup/$ID
 CPAL=$R/usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0
 CPAL_MD5=4fa4968e833f88010818a883d1798441      # stock, 44.06.44.22 dump
 CPAL_MD5_OURS=7d25256f6f2656f8bb06b89472f2f988 # with our place only
-SHARED=' (features 03 and 11 change other places of this file)'
+SHARED=' (features 03 and 05 change other places of this file)'
 LEFT=0
 ok()   { echo "  OK    $*"; }
 left() { echo "  LEFT  $*"; LEFT=$((LEFT + 1)); }

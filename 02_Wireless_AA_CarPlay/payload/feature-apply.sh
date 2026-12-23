@@ -1,7 +1,8 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 02 Wireless Android Auto / CarPlay - feature-apply.sh (version 6,
-# 22.12: our files in /etc whole or not at all on a full disk, a config edited on
+# NAC UNCHAINED - 02 Wireless Android Auto / CarPlay - feature-apply.sh (version 7, 23.12:
+# the CarPlay service of firmware 44.07.05.22 and 44.02.16.52 is known too;
+# version 6, 22.12: our files in /etc whole or not at all on a full disk, a config edited on
 # Windows; version 5, 18.12: the CarPlay service of firmware 44.06.44.22 is known
 # too - the same code at the same places for both libraries; version 4,
 # 14.12: --status shows the CarPlay watcher and its four firewall rules for the
@@ -26,7 +27,7 @@
 #                  (wireless-aa-run.sh), which also keeps our two firewall
 #                  rules while it runs
 #              with CARPLAY=1 in ./config (the default) and the CarPlay service
-#              of firmware 44.07.33.32 or 44.06.44.22 (the md5 of conn_DigitalIPodOut):
+#              of firmware 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52 (the md5 of conn_DigitalIPodOut):
 #                preload/mms.service (libnacu02cpw.so) and
 #                preload/oip-pi-dipo.service (libnacu02dipo.so): our parts of
 #                  the shared LD_PRELOAD lists of the media and CarPlay services
@@ -74,9 +75,9 @@ CPUNIT=nacu-wireless-cp.service
 CPUNIT_DST=$SYSD/$CPUNIT
 CPUNIT_WANTS=$WANTSDIR/$CPUNIT
 DIPO_EXE=$R/usr/bin/conn_DigitalIPodOut
-# the CarPlay service of firmware 44.07.33.32 and of 44.06.44.22 (only prelink differs: every function
+# the CarPlay service of firmware 44.07.33.32, 44.06.44.22, 44.07.05.22 and 44.02.16.52, in this order (only prelink differs: every function
 # and every place libnacu02dipo.so checks are the same) - libnacu02dipo.so knows only these
-DIPO_MD5S="d6975431a5e5b083155073e1118a7591 6b0b701fde62fcaa1dac4c864159ccf5"
+DIPO_MD5S="d6975431a5e5b083155073e1118a7591 6b0b701fde62fcaa1dac4c864159ccf5 c929341fdd76a33d475e71c73314ee20 4324b7fdb0b9d615230b95c9af191a75"
 CPW_SWITCH=$R/tmp/nacu02-cpw.conf
 DIPO_SWITCH=$R/tmp/nacu02-dipo.conf
 CARPLAY=1
@@ -116,7 +117,7 @@ cp_why_not() { # why wireless CarPlay cannot be switched on here (nothing = it c
         { echo "this NAC has no media, CarPlay or Bonjour service (mms, oip-pi-dipo, mdnsd)"; return; }
     case " $DIPO_MD5S " in
         *" $(md5sum "$DIPO_EXE" 2>/dev/null | cut -c1-32) "*) ;;
-        *) echo "the CarPlay service of this NAC is not a known one (firmware 44.07.33.32 or 44.06.44.22)" ;;
+        *) echo "the CarPlay service of this NAC is not a known one (firmware 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52)" ;;
     esac
 }
 cp_on() {      # the parts, the switch files and the watcher of wireless CarPlay

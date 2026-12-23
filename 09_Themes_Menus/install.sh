@@ -1,6 +1,8 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 09 Themes Menus - installer (version 1.2, 22.12: every file is
+# NAC UNCHAINED - 09 Themes Menus - installer (version 1.3, 23.12:
+# the stock theme module of firmware 44.07.05.22 and 44.02.16.52 is known too;
+# version 1.2, 22.12: every file is
 # copied whole or not at all, compared; version 1.1, 18.12: the stock theme
 # module of firmware 44.06.44.22 is known too - stock.md5 lists one a firmware - and
 # the firmware is shown and the yes asked (_framework/fw-detect.sh); version 1.0.1, 07.12: the output
@@ -8,7 +10,7 @@
 # after the reboot, the logs; what it does is unchanged; version 1, 01.12)
 # Run as root ON THE NAC, from the copied NAC_UNCHAINED folder:
 #     sh 09_Themes_Menus/install.sh [--no-reboot]
-# What it does (Pixel = the Peugeot look, firmware 44.07.33.32 or 44.06.44.22):
+# What it does (Pixel = the Peugeot look, firmware 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52):
 #  - theme slots 3 and 5 swap places: slot 3 is DICHROIQUE, slot 5 RED, and the
 #    NAC sends the cluster 03 for DICHROIQUE and 05 for RED;
 #  - theme slots 7 and 8 become real themes: the Pixel design in the colours of
@@ -77,9 +79,9 @@ for f in $TEXT $BIN themes09.tar; do
         die "payload/$f is not as built (MD5 $got, expected $want) - copy the folder again (FTP: binary mode). Nothing installed."
 done
 
-# ---- 2. the stock files this feature was made for (firmware 44.07.33.32 or 44.06.44.22) ------------
+# ---- 2. the stock files this feature was made for (firmware 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52) ------------
 # the stock theme module: stock.md5 lists one a firmware (the menu QML and the pictures are the same
-# in both). want_p = the one of this NAC; while 09 is active on this boot the module lies under our
+# in all of them). want_p = the one of this NAC; while 09 is active on this boot the module lies under our
 # wrapper: then the one of its copy, which apply.sh checked against the module before laying the wrapper
 want_p=
 if [ -n "$(ours)" ]; then got_p=$(md5 "$FEAT/stock/libUniversePlugin_Pixel.so"); else got_p=$(md5 "$PLUGIN"); fi
@@ -91,13 +93,13 @@ if [ -n "$(ours)" ]; then
     say "09 is active on this boot: the stock files are checked by the selfcheck below"
 else
     [ -n "$want_p" ] ||
-        die "the theme module of this NAC ($PLUGIN) is not a known stock one (firmware 44.07.33.32 or 44.06.44.22) - nothing installed"
+        die "the theme module of this NAC ($PLUGIN) is not a known stock one (firmware 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52) - nothing installed"
     [ "$(md5 "$QML")" = "$want_q" ] ||
-        die "the theme menu of this NAC ($QML) is not the stock one (firmware 44.07.33.32 or 44.06.44.22) - nothing installed"
+        die "the theme menu of this NAC ($QML) is not the stock one (firmware 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52) - nothing installed"
     while read -r s n; do
         case "$n" in stock/*) ;; *) continue ;; esac
         [ "$(md5 "$IMAGES/${n#stock/}")" = "$s" ] ||
-            die "the Pixel picture ${n#stock/} of this NAC is not the stock one (firmware 44.07.33.32 or 44.06.44.22) - nothing installed"
+            die "the Pixel picture ${n#stock/} of this NAC is not the stock one (firmware 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52) - nothing installed"
     done < "$PL/themes09-check.md5"
     { [ -e "$IMAGES/ambiance_7" ] || [ -e "$IMAGES/ambiance_8" ]; } &&
         die "this NAC already has Pixel picture folders ambiance_7/8 - not stock; nothing installed"

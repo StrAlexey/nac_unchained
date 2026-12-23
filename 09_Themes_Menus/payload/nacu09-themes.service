@@ -1,28 +1,69 @@
-# NAC UNCHAINED - 09 Themes Menus (feature 09-themes-menus, version 1.0.4, 16.12.2026:
-# also before the interface's internal application; version 1, 01.12.2026)
-# Lays the theme files of 09 over the stock ones for this boot (bind mounts), BEFORE
-# the interface master starts: the master is ordered after this unit, so every
-# interface process sees them. HMIInternalApplication (ovip-sys-hmi-uifwkappprocess.service,
-# ordered only after wayland) takes the theme module when it starts - about 6.4 s on the
-# bench - so it is ordered after this unit as well: on 16.12 the first boot after an update
-# laid the files over at 9.4 s, and that one process kept the stock module (its side panels
-# showed slot 3 as RED). apply.sh does nothing when a check fails, when the
-# feature is DISABLED or switched off by its boot guard - the boot is then stock.
+# NAC UNCHAINED - 09 Themes Menus (feature 09-themes-menus, version 1.0.7, 23.12.2026: before
+# EVERY program that takes the theme module, and with the processor boost of the stock start;
+# version 1.0.4, 16.12.2026: also before the interface's internal application; version 1,
+# 01.12.2026)
+# Lays the theme files of 09 over the stock ones for this boot (bind mounts), BEFORE the
+# interface starts. A program takes the theme module when it starts and keeps it until it
+# ends: one that starts before our mounts has the stock module for the whole boot and shows
+# slot 3 as RED, 5 as DICHROIQUE, 7 and 8 as BLUE. On the bench, 23.12, climate, sound and
+# CarPlay started at 8 s and our mounts were there at 12 s (until 1.0.6 only the first two
+# units below waited for this one). So every unit whose program takes the module is ordered
+# after this one: 29, the same in all four firmwares, found in the firmware's own files
+# (tests/themes09-module-users.txt, made by tools/theme-module-users.py). It is an order
+# only: a unit this NAC does not start, or starts later, is not touched by it, and when this
+# unit fails they start all the same.
+# While the NAC starts, its LUC manager leaves all units of the group /system next to no
+# processor time (cpu.shares 4 against the 10000 of the group /luc); the 41 stock units that others
+# wait for run in /luc. This unit has the same two lines as they have (cgroups/luc.cgroup)
+# and the priority of the LUC manager's own units, so that nobody waits long for it.
+# apply.sh does nothing when a check fails, when the feature is DISABLED or switched off by
+# its boot guard - the boot is then stock.
 # /opt (our files) and /mnt/mmc_ovip (the stock theme files) are mounted by the stock
-# early-init in the background (bench 20.11): it waits for them up to 15 s (30 x 0.5 s,
-# a loop without $ - systemd would replace it); without them the boot goes on stock.
+# early-init in the background (bench 20.11): it waits for them up to 15 s (150 x 0.1 s,
+# loops without $ - systemd would replace it); without them the boot goes on stock.
 [Unit]
 Description=NAC UNCHAINED 09 Themes Menus (theme files for this boot)
 ConditionPathExists=!/run/prohibit_service_start
 DefaultDependencies=no
+After=tmp.mount
 Before=ovip-sys-hmi-uifwkmasterprocess.service
 Before=ovip-sys-hmi-uifwkappprocess.service
+Before=navapp.service
+Before=ovip-sys-audio-app.service
+Before=ovip-sys-brw-urlback.service
+Before=ovip-sys-brw-webbrowser.service
+Before=ovip-sys-conn-addressbook-app.service
+Before=ovip-sys-conn-bluetooth-app.service
+Before=ovip-sys-conn-carplayapplication.service
+Before=ovip-sys-conn-connectionmgr-app.service
+Before=ovip-sys-conn-internet-app.service
+Before=ovip-sys-conn-messaging-app.service
+Before=ovip-sys-conn-onstarmgr-app.service
+Before=ovip-sys-conn-phone-app.service
+Before=ovip-sys-conn-tbmmanager-app.service
+Before=ovip-sys-conn-tsm-app.service
+Before=ovip-sys-conn-usbmanager-app.service
+Before=ovip-sys-connsrv-androidauto.service
+Before=ovip-sys-hmi-settings.service
+Before=ovip-sys-hmi-systemapp.service
+Before=ovip-sys-media-app.service
+Before=ovip-sys-mirrorlink.service
+Before=ovip-sys-radio-app.service
+Before=ovip-sys-speech-app.service
+Before=ovip-sys-spy-semapplication.service
+Before=ovip-sys-swl-swlapplication.service
+Before=ovip-sys-veh-climate.service
+Before=ovip-sys-veh-drive-app.service
+Before=ovip-sys-veh-polysensorial-app.service
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 TimeoutStartSec=40
-ExecStart=/bin/sh -c 'for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do test -d /opt/nac-unchained/features && test -e /mnt/mmc_ovip/media/datastore/ui/HMIApplications/Settings/qml/SettingsHMILib/SETTINGS_0013SkinLogic.qml && break; usleep 500000; done; test -f /opt/nac-unchained/features/09-themes-menus/apply.sh || exit 0; exec /bin/sh /opt/nac-unchained/features/09-themes-menus/apply.sh boot'
+ControlGroup=cpu:/luc
+ControlGroupAttribute=cpu.shares 10000
+Nice=-9
+ExecStart=/bin/sh -c 'for a in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do for b in 1 2 3 4 5 6 7 8 9 10; do test -d /opt/nac-unchained/features && test -e /mnt/mmc_ovip/media/datastore/ui/HMIApplications/Settings/qml/SettingsHMILib/SETTINGS_0013SkinLogic.qml && break 2; usleep 100000; done; done; test -f /opt/nac-unchained/features/09-themes-menus/apply.sh || exit 0; exec /bin/sh /opt/nac-unchained/features/09-themes-menus/apply.sh boot'
 
 [Install]
 WantedBy=focussed.target

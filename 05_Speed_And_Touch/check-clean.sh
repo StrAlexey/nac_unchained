@@ -1,15 +1,19 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 05 Speed and touch - check-clean.sh (version 2.2, 22.12: grep -x only with -F - the NAC's
-# grep finds nothing without it; our own link is not called another's; version 2.1, 18.12: + the library of
-# 44.06.44.22; version 2, 19.11: + Android Auto library)
+# NAC UNCHAINED - 05 Speed and touch - check-clean.sh (version 2.4, 23.12:
+# the library of 44.07.05.22 and 44.02.16.52 too;
+# version 2.3, 23.12: + the CarPlay library; version 2.2,
+# 22.12: grep -x only with -F - the NAC's grep finds nothing without it; our own link is not called another's;
+# version 2.1, 18.12: + the library of 44.06.44.22; version 2, 19.11: + Android Auto library)
 # READ-ONLY: does feature 05 leave anything on this NAC? Run as root after
 # uninstall.sh and a reboot (or any time - it only reports):
 #     sh 05_Speed_And_Touch/check-clean.sh
 # - files: the frame-rate script and the Android Auto library
 #   /usr/lib/ovip/Android/libAndroidAutoAppLogic.so (md5 against the
-#   44.07.33.32 dump or, chosen by its size, the 44.06.44.22 one; mode, owner and time against the emergency copies; the
-#   try of try-aa60.sh not mounted over the library), our udev
+#   dump of its firmware - 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52; mode, owner and time against the emergency copies; the
+#   try of try-aa60.sh not mounted over the library), the CarPlay library
+#   /usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0 (only the 32 bytes around our
+#   place: feature 03 changes other places of it), our udev
 #   rule, our unit, its link, the wants folder our install makes (the stock
 #   NAC has none), the feature folder; the stock files next to them (touch
 #   udev rules, compositor.conf) against the dump; any file with our names
@@ -18,8 +22,8 @@
 #   /dev/input/localgestures0 points, whether systemd still has our unit,
 #   the kernel module uinput, our files in /tmp (RAM);
 # - kept by design (like the backups of every NAC UNCHAINED feature): the
-#   emergency copies of the stock frame-rate script and Android Auto library
-#   in /opt/nac-unchained/backup/05-speed-touch.
+#   emergency copies of the stock frame-rate script, the Android Auto and the
+#   CarPlay library in /opt/nac-unchained/backup/05-speed-touch.
 # Lines: OK / LEFT (a trace of 05) / KEPT (by design) / INFO.
 # Report: nacu-check5-<time>.txt next to this script.
 # ============================================================================
@@ -41,6 +45,12 @@ AAL_FW=44.07.33.32
 if [ "$(wc -c < "$AAL" 2>/dev/null | tr -d ' ')" = 1609752 ]; then
     AAL_MD5=514a33d4f99e2226fa27c6d770d22ebd; AAL_MD5_60=6815ea90d6e014ba4fc7b248b5176d25; AAL_FW=44.06.44.22
 fi
+# 44.07.05.22 and 44.02.16.52 (23.12): the sizes of the two above, other sums - their pairs, by the sum
+case "$(md5sum "$AAL" 2>/dev/null | cut -c1-32)" in
+    2921ec7a532df64800afc1bc6894eb15|a822e5720320962bd9382dc6c007f4a0) AAL_MD5=2921ec7a532df64800afc1bc6894eb15; AAL_MD5_60=a822e5720320962bd9382dc6c007f4a0; AAL_FW=44.07.05.22 ;;
+    e5f5a86927e63b530c09d56ace29933c|faa29d8154040605c8d609465939f725) AAL_MD5=e5f5a86927e63b530c09d56ace29933c; AAL_MD5_60=faa29d8154040605c8d609465939f725; AAL_FW=44.02.16.52 ;;
+esac
+CPAL=/usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0
 SYSD=/etc/systemd/system
 WANTS_DIR=$SYSD/wayland.service.wants
 BKP=/opt/nac-unchained/backup/05-speed-touch
@@ -50,6 +60,15 @@ left() { echo "  LEFT  $*"; LEFT=$((LEFT + 1)); }
 kept() { echo "  KEPT  $*"; }
 info() { echo "  INFO  $*"; }
 md5()  { md5sum "$1" 2>/dev/null | cut -c1-32; }
+cp_place() {   # cp_place <file>: stock | ours | other - our 32 bytes of the CarPlay library (where they are: by its size)
+    case "$(wc -c < "$1" 2>/dev/null | tr -d ' ')" in 1374068) w=387436 ;; 1374060) w=387428 ;; *) echo other; return ;; esac
+    case "$(dd if="$1" bs=1 skip="$w" count=32 2>/dev/null | md5sum | cut -c1-32)" in
+        # the second one of each: with the byte of feature 13 (60 FPS), which lies in these 32 bytes
+        fd8318eb0574cf2dfae86f98fa9c369b|b09e3d11df4e556f3a32deb0a69489fa) echo stock ;;
+        2bd6cc33245c01c0e7974662e9df26eb|d336d5f7aecb1db7d3defb2fe96cb449) echo ours ;;
+        *) echo other ;;
+    esac
+}
 absent() {   # absent <path> <what it is>
     if [ -e "$1" ] || [ -L "$1" ]; then left "$1 is still there ($2)"; else ok "$1 absent ($2)"; fi
 }
@@ -72,14 +91,14 @@ fi
 # stock ones (the NAC has no stat; ls -l: permissions, owner, group, date)
 lsl() { ls -ld "$1" 2>/dev/null | awk '{ print $1, $3, $4 }'; }
 lst() { ls -ld "$1" 2>/dev/null | awk '{ print $6, $7, $8 }'; }
-attrs() {   # attrs <file> <emergency copy>
+attrs() {   # attrs <file> <emergency copy> [another reason for another date]
     if [ -f "$2" ]; then
         a=$(lsl "$1"); b=$(lsl "$2")
         if [ "$a" = "$b" ]; then ok "$1 mode and owner as before the first change: $a"
         else left "$1 mode and owner: $a - before the first change: $b (the emergency copy)"; fi
         a=$(lst "$1"); b=$(lst "$2")
         if [ "$a" = "$b" ]; then ok "$1 time as before the first change: $a"
-        else info "$1 time: $a, before the first change: $b - only the file date (an older feature-apply did not restore it)"; fi
+        else info "$1 time: $a, before the first change: $b - only the file date (an older feature-apply did not restore it${3:+, or $3})"; fi
     else
         info "$1 mode and owner: $(lsl "$1") (no emergency copy to compare with)"
     fi
@@ -97,6 +116,15 @@ elif [ "$m" = "$AAL_MD5_60" ]; then
 else
     info "$AAL: md5 ${m:-none} is neither the stock one of the $AAL_FW dump nor ours (another firmware, or someone else's change)"
 fi
+if grep -q " $CPAL " /proc/mounts 2>/dev/null; then
+    info "$CPAL: a try is mounted over it (try-carplay.sh of feature 03) - what lies under it is seen only after a reboot"
+fi
+case "$(cp_place "$CPAL")" in
+    stock) ok "$CPAL: the stock code at our place (the CarPlay map does not follow the finger)"
+           attrs "$CPAL" "$BKP/libCarPlayAL.so.1.0.0" "feature 03 or 13 wrote its own places in it" ;;
+    ours) left "$CPAL still has our byte (the CarPlay map follows the finger)" ;;
+    *) info "$CPAL: neither the stock nor our code at our place (another firmware, or someone else's change)" ;;
+esac
 absent /etc/udev/rules.d/61-nacu-fasttouch.rules "our udev rule"
 absent $SYSD/nacu-touchd.service "our unit"
 absent $WANTS_DIR/nacu-touchd.service "the link that starts it"
@@ -116,7 +144,10 @@ if [ -d "$BKP" ]; then
         b=$(md5 "$BKP/$n")
         kept "$BKP/$n - emergency copy$([ "$b" = "${c#*:}" ] && echo " = the stock file") (backups of every NAC UNCHAINED feature stay by design; harmless)"
     done
-    extra=$(ls -A "$BKP" | grep -v -e '^ovip-sys-framerate-reduction.sh$' -e '^libAndroidAutoAppLogic.so$')
+    n=libCarPlayAL.so.1.0.0
+    [ ! -f "$BKP/$n" ] ||
+        kept "$BKP/$n - emergency copy$([ "$(cp_place "$BKP/$n")" = stock ] && echo " (the stock code at our place)") (backups of every NAC UNCHAINED feature stay by design; harmless)"
+    extra=$(ls -A "$BKP" | grep -v -e '^ovip-sys-framerate-reduction.sh$' -e '^libAndroidAutoAppLogic.so$' -e '^libCarPlayAL.so.1.0.0$')
     [ -z "$extra" ] || left "$BKP has more than the emergency copies: $extra"
 else
     ok "$BKP absent"
@@ -150,6 +181,7 @@ else left "our input device is still there:$ours - a reboot removes it"; fi
 l=$(readlink /dev/input/localgestures0 2>/dev/null)
 n=$(cat "/sys/class/input/${l##*/}/device/name" 2>/dev/null)
 if [ "$n" = "Continental Local Gestures" ]; then ok "/dev/input/localgestures0 -> $l (\"$n\") - the stock device"
+elif [ ! -d /dev/input ]; then info "no /dev/input here: not a running NAC, the touch device cannot be looked at"
 else left "/dev/input/localgestures0 -> ${l:-?} (\"$n\")"; fi
 s=$(systemctl show -p LoadState nacu-touchd.service 2>/dev/null)
 case "$s" in

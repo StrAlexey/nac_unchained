@@ -4,5 +4,5 @@
 # is made for (_framework/fw-detect.sh tells them by the NAC's files). Nothing of this goes to the NAC's /opt.
 NAME=Cluster Nav From Phone
 INFO=the Android Auto map on the instrument cluster, cut from the main screen
-FIRMWARE=44.07.33.32 44.06.44.22
+FIRMWARE=44.07.33.32 44.07.05.22 44.06.44.22 44.02.16.52
 ALT=06

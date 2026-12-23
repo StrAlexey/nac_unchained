@@ -1,6 +1,9 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 03 True fullscreen - feature-apply.sh (version 3.15, 22.12:
+# NAC UNCHAINED - 03 True fullscreen - feature-apply.sh (version 3.16, 23.12:
+# firmware 44.07.05.22 (its files have the sizes and places of 44.07.33.32) and 44.02.16.52
+# (one more row: the Android Auto program);
+# version 3.15, 22.12:
 # 3.14, after a full review - a file is written whole or not at all, what could
 # not be written is said, and no picture is left wide without what belongs to
 # it - and the emergency copy is on the disk before its file is changed)
@@ -110,6 +113,12 @@ if [ "$(wc -c < "$AAP" 2>/dev/null | tr -d ' ')" = 758012 ]; then
     AAP_SIZE=758012; AAP_WIN=454720
     AAP_SITES='454732:\104\236\146\342:\036\236\146\342 454736:\170\176\147\342:\062\176\147\342'
 fi
+# 44.02.16.52: this file has a third size, the instructions are at the places of 44.06.44.22; its other three
+# files have the sizes and places of 44.06.44.22, all four of 44.07.05.22 those of 44.07.33.32 - no rows of their own
+if [ "$(wc -c < "$AAP" 2>/dev/null | tr -d ' ')" = 758684 ]; then
+    AAP_SIZE=758684; AAP_WIN=454720
+    AAP_SITES='454732:\104\236\146\342:\036\236\146\342 454736:\170\176\147\342:\062\176\147\342'
+fi
 if [ "$(wc -c < "$HMIL" 2>/dev/null | tr -d ' ')" = 518808 ]; then
     HMIL_SIZE=518808; HMIL_WIN=235720
     HMIL_SITES='235732:\007\160\240\341:\002\160\207\340'
@@ -202,7 +211,7 @@ bin_apply() {   # WANT FILE SIZE WIN ORIG NEW SITES [WHAT]
                 if bin_write "$2" "$7" new "$4" "$6"; then say "patched $2${8:+ ($8)} (reboot to apply)"
                 else fail "patching $2${8:+ ($8)} failed - file unchanged"; return 1; fi ;;
             missing) fail "$2 not found"; return 1 ;;
-            *) fail "$2${8:+ ($8)}: the code at our place is not a known original (firmware 44.07.33.32 or 44.06.44.22; other firmware, or another change there) - not patched"; return 1 ;;
+            *) fail "$2${8:+ ($8)}: the code at our place is not a known original (firmware 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52; other firmware, or another change there) - not patched"; return 1 ;;
         esac
     elif [ "$st" = patched ]; then
         root_rw
@@ -236,7 +245,7 @@ cp_apply_all() {   # WANT: 1 = all 4 places patched, else none; non-zero = CarPl
     case "$(cp_state)" in
         patched) return 0 ;;
         other|missing)
-            fail "CarPlay libraries ($(cp_parts)): not a known original at our places (firmware 44.07.33.32 or 44.06.44.22; other firmware, or another change there) - CarPlay stays stock"
+            fail "CarPlay libraries ($(cp_parts)): not a known original at our places (firmware 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52; other firmware, or another change there) - CarPlay stays stock"
             cp_undo; return 1 ;;
     esac
     # original, or mixed (an earlier run stopped half-way): patch what is still original
@@ -295,7 +304,7 @@ whd_full() { awk '/^\[/ {s = $0; sub(/\r$/, "", s)} s == "[WHD]" && /^FULLSCREEN
 
 # ---- --status ------------------------------------------------------------------------
 if [ "$1" = "--status" ]; then
-    echo "$ID status (version 3.15):"
+    echo "$ID status (version 3.16):"
     echo "  switches: AA_CFG=$AA_CFG PATCH_AAP=$PATCH_AAP PATCH_HMI=$PATCH_HMI SIDEBARS=$SIDEBARS CARPLAY_FULLSCREEN=$CARPLAY_FULLSCREEN (DISABLED: $DIS)"
     if [ ! -f "$CFG" ]; then c=none; elif grep -q '^nacu=' "$CFG"; then c="ours"; else c="foreign (not from NAC UNCHAINED)"; fi
     echo "  /home/root/cfg: $c"

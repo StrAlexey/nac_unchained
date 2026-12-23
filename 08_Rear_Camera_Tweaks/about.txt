@@ -4,4 +4,4 @@
 # is made for (_framework/fw-detect.sh tells them by the NAC's files). Nothing of this goes to the NAC's /opt.
 NAME=Rear Camera Tweaks
 INFO=the rear camera on the whole wide screen, sharper, 25 frames a second
-FIRMWARE=44.07.33.32 44.06.44.22
+FIRMWARE=44.07.33.32 44.07.05.22 44.06.44.22 44.02.16.52

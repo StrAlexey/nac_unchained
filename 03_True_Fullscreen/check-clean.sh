@@ -1,12 +1,14 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 03 True fullscreen - check-clean.sh (version 1, 22.12)
+# NAC UNCHAINED - 03 True fullscreen - check-clean.sh (version 1.1, 23.12:
+# firmware 44.07.05.22 and 44.02.16.52 too;
+# version 1, 22.12)
 # READ-ONLY: does feature 03 leave anything on this NAC? Run as root after
 # uninstall.sh and a reboot (or any time - it only reports):
 #     sh 03_True_Fullscreen/check-clean.sh
 # - files 03 changes and gives back: the Android Auto program, its HMI library
-#   and the two CarPlay libraries (md5 against the 44.07.33.32 and 44.06.44.22
-#   dumps, and our bytes at each of our 6 places), the 4 side panels (md5, our
+#   and the two CarPlay libraries (md5 against the dumps of the four
+#   firmwares it is made for, and our bytes at each of our 6 places), the 4 side panels (md5, our
 #   marked block): mode and owner against the emergency copies; ScreenAreas.ini
 #   and the 3 QML files versions 1-2 changed;
 # - files of its own: /home/root/cfg, the unit of the panel watcher and its
@@ -37,20 +39,20 @@ SB=$UI/UIFramework/UIFwkApplications/HMIInternalApplication/qml/StatusBar
 AREAS=$R/usr/share/ovip/ScreenManager/ScreenAreas.ini
 BLOCK='>>> NACU 03-fullscreen'          # the first line of our block in a panel has it
 OLDMARK='NACU-FULLSCREEN'               # versions 1-2 and the first version 3
-# the programs and libraries: file, its stock md5 (44.07.33.32, 44.06.44.22), and our places in it as
-# size:start:md5 of the 32 bytes there with our change (the size tells the two firmwares apart)
+# the programs and libraries: file, its stock md5 (44.07.33.32, 44.06.44.22, 44.07.05.22, 44.02.16.52), and our places in it as
+# size:start:md5 of the 32 bytes there with our change (the size tells the builds apart)
 AAP=$R/usr/bin/conn_AndroidAutoProjection.out
-AAP_MD5S="15ae9284c0b6c4e8938dfe4791cec540 daa372f2ced064c998ce0fbc2259ee6b"
-AAP_OURS="758708:454744:1a3094829c4efc9922b07f26d2e32f12 758012:454720:1a3094829c4efc9922b07f26d2e32f12"
+AAP_MD5S="15ae9284c0b6c4e8938dfe4791cec540 daa372f2ced064c998ce0fbc2259ee6b c5e66ff3749bc974e99f2bdf96c68c4f a38ae942d37ffe83d5b3fb89642b0c43"
+AAP_OURS="758708:454744:1a3094829c4efc9922b07f26d2e32f12 758012:454720:1a3094829c4efc9922b07f26d2e32f12 758684:454720:1a3094829c4efc9922b07f26d2e32f12"
 HMIL=$R/usr/lib/ovip/AAuto/libAAutoHMILib.so.1.0.0
-HMIL_MD5S="c93afbb128a5e3d30ee44675bfd0cdf7 7ce6538bf848454556925caf558595e4"
+HMIL_MD5S="c93afbb128a5e3d30ee44675bfd0cdf7 7ce6538bf848454556925caf558595e4 4e2504765549bbc4af6ddd3ae1f89a8a cc0cfb3a450b3276d29bbf87de902e0a"
 HMIL_OURS="518940:235768:bfc3fa2de7b45a55cdd91fda98a12666 518808:235720:bfc3fa2de7b45a55cdd91fda98a12666"
 CPAL=$R/usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0
-CPAL_MD5S="9b8537aac3f4f0e2a573d0fdd3a500a4 4fa4968e833f88010818a883d1798441"
+CPAL_MD5S="9b8537aac3f4f0e2a573d0fdd3a500a4 4fa4968e833f88010818a883d1798441 43017aa9e08ae4f14b58990fcdf10841 bd18032d0bae85a31cae57dc5861becc"
 CPAL_OURS="1374068:332948:2a32daf590ccfd7f69af2ec2efeb1598 1374068:612516:bb7017ceed213a19e6699a0cd1c4b678 1374068:615740:4af6eb24c9bf416b71d16a779143ea78
            1374060:332948:2a32daf590ccfd7f69af2ec2efeb1598 1374060:612508:06a0fd4184375212fdec7c0f115a8ee3 1374060:615732:52eb87edbf1dc82df55256616147721a"
 CPHL=$R/usr/share/ovip/CarPlayHMILib/libCarPlayHMILib.so.1.0.0
-CPHL_MD5S="210ef61bc9f287705788cf24c322c4ad 6667523e53abc94595badb8da5f8f40b"
+CPHL_MD5S="210ef61bc9f287705788cf24c322c4ad 6667523e53abc94595badb8da5f8f40b 0eb526c6793e9379e1533cdf608f3075 7c40cbb39378d4915f0a74d4ff769794"
 CPHL_OURS="546588:146200:ddd85faa476a756b5a311e76cac4fab2"
 LEFT=0
 ok()   { echo "  OK    $*"; }
@@ -80,8 +82,8 @@ prog() {     # prog <file> "<stock md5s>" "<our places>"
     if [ "$pr_n" != 0 ]; then left "$1 still has our bytes (at $pr_n of our $pr_k places in it)"; return; fi
     case " $2 " in
         *" $pr_m "*) ok "$1 = stock (md5 as in the firmware dump)"; attrs "$1" ;;
-        *) if cmp -s "$1" "$BKP/${1##*/}"; then ok "$1 = as 03 first saw it (the emergency copy); not a file of 44.07.33.32 or 44.06.44.22"
-           else info "$1: md5 $pr_m is not the one of 44.07.33.32 or 44.06.44.22, but none of our bytes is in it (another firmware, or someone else's change)"; fi ;;
+        *) if cmp -s "$1" "$BKP/${1##*/}"; then ok "$1 = as 03 first saw it (the emergency copy); not a file of 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52"
+           else info "$1: md5 $pr_m is not the one of 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52, but none of our bytes is in it (another firmware, or someone else's change)"; fi ;;
     esac
 }
 text() {     # text <file> <stock md5> [attrs]: a QML or ini file 03 (or an older version of it) changes by lines of its own

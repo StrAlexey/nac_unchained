@@ -1,6 +1,6 @@
 # ============================================================================
 # NAC UNCHAINED - which firmware this NAC runs, and the yes to install on it
-# (version 1, 18.12.2026). Not a program: install-all.sh and every feature's
+# (version 2, 23.12.2026: + 44.07.05.22 and 44.02.16.52; version 1, 18.12.2026). Not a program: install-all.sh and every feature's
 # install.sh read it in (". _framework/fw-detect.sh") before they write
 # anything. It is not copied to the NAC's /opt.
 #
@@ -46,11 +46,21 @@ version 44.07.33.32 tested
 44.07.33.32 466f047bce460465b91eb0a34a732bd7 /usr/lib/ovip/Nav/libNavigationAppLogicLib.so.1.0.0
 44.07.33.32 d6975431a5e5b083155073e1118a7591 /usr/bin/conn_DigitalIPodOut
 44.07.33.32 f944a481571ccb373f229974fb779cc0 /usr/lib/cinemo/libNmeCarPlay.so
+version 44.07.05.22 untested
+44.07.05.22 eca231ee98f55775a4e8aa3ad0a3449a /usr/lib/ovip/AppFwk/Domains/libAfwNavExport.so.1.0.0
+44.07.05.22 6e433de012e5cd72d688daf6f9015017 /usr/lib/ovip/Nav/libNavigationAppLogicLib.so.1.0.0
+44.07.05.22 c929341fdd76a33d475e71c73314ee20 /usr/bin/conn_DigitalIPodOut
+44.07.05.22 f944a481571ccb373f229974fb779cc0 /usr/lib/cinemo/libNmeCarPlay.so
 version 44.06.44.22 untested
 44.06.44.22 05126425ceeee826524617b7554b2f73 /usr/lib/ovip/AppFwk/Domains/libAfwNavExport.so.1.0.0
 44.06.44.22 e940611bc8a16904625422ebfbdbeb7f /usr/lib/ovip/Nav/libNavigationAppLogicLib.so.1.0.0
 44.06.44.22 6b0b701fde62fcaa1dac4c864159ccf5 /usr/bin/conn_DigitalIPodOut
 44.06.44.22 e57a4f9d929fcae6952f7523e10549dc /usr/lib/cinemo/libNmeCarPlay.so
+version 44.02.16.52 untested
+44.02.16.52 3bdc604a68f645c76fc54886d1dc96f3 /usr/lib/ovip/AppFwk/Domains/libAfwNavExport.so.1.0.0
+44.02.16.52 c55156cc78c247c71dc22fb9ab1939a2 /usr/lib/ovip/Nav/libNavigationAppLogicLib.so.1.0.0
+44.02.16.52 4324b7fdb0b9d615230b95c9af191a75 /usr/bin/conn_DigitalIPodOut
+44.02.16.52 e57a4f9d929fcae6952f7523e10549dc /usr/lib/cinemo/libNmeCarPlay.so
 EOF
 }
 

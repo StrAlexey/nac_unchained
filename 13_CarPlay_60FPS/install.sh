@@ -4,7 +4,7 @@
 # Run as root ON THE NAC, from the copied NAC_UNCHAINED folder:
 #     sh 13_CarPlay_60FPS/install.sh [--reset] [--no-reboot]
 # Safe to run again.
-# Independent of every other NAC UNCHAINED feature: feature 03 and 11 change
+# Independent of every other NAC UNCHAINED feature: feature 03 and 05 change
 # other places of the same libCarPlayAL.so.1.0.0, each feature only its own.
 # Made for firmware 44.06.44.22 only.
 # Shows the firmware and asks before anything is written (_framework/fw-detect.sh),

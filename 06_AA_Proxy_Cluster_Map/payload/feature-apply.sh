@@ -1,9 +1,12 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 06 AA Proxy Cluster Map - feature-apply.sh (version 13, 23.12:
-# libiap.so with the one byte that feature 12 changes is known too - 12 no
-# longer takes the CarPlay manoeuvres away; version 12, 22.12:
-# our files in /etc whole or not at all on a full disk, a config edited on
+# NAC UNCHAINED - 06 AA Proxy Cluster Map - feature-apply.sh (version 14, 23.12:
+# the navigation libraries, libiap.so and ipod-player of firmware 44.07.05.22 and
+# 44.02.16.52 are known too;
+# version 13, 23.12:
+# libiap.so with COVER_FRESH of feature 10 - one byte, the current cover of an
+# iPhone - is known too, so the iPhone's manoeuvres stay on with it; version 12,
+# 22.12: our files in /etc whole or not at all on a full disk, a config edited on
 # Windows; version 11, 22.12: --early - the words for our libraries in the first
 # seconds of a start, by a unit of their own; version 10, 21.12:
 # CARPLAY_TURNS and CARPLAY_TURNS_DELAY_MS of the config - the iPhone's
@@ -57,12 +60,12 @@
 #        picture is there; HIDE_UNMAPPED=1 in the config) and libnacu06nav.so
 #        (the phone's maneuvers on the cluster's own navigation widget; TURNS=15
 #        or 17) - each only when its setting asks for it, and only when the two
-#        navigation libraries are a known pair (md5, NAC 44.07.33.32 or
-#        44.06.44.22);
+#        navigation libraries are a known pair (md5, NAC 44.07.33.32,
+#        44.07.05.22, 44.06.44.22 or 44.02.16.52);
 #        with neither it is removed and the navigation stays stock.
 #      CarPlay (CARPLAY=1 in the config, the default; only with
 #      CLUSTER_PICTURE=1 and only when the CarPlay receiver is the known one -
-#      md5 of /usr/lib/cinemo/libNmeCarPlay.so, NAC 44.07.33.32 or 44.06.44.22):
+#      md5 of /usr/lib/cinemo/libNmeCarPlay.so, NAC 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52):
 #        /tmp/nacu06-cpalt      "on WORDS fps=N mfps=M win=A tq=B key=C": what
 #                               our library in the CarPlay service reads when
 #                               that service starts (WORDS: CARPLAY_PICTURE of
@@ -82,8 +85,9 @@
 #      the three is there: the CarPlay service stays stock.
 #      CarPlay manoeuvres (version 10; CARPLAY_TURNS=1 in the config, the
 #      default; only with CLUSTER_PICTURE=1, with or without CARPLAY; only when
-#      libiap.so and ipod-player are the known ones - md5, NAC 44.07.33.32 or
-#      44.06.44.22 - and the navigation libraries too, as for TURNS):
+#      libiap.so and ipod-player are the known ones - md5, NAC 44.07.33.32,
+#      44.07.05.22, 44.06.44.22 or 44.02.16.52 - and the navigation libraries too, as for TURNS; libiap.so
+#      as stock or with the one byte of COVER_FRESH of feature 10, version 13):
 #        /tmp/nacu06-cpturns    "on=1 delay=N": what our library in ipod-player
 #                               (the NAC's program for an iPhone on the cable)
 #                               reads when an iPhone is plugged in (N:
@@ -162,7 +166,8 @@ CPPART=$D/preload/$CPUNIT
 CPLIB=/opt/nac-unchained/features/$ID/libnacu06cpalt.so     # as the CarPlay service sees it
 CPDECUNIT=nacu06-cpdecoder.service
 CP_RECV=$R/usr/lib/cinemo/libNmeCarPlay.so
-# the receivers our library was made for: NAC 44.07.33.32 (made and tested there) and 44.06.44.22 (only
+# the receivers our library was made for: NAC 44.07.33.32 (made and tested there; the same
+# file in 44.07.05.22) and 44.06.44.22 (the same file in 44.02.16.52; only
 # 11 bytes of Cinemo's version texts differ: the 31 places and 3 texts library 7 checks are the same bytes
 # at the same places - tools/build-06cp.sh compares both files)
 MD5S_RECV="f944a481571ccb373f229974fb779cc0 e57a4f9d929fcae6952f7523e10549dc"
@@ -177,10 +182,13 @@ CPTPART=$D/preload/$CPTUNIT
 CPTLIB=/opt/nac-unchained/features/$ID/libnacu06cpturns.so  # as ipod-player sees it
 IAP_LIB=$R/usr/lib/libiap.so
 IAP_PLAYER=$R/usr/bin/ipod-player
-# the pairs "libiap:ipod-player" our library was made for: NAC 44.07.33.32 (made and tested there) and 44.06.44.22
-# (libiap: the same bytes at every place the library steps in - its self test in tools/build-06cpt.sh compares both;
+# the pairs "libiap:ipod-player" our library was made for: NAC 44.07.33.32 (made and tested there), 44.06.44.22,
+# 44.07.05.22 and 44.02.16.52
+# (libiap: the same bytes at every place the library steps in - its self test in tools/build-06cpt.sh compares them;
 # ipod-player: the same code, only its build time and a checksum differ)
-IAP_MD5S="c3030c073c98c469413db80498e0ca38:b68c01571dcec7276be595602099341c e3cd8b90f4524439bc3ccaf924275fd2:4ca7fe2a3eb764ceeefadf3fce0172de"
+# version 13: and the same pairs with COVER_FRESH=1 of feature 10 - one byte of libiap.so, 0x8694 (the current cover of
+# an iPhone), at none of the places our library reads or steps in: tests/cpturns-fresh-test.sh compares those files too
+IAP_MD5S="c3030c073c98c469413db80498e0ca38:b68c01571dcec7276be595602099341c e3cd8b90f4524439bc3ccaf924275fd2:4ca7fe2a3eb764ceeefadf3fce0172de b3870005c4dcb9afabd06f0f1a6e8ef4:b68c01571dcec7276be595602099341c 2d43fbad0b33d01a09ad3538fac517b7:4ca7fe2a3eb764ceeefadf3fce0172de 346c6fb60266216ecba234af661b187c:b68c01571dcec7276be595602099341c 2c66f86999b6e14c10c47570c1b4aafe:1a11a5870574817fa14ed84f52ea93bb e18e3227fd6788da1f293241752f423b:b68c01571dcec7276be595602099341c abac3ae32f9d22cf0276c2b8871de7b9:1a11a5870574817fa14ed84f52ea93bb"
 IAP_OK=$D/cpturns-verified                 # "ls -l" of the two when their md5 was right
 CPTSWITCH=$T/nacu06-cpturns                # what our library in ipod-player reads when an iPhone is plugged in
 CPTREJ=$T/nacu06-cpturns.rejected          # written by that library when the iPhone did not take our component
@@ -199,8 +207,9 @@ MADE_NAVDIR=$D/made-navdropin-dir          # ... and navapp.service.d (the stock
 NAV_AFW=$R/usr/lib/ovip/AppFwk/Domains/libAfwNavExport.so.1.0.0
 NAV_LOGIC=$R/usr/lib/ovip/Nav/libNavigationAppLogicLib.so.1.0.0
 # the pairs "libAfwNavExport:libNavigationAppLogicLib" the hooks were made for: NAC 44.07.33.32 (made and
-# tested there) and 44.06.44.22 (other numbers of the signals - libnacu06nomap.so has both - the same logic)
-NAV_MD5S="17660b0deb6e9508039bb94ce841ec92:466f047bce460465b91eb0a34a732bd7 05126425ceeee826524617b7554b2f73:e940611bc8a16904625422ebfbdbeb7f"
+# tested there), 44.06.44.22 (other numbers of the signals - libnacu06nomap.so has both - the same logic),
+# 44.07.05.22 (the numbers of 44.07.33.32) and 44.02.16.52 (those of 44.06.44.22)
+NAV_MD5S="17660b0deb6e9508039bb94ce841ec92:466f047bce460465b91eb0a34a732bd7 05126425ceeee826524617b7554b2f73:e940611bc8a16904625422ebfbdbeb7f eca231ee98f55775a4e8aa3ad0a3449a:6e433de012e5cd72d688daf6f9015017 3bdc604a68f645c76fc54886d1dc96f3:c55156cc78c247c71dc22fb9ab1939a2"
 NAV_OK=$D/nomap-verified                   # "ls -l" of the two libraries when their md5 was right
 NAVMADE=$D/navapp-dropin.made              # the text of our drop-in for the navigation, as written last
 NOMAPLIB=/opt/nac-unchained/features/$ID/libnacu06nomap.so   # as the navigation sees them
@@ -293,17 +302,6 @@ cp_known() {   # is the CarPlay receiver the one our library was made for (and i
     [ "$EARLY" = 1 ] || echo "$cp_sig" > "$CP_OK" 2>/dev/null
     return 0
 }
-# version 13: feature 12 (CarPlay Cover, COVER_FRESH=1) changes one byte of libiap.so, at 0x8694, stock 0, then 1 -
-# far from every place our library reads or steps into (0x12680...0x15f3c). Such a libiap is as good as the known one:
-# its md5 is taken with the stock byte put back, so any other difference still makes it unknown.
-iap_md5() {
-    if [ "$(dd if="$IAP_LIB" bs=1 skip=34452 count=1 2>/dev/null | md5sum)" = "$(printf '\001' | md5sum)" ]; then
-        { dd if="$IAP_LIB" bs=4 count=8613; printf '\000'; dd if="$IAP_LIB" bs=1 skip=34453 count=3
-          dd if="$IAP_LIB" bs=4 skip=8614; } 2>/dev/null | md5sum | cut -c1-32
-    else
-        md5sum "$IAP_LIB" 2>/dev/null | cut -c1-32
-    fi
-}
 iap_known() {  # version 10: are libiap.so and ipod-player the ones our manoeuvre library was made for (and is there their service)?
     [ -f "$IAP_LIB" ] && [ -f "$IAP_PLAYER" ] || return 1
     [ -f "$SYSD/$CPTUNIT" ] || [ -f "$R/lib/systemd/system/$CPTUNIT" ] || return 1
@@ -311,7 +309,7 @@ iap_known() {  # version 10: are libiap.so and ipod-player the ones our manoeuvr
     # checked before and neither size nor time changed since: no md5 at every boot
     [ -f "$IAP_OK" ] && [ "$(cat "$IAP_OK" 2>/dev/null)" = "$ik_sig" ] && return 0
     case " $IAP_MD5S " in
-        *" $(iap_md5):$(md5sum "$IAP_PLAYER" 2>/dev/null | cut -c1-32) "*) ;;
+        *" $(md5sum "$IAP_LIB" 2>/dev/null | cut -c1-32):$(md5sum "$IAP_PLAYER" 2>/dev/null | cut -c1-32) "*) ;;
         *) return 1 ;;
     esac
     [ "$EARLY" = 1 ] || echo "$ik_sig" > "$IAP_OK" 2>/dev/null
@@ -427,7 +425,8 @@ navdrop_on() {  # navdrop_on <libraries, as the navigation sees them>: our drop-
 #                                        while our picture is drawn there
 #   libnacu06nav.so   (TURNS=15 or 17,   the phone's maneuvers on the cluster's
 #                     CARPLAY_TURNS=1)   own navigation widget (the iPhone's too)
-# Only for the navigation libraries of NAC 44.07.33.32 and 44.06.44.22. Removed again by
+# Only for the navigation libraries of NAC 44.07.33.32, 44.07.05.22,
+# 44.06.44.22 and 44.02.16.52. Removed again by
 # uninstall.sh / DISABLED / the settings. Takes effect when the navigation
 # starts (reboot). A library that is missing is only skipped by the loader.
 [Service]
@@ -494,7 +493,7 @@ mode_decide() { # what the link is told when a phone's session begins: MODE_WORD
             if [ "$CLUSTER_PICTURE" != 1 ]; then :      # the link alone / decoded but not drawn: no maneuvers either
             elif [ ! -f "$D/libnacu06nav.so" ]; then fail "$D/libnacu06nav.so is missing - run install.sh again (no maneuvers on the cluster until then)"
             elif nav_known; then TURNS_ON=$TURNS
-            else fail "the navigation libraries are not known ones (NAC 44.07.33.32 or 44.06.44.22) - no maneuvers on the cluster (TURNS=0 in the config ends this message)"
+            else fail "the navigation libraries are not known ones (NAC 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52) - no maneuvers on the cluster (TURNS=0 in the config ends this message)"
             fi ;;
         *) fail "TURNS in $D/config must be 0, 15 or 17 (it is \"$TURNS\") - no maneuvers on the cluster" ;;
     esac
@@ -514,7 +513,7 @@ cp_decide() {   # the map of the iPhone on the cluster (CARPLAY): CP_ON, and CP_
             elif [ ! -f "$D/libnacu06cpalt.so" ] || [ ! -f "$D/nacu06-cpdec" ] || [ ! -f "$D/$CPDECUNIT" ]; then
                 fail "$D/libnacu06cpalt.so, nacu06-cpdec or $CPDECUNIT is missing - run install.sh again (no CarPlay map on the cluster until then)"
             elif cp_known; then CP_ON=1
-            else fail "the CarPlay receiver is not a known one (NAC 44.07.33.32 or 44.06.44.22) - no CarPlay map on the cluster, the CarPlay service stays stock (CARPLAY=0 in the config ends this message)"
+            else fail "the CarPlay receiver is not a known one (NAC 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52) - no CarPlay map on the cluster, the CarPlay service stays stock (CARPLAY=0 in the config ends this message)"
             fi ;;
         *) fail "CARPLAY in $D/config must be 0 or 1 (it is \"$CARPLAY\") - no CarPlay map on the cluster" ;;
     esac
@@ -557,9 +556,9 @@ cpt_decide() {  # version 10: the iPhone's manoeuvres on the cluster's own navig
             elif [ ! -f "$D/libnacu06cpturns.so" ] || [ ! -f "$D/libnacu06nav.so" ]; then
                 fail "$D/libnacu06cpturns.so or libnacu06nav.so is missing - run install.sh again (no CarPlay manoeuvres on the cluster until then)"
             elif ! nav_known; then
-                fail "the navigation libraries are not known ones (NAC 44.07.33.32 or 44.06.44.22) - no CarPlay manoeuvres on the cluster (CARPLAY_TURNS=0 in the config ends this message)"
+                fail "the navigation libraries are not known ones (NAC 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52) - no CarPlay manoeuvres on the cluster (CARPLAY_TURNS=0 in the config ends this message)"
             elif iap_known; then CPT_ON=1
-            else fail "libiap.so or ipod-player is not a known one (NAC 44.07.33.32 or 44.06.44.22), or there is no $CPTUNIT - no CarPlay manoeuvres on the cluster, ipod-player stays stock (CARPLAY_TURNS=0 in the config ends this message)"
+            else fail "libiap.so or ipod-player is not a known one (NAC 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52), or there is no $CPTUNIT - no CarPlay manoeuvres on the cluster, ipod-player stays stock (CARPLAY_TURNS=0 in the config ends this message)"
             fi ;;
         *) fail "CARPLAY_TURNS in $D/config must be 0 or 1 (it is \"$CARPLAY_TURNS\") - no CarPlay manoeuvres on the cluster" ;;
     esac
@@ -784,7 +783,7 @@ else
     NAVLIBS=""
     if [ "$DRAWN" = 1 ] && [ "$HIDE_UNMAPPED" = 1 ] && [ -f "$D/libnacu06nomap.so" ]; then
         if nav_known; then NAVLIBS=$NOMAPLIB
-        else fail "the navigation libraries are not known ones (NAC 44.07.33.32 or 44.06.44.22) - \"Area not mapped\" stays as stock (HIDE_UNMAPPED=0 in the config ends this message)"
+        else fail "the navigation libraries are not known ones (NAC 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52) - \"Area not mapped\" stays as stock (HIDE_UNMAPPED=0 in the config ends this message)"
         fi
     fi
     # the maneuver hook: for the phone's maneuvers (TURNS) and for the iPhone's (CARPLAY_TURNS, version 10)

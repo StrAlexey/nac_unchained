@@ -18,9 +18,9 @@
 #                                   FULL_FRAME_RATE so the compositor presents
 #                                   every frame.
 # The CarPlay service takes it when it starts: reboot.
-# Feature 03 changes 3 other places of the same file and feature 11 the byte at
+# Feature 03 changes 3 other places of the same file and feature 05 the byte at
 # 0x5e970; each feature checks and writes only its own place (the 32 bytes
-# checked here start after the byte of 11), so they work together, installed or
+# checked here start after the byte of 05), so they work together, installed or
 # removed in any order.
 #
 # The way of patching is the one of NAC UNCHAINED feature 03 (version 3.15):

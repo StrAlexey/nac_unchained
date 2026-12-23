@@ -22,7 +22,7 @@
 #          nacu08-guard.service   the boot guard and the failure watch (camera-boot.sh
 #                                 guard);
 #      only while parkaid is the one install.sh found (the MD5 of its five files,
-#      stock.md5: the list of firmware 44.07.33.32 or 44.06.44.22) - otherwise nothing
+#      stock.md5: the list of the firmware install.sh found) - otherwise nothing
 #      of 08 is there, and parkaid is stock (after a firmware update: install.sh again).
 #  - DISABLED (a file of that name in this folder) or switched off by the guard
 #    (state/tripped): the two units, their links and our part away (the guard stops

@@ -1,106 +1,77 @@
-# Changes since the fork
+# What this fork changes
 
-Everything this fork changes compared with [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained) **v1.5** (commit `4c49529`): what was done, why, how it works, and what is and is not proven.
+This file describes everything this fork has on top of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained) **v1.6** (commit `df0ece6`): what was done, why, how it works, and what is and is not proven.
 
 - [At a glance](#at-a-glance)
-- [New features 10–13](#new-features-1013)
-- [Feature 06: works together with 12](#feature-06-works-together-with-12)
+- [What moved into upstream v1.6](#what-moved-into-upstream-v16)
+- [Feature 13: CarPlay at 60 pictures per second](#feature-13-carplay-at-60-pictures-per-second)
+- [Feature 05: works together with 13](#feature-05-works-together-with-13)
 - [All installers: a dropped connection and a second run](#all-installers-a-dropped-connection-and-a-second-run)
 - [Boot hook and service](#boot-hook-and-service)
 - [Removal: factory file times and exit codes](#removal-factory-file-times-and-exit-codes)
-- [Clearer messages in 02, 03, 06, 08, 09](#clearer-messages-in-02-03-06-08-09)
-- [Fixes after the review](#fixes-after-the-review)
+- [Clearer messages](#clearer-messages)
 - [What was checked, and what was not](#what-was-checked-and-what-was-not)
-- [Upgrading from v1.5](#upgrading-from-v15)
+- [Updating a NAC](#updating-a-nac)
 - [Every changed file](#every-changed-file)
 
 ## At a glance
 
 | Change | Why |
 |---|---|
-| Features 10, 11, 12: CarPlay track on the cluster, map drag, album cover | missing in the factory firmware; taken from pull request 10 and extended to firmware 44.06.44.22 |
-| Feature 13: CarPlay asks for 60 pictures per second | the factory value is 30 |
-| 06 recognises the `libiap.so` that 12 changes | otherwise installing 12 took the CarPlay manoeuvres away from the cluster |
+| Feature 13: CarPlay asks for 60 pictures per second | the factory value is 30; upstream has this only for Android Auto |
+| 05 knows its place in the CarPlay library also with the byte of 13 | without this the two features could not be installed together on 44.06.44.22 |
 | Installers finish even if telnet or SSH drops, and only one runs at a time | a dropped link could stop an install half-way |
-| Boot hook reports failures and keeps the newer half of its log | it always said "success", and emptied the log when it grew |
-| Removal restores the factory file times; `check-clean.sh` has a real exit code | so "nothing is left" can be checked by a program, not only by eye |
+| The boot hook reports failures and keeps the newer half of its log | it always said "success", and emptied the log when it grew |
+| Removal restores the factory file times; every `check-clean.sh` has a real exit code | so a program, not only a person, can tell that nothing is left |
 
-What features 01–09 do in the car is **not** changed. The changes there concern installing, removing, messages and, in 06, recognising one library.
+Apart from 13, the features do in the car exactly what they do in upstream v1.6.
 
-## New features 10–13
+## What moved into upstream v1.6
 
-10, 11 and 12 come from **pull request 10 by Ihar Khayitau**, written for 44.07.33.32. This fork:
+Before v1.6 this fork had features 10, 11 and 12, based on pull request 10 by Ihar Khayitau (iharkh), with firmware 44.06.44.22 added. Version 1.6 brings the same things inside its own features, so **this fork dropped its copies and uses upstream's**. Two features must never patch the same byte.
 
-- added the places for firmware **44.06.44.22**, found by static comparison (the same instructions sit at other offsets, in files of other sizes);
-- rewrote install, uninstall, `check-clean.sh` and the boot step in the way features 03 and 05 do it, so that each is a feature of its own with its own number, `config`, `DISABLED` switch, `--status` and removal.
+| Was in this fork | Is now in upstream | Difference |
+|---|---|---|
+| 10 CarPlay Cluster Info | 10 Misc Stuff, `CARPLAY_TEXT` | one byte in `ExportController`. The three places in `libMediaAppLogic` are gone: the text reaches the cluster without them |
+| 11 CarPlay Map Drag | 05 Speed And Touch, `CARPLAY_MAP_DRAG` | the same byte |
+| 12 CarPlay Cover | 10 Misc Stuff, `CARPLAY_COVER` and `COVER_FRESH` | the same two bytes |
+| 06 recognising `libiap.so` after 12 | 06, version 14 | upstream lists the checksums of the changed library; ours calculated them |
 
-13 is new in this fork.
+Upstream's 10 also has `AA_TRACK_TEXT`, which this fork never had: Android Auto track text on old clusters. It is **on** by default and makes the cluster name the source "USB". `AA_TRACK_TEXT=0` in its `config` gives "Android Auto" back.
 
-### How all four patch
+**Old copies on a NAC are replaced automatically.** The installer of 10 removes the old 10 and 12 (upstream does this). The installer of 05 in this fork removes the old 11 in the same way: its own undo puts the factory byte back, then 05 writes its own.
 
-The way is the one of feature 03, because a wrong byte in a system library is the main danger here:
+## Feature 13: CarPlay at 60 pictures per second
 
-1. The place is recognised by the **size of the file** and the **MD5 of the 32 bytes** around it. If a place is not the known one, the installer refuses before writing anything.
-2. An emergency copy of the whole file goes to `/opt/nac-unchained/backup/<feature>`.
-3. The bytes are written into a **copy next to the file**, the copy is checked, and `mv` swaps it in. The system never sees a half-written library.
-4. Removal writes back only our own bytes. A place that is neither the factory code nor ours is left alone and reported.
+Firmware **44.06.44.22 only**. One instruction in `/usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0`, at `0x5e978`: `mov r8, #30` → `mov r8, #60`.
+
+**Why.** CarPlay asks the phone for at most 30 pictures per second, while the 49 Hz screen can show up to 49. Use it with feature 05: without `FULL_FRAME_RATE` the screen still shows only every second refresh.
+
+**How it patches.** The way is the one of feature 03, because a wrong byte in a system library is the main danger here:
+
+1. The place is recognised by the size of the file and the MD5 of the 32 bytes around it. If it is not the known one, the installer refuses before writing anything.
+2. An emergency copy of the whole file goes to `/opt/nac-unchained/backup/13-carplay-60fps`.
+3. The byte is written into a copy next to the file, the copy is checked, and `mv` swaps it in. The system never sees a half-written library.
+4. Removal writes back only our own byte. Anything unknown at that place is left alone and reported.
 5. At every boot the feature checks itself and writes nothing if everything is in place.
 
-### 10: CarPlay track on the cluster
+**Switch it off** without removing it: `CP_60FPS=0` in `/opt/nac-unchained/features/13-carplay-60fps/config`, or a file `DISABLED` in that folder; then run its `feature-apply.sh` and reboot.
 
-Title, album and artist of the CarPlay track on the instrument cluster. Four instructions in two files, all of them or none.
+The numbers 11 and 12 are left free, so that a unit that has 13 already keeps it.
 
-| File | 44.07.33.32 | 44.06.44.22 | Change | Meaning |
-|---|---|---|---|---|
-| `libMediaAppLogic.so.1.0.0` | `0x16063c` | `0x160288` | `beq` → `nop` | CarPlay is no longer skipped when media sources are exported |
-| `libMediaAppLogic.so.1.0.0` | `0x129d14` | `0x129960` | `mov lr, #14` → `#12` | the export slot of Baidu Carlife is given to CarPlay |
-| `libMediaAppLogic.so.1.0.0` | `0x129d6c` | `0x1299b8` | `bl` → `bl` | an Android Auto export adapter is created in that slot |
-| `ExportController` | `0x18be8` | `0x18bec` | `mov r5, #9` → `#3` | CarPlay is exported as source 3, the iPod's |
+## Feature 05: works together with 13
 
-**Why source 3:** in the log of a real unit the track leaves through the iPod adapter. While the cluster was told another source is active, it did not match the track to it.
+**Problem.** On 44.06.44.22 three features patch the same library: 03 (three places), 05 (`0x5e970`, the map) and 13 (`0x5e978`). 05 recognises its place by 32 bytes, and the byte of 13 lies inside them. With 13 installed first, upstream's 05 reports "not the known stock bytes" and does not make the map draggable. With 13 installed after it, 05 can no longer remove its own byte.
 
-**Side effects:** the cluster may title the music "iPod"; Baidu Carlife loses its export slot. More: [10_CarPlay_Cluster_Info/README.md](10_CarPlay_Cluster_Info/README.md).
+**Solution.** If the byte at `0x5e978` is exactly the one 13 writes, 05 compares with the MD5 of the same 32 bytes including that byte. Any other difference still makes the place unknown. `check-clean.sh` of 05 knows it too. The 32 bytes that 13 checks start after the byte of 05, so 13 needed no change.
 
-### 11: CarPlay map drag
-
-One instruction in `libCarPlayAL.so.1.0.0` (`0x5e978` on 44.07, `0x5e970` on 44.06): `mov r7, #4` → `#8`.
-
-**Why:** the factory firmware tells the iPhone that the touch screen is low-precision, and maps then do not follow the finger. The value 8 declares it high-precision.
-
-**Limits:** no pinch-to-zoom; on the car where it was tried the map followed the finger about 300 ms late. More: [11_CarPlay_Map_Drag/README.md](11_CarPlay_Map_Drag/README.md).
-
-### 12: CarPlay album cover
-
-Two independent bytes, each with its own switch in `config`:
-
-| Switch | File | 44.07.33.32 | 44.06.44.22 | Byte | Problem it removes |
-|---|---|---|---|---|---|
-| `CLUSTER_COVER` | `ExportProtocol` | `0x4930` | `0x56c8` | `7c` → `2e` | an iPhone cover is a file without an extension, and the program gave up on it. Now it is converted like any other picture |
-| `COVER_FRESH` | `libiap.so` | `0x8694` | `0x8694` | `00` → `01` | the cover file was named after the track number, always 0 for CarPlay, so the first cover of the session stayed. Now it is named after the transfer |
-
-`tools/libiap_cover_proof.py` repeats the static check of the second place on a PC. The cover on the cluster needs 10 as well. More: [12_CarPlay_Cover/README.md](12_CarPlay_Cover/README.md).
-
-### 13: CarPlay 60 FPS
-
-Firmware **44.06.44.22 only**. One instruction in `libCarPlayAL.so.1.0.0` at `0x5e978`: `mov r8, #30` → `#60`.
-
-**Why:** CarPlay asks the phone for at most 30 pictures per second. The 49 Hz screen can show up to 49. Use it with feature 05 (`FULL_FRAME_RATE`): without 05 the screen still shows only every second refresh.
-
-### 03, 11 and 13 in one library
-
-All three patch `libCarPlayAL.so.1.0.0`, but at different places. Each checks and writes only its own bytes, so the order does not matter. On 44.06 the places of 11 and 13 are 8 bytes apart, so the 32 bytes that 13 checks start after the instruction of 11.
-
-## Feature 06: works together with 12
-
-**Problem:** 06 puts CarPlay manoeuvres on the cluster only if it knows `libiap.so` by the MD5 of the whole file. 12 changes one byte of that file (`0x8694`), so the MD5 no longer matched and the manoeuvres disappeared.
-
-**Solution (06, version 13):** if that byte is exactly the one 12 writes, the MD5 is calculated with the factory byte put back. Any other difference still makes the library unknown. The places that 06's own library uses (`0x12680`–`0x15f3c`) are far from this byte.
+03, 05 and 13 can now be installed and removed in any order.
 
 ## All installers: a dropped connection and a second run
 
 New file `_framework/hold.sh`, used by every `install.sh` and `uninstall.sh`, and by `install-all.sh` and `uninstall-all.sh`.
 
-**Dropped connection.** When telnet or SSH drops, the shell and everything it runs receive a hang-up signal, and writing to the lost terminal fails. v1.5 could therefore stop in the middle. Now, from the first write on:
+**Dropped connection.** When telnet or SSH drops, the shell and everything it runs receive a hang-up signal, and writing to the lost terminal fails. An install could therefore stop in the middle. Now, from the first write on:
 
 - the hang-up signal is ignored, so the script goes on to its end;
 - on a terminal, the output goes to `/tmp/nacu-<NN>-install.log` or `/tmp/nacu-<NN>-uninstall.log` and is shown when the writing is over, before the reboot question;
@@ -123,55 +94,65 @@ That is why the output now appears at the end and not line by line. The logs are
 
 ## Removal: factory file times and exit codes
 
-- **03, 10, 11, 12, 13:** when a file is byte for byte the emergency copy again, it also gets the factory modification time back, as 05 already did. 03, 11 and 13 share a library, so they also look at each other's emergency copies: the first one installed has the factory file.
-- **02, 04, 05, 06, 07, 08:** `check-clean.sh` ends with 1 when it found something (`LEFT` lines) and with 0 when the unit is clean. It could end with 0 in both cases before.
+- **03, 05, 13:** when the shared library is byte for byte an emergency copy again, it also gets that copy's modification time. The three look at each other's emergency copies, because only the feature installed first has the factory file.
+- **02, 04, 05, 06, 07, 08:** `check-clean.sh` ends with 1 when it found something (`LEFT` lines) and with 0 when the unit is clean. Before, it could end with 0 in both cases. The other features already did this.
+- **05:** `check-clean.sh` no longer calls a missing `/dev/input` (a copy of the firmware, not a running unit) a leftover.
+- **Framework:** its removal also deletes the temporary `*.new` files that an install killed in the middle can leave.
 
-## Clearer messages in 02, 03, 06, 08, 09
+## Clearer messages
 
 - **02, 08:** `--status` of a feature that is not installed no longer reports its missing files as a fault.
 - **06:** the early step (`--early`) says "not installed" and stops if the feature is not there.
 - **09:** `--selfcheck` says that the feature is not installed.
-- **03:** the message about CarPlay full screen, and a comment in `config`, now say that `AA_CFG=0` switches the side panels off too.
-- `payload.md5` of 08 and 09 was updated for the changed `feature-apply.sh`.
-
-## Fixes after the review
-
-The review of all the changes above found three small problems, none of which stops the unit from starting:
-
-1. **10 on a nearly full disk.** Room was checked for one copy of `libMediaAppLogic`, one place at a time. The running program keeps the old 4.4 MB file on the disk until the reboot, so the first place could be patched and then neither the next one nor the undo had room. Now the room for the whole job (about 15 MB on the first install) is checked **before the first write**; with less, nothing is patched.
-2. **12 next to a 06 from v1.5.** The old 06 does not recognise the changed `libiap.so`. The installer of 12 now finds such a 06 and says that 06 must be installed again, before the reboot.
-3. **README of 10** said that `/` is put back to read-only after writing. The scripts do not do that; it stays writable until the reboot. The text was corrected.
+- **03:** the message about CarPlay full screen, and a comment in `config`, say that `AA_CFG=0` switches the side panels off too.
 
 ## What was checked, and what was not
 
-Checked on a PC, on the real files of firmware **44.06.44.22**:
+Checked on a PC, with the scripts running under the unit's own shell on the real files of firmware **44.06.44.22**:
 
-<!-- RESULTS -->
+| Check | Result |
+|---|---|
+| Each feature alone: install, reboot, removal, `check-clean.sh` (three rounds) | 11 of 11 |
+| 03, 05 and 13 in every order of install and removal (three rounds) | 18 of 18, the same library in the end, clean after removal |
+| All together, in reverse, over v1.5, over v1.6, over the old state of this fork, and back to v1.6 (three rounds) | 6 of 6 |
+| A script killed while writing | 8 of 8: the next boot is clean and so is the removal |
+| Full disk, dropped connection, second run | the features refuse or finish, no half-written file |
+| The bytes against upstream v1.6 | the same places and values, apart from 13 |
+
+A bench was used too: the firmware's own system and interface start on a PC, with a pretend phone, pretend car data and a pretend camera. Features 01, 02, 03, 05–10 and 13 were installed there, and 15 steps were walked: media, climate, driving functions, phone, settings, menu, CarPlay with maps and music, rear camera, back to CarPlay. The same walk was done after removing everything.
+
+- No crash, and the main interface process never restarted, in both walks.
+- With the features CarPlay fills the screen and the phone is offered 60 pictures per second; after removal both are as from the factory (narrow, 30).
+- Title, artist, album and cover reached the data prepared for the cluster. After removal the text did not.
+- The boot service ends well; with a deliberately broken feature it reports the failure and the start goes on.
 
 **Not checked:**
 
-- **No live unit with 44.06.44.22.** Features 10–13 have never run in a car with this firmware, and 13 has never run in any car.
-- **44.07.33.32:** 10–12 were tried by hand on one car (Peugeot 3008 GT 2021) before they came into this fork. The fork's version was not run on 44.07; only the place of 11 was compared with a real file.
-- A real iPhone and a real instrument cluster together with this version.
+- **No live unit.** This merged version has not run in a car. 13 has never run in any car.
+- **Other firmware.** The scripts of this fork were run only on the files of 44.06.44.22. For 44.07.33.32, 44.07.05.22 and 44.02.16.52 the patches are upstream's, unchanged.
+- A real iPhone, an Android Auto phone, a real instrument cluster, sound. On the bench the track text was handed over past the media player.
 - A real loss of power while writing. Killing a script is not the same.
 
-## Upgrading from v1.5
+## Updating a NAC
 
-Run `sh install-all.sh` from the new folder and pick the features you have together with the new ones. Your `config` files are kept.
+Follow [Updating from an older version](README.md#updating-from-an-older-version): reinstall **every** feature you have from this folder. Your settings are kept.
 
-**If you add only 12 and already have 06, install 06 again too** (`sh 06_AA_Proxy_Cluster_Map/install.sh`), before the reboot. Otherwise the CarPlay manoeuvres disappear from the cluster.
+Coming from an earlier state of this fork, with 10, 11 or 12 installed: install **05 and 10**. They remove the old features and take their place. Your switches in the `config` of the old 10, 11 and 12 are not carried over.
 
 ## Every changed file
 
+Compared with upstream v1.6:
+
 | Files | Change |
 |---|---|
-| `10_CarPlay_Cluster_Info/`, `11_CarPlay_Map_Drag/`, `12_CarPlay_Cover/`, `13_CarPlay_60FPS/` | new features |
+| `13_CarPlay_60FPS/` | new feature |
 | `_framework/hold.sh` | new: hang-up protection and the lock |
 | `_framework/boot-apply.sh`, `_framework/nac-unchained.service` | exit code, log, `ExecStart=-` |
+| `_framework/uninstall-framework.sh` | also deletes leftover `*.new` files |
 | `install-all.sh`, `uninstall-all.sh` | hang-up protection, one lock for the whole run, a line with the result |
-| `install.sh`, `uninstall.sh` of 01–09 | hang-up protection and the lock |
-| `check-clean.sh` of 02, 04, 05, 06, 07, 08 | exit code |
-| `payload/feature-apply.sh` of 02, 03, 06, 08, 09 | see the sections above |
+| `install.sh`, `uninstall.sh` of 01–10 | hang-up protection and the lock; 05 also replaces an old 11 |
+| `check-clean.sh` of 02, 04, 05, 06, 07, 08 | exit code; 05 also knows the byte of 13 and accepts a missing `/dev/input` |
+| `payload/feature-apply.sh` of 02, 03, 05, 06, 08, 09 | see the sections above |
 | `payload/config` of 03 | one comment line |
 | `payload/payload.md5` of 08, 09 | new checksum of `feature-apply.sh` |
 | `README.md`, `FORK_CHANGES.md` | documentation |

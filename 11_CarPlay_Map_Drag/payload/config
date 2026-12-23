@@ -1,8 +1,0 @@
-# NAC UNCHAINED - 11 CarPlay map drag - switch (version 1)
-# 1 = apply, 0 = undo. After a change run
-#     sh /opt/nac-unchained/features/11-carplay-drag/feature-apply.sh
-# and reboot the NAC.
-CONFIG_VERSION=1
-# One-finger drag and swipe in CarPlay maps: libCarPlayAL.so.1.0.0 tells the
-# iPhone that the touch screen is of high fidelity (stock: low). No pinch.
-MAP_DRAG=1

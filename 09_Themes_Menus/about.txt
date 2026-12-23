@@ -4,4 +4,4 @@
 # is made for (_framework/fw-detect.sh tells them by the NAC's files). Nothing of this goes to the NAC's /opt.
 NAME=Themes Menus
 INFO=themes 3 and 5 swapped; new themes 7 SAPPHIRE and 8 CASHMERE (Pixel)
-FIRMWARE=44.07.33.32 44.06.44.22
+FIRMWARE=44.07.33.32 44.07.05.22 44.06.44.22 44.02.16.52

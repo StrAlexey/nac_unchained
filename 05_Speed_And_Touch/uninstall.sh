@@ -3,11 +3,12 @@
 # NAC UNCHAINED - 05 Speed and touch - uninstaller
 # Run as root ON THE NAC:   sh 05_Speed_And_Touch/uninstall.sh [--no-reboot]
 # Puts the stock frame-rate line back (at once: 24.5 pictures per second
-# again) and the stock byte of the Android Auto library (30 pictures per
-# second from the phone, after the reboot), and removes only this feature's
-# own files (udev rule, unit, its link, /opt/nac-unchained/features/
-# 05-speed-touch). The stock values are written in feature-apply.sh - also
-# after an install over an older 05 the stock files come back. The touch relay
+# again), the stock byte of the Android Auto library (30 pictures per second
+# from the phone) and that of the CarPlay library (the map does not follow the
+# finger) - both after the reboot -, and removes only this feature's own files
+# (udev rule, unit, its link, /opt/nac-unchained/features/05-speed-touch).
+# The stock values are written in feature-apply.sh - also after an install
+# over an older 05 the stock files come back. The touch relay
 # keeps running until the reboot (the compositor holds its device); after the
 # reboot the touches come through the driver's queue again.
 # Other NAC UNCHAINED features keep working. The shared framework goes too
@@ -60,7 +61,7 @@ fi
 systemctl daemon-reload
 udevadm control --reload 2>/dev/null
 sync
-say "the frame rate is stock again; the fast touch and Android Auto at 60 stay until the reboot"
+say "the frame rate is stock again; the fast touch, Android Auto at 60 and the CarPlay map stay until the reboot"
 
 nacu_show
 [ "$ASK" = 1 ] || exit 0

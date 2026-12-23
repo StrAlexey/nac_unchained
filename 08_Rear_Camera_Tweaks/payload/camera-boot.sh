@@ -21,7 +21,7 @@
 #    back arrow into windows of its own across the whole screen (wins=0: stock).
 # Everything or nothing: the words of the config, our files (payload.md5), parkaid's
 # five files and, with full=1, the stock QML of the camera screen (stock.md5: the list
-# of the firmware install.sh found, 44.07.33.32 or 44.06.44.22 - our QML is the one
+# of the firmware install.sh found - our QML is the one
 # made for it) are checked before anything is done; after the mount the QML path is
 # checked again. Any difference: nothing is done (or everything is taken off again),
 # this boot is stock. Also when systemd stops this script (time limit). Also stock:

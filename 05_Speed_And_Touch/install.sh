@@ -1,7 +1,8 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 05 Speed and touch - installer (version 3, 22.12: every file is
-# copied whole or not at all, compared; version 2: + Android Auto at 60)
+# NAC UNCHAINED - 05 Speed and touch - installer (version 4, 23.12: + the CarPlay
+# map follows the finger; version 3, 22.12: every file is copied whole or not at
+# all, compared; version 2: + Android Auto at 60)
 # Run as root ON THE NAC, from the copied NAC_UNCHAINED folder:
 #     sh 05_Speed_And_Touch/install.sh [--reset] [--no-reboot]
 # What it does (switches in /opt/nac-unchained/features/05-speed-touch/config):
@@ -13,15 +14,18 @@
 #    nacu05-touchd, our udev rule and unit; after a reboot;
 #  - AA_60FPS: Android Auto asks the phone for 60 pictures per second
 #    instead of 30 - one byte of /usr/lib/ovip/Android/libAndroidAutoAppLogic.so;
-#    after a reboot.
+#    after a reboot;
+#  - CARPLAY_MAP_DRAG: the map in CarPlay follows the finger (the iPhone is told
+#    that the touch screen is a precise one) - one byte of
+#    /usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0; after a reboot.
 # Safe to run again (update / repair), also over an older 05: the uninstaller
 # always puts back the stock values (they are written in feature-apply.sh),
-# not what was there before. Keeps your edited config unless --reset; a
-# version 1 config keeps your values and gets the new switch AA_60FPS=1.
+# not what was there before. Keeps your edited config unless --reset; an older
+# config keeps your values and gets the switches it does not have yet, on.
 # Independent of every other NAC UNCHAINED feature, in any combination and
 # order.
-# Needs a reboot at the end for the touch part and Android Auto (--no-reboot:
-# do not ask, used by install-all.sh).
+# Needs a reboot at the end for the touch part, Android Auto and CarPlay
+# (--no-reboot: do not ask, used by install-all.sh).
 # NACU_ROOT is only for tests on a PC (empty on the NAC).
 # ============================================================================
 R=${NACU_ROOT:-}
@@ -49,9 +53,13 @@ copy_bin() {    # copy_bin NAME: a program of bin/ -> the feature folder: whole 
     cp "$HERE/bin/$1" "$cb_to.new" && cmp -s "$HERE/bin/$1" "$cb_to.new" && mv -f "$cb_to.new" "$cb_to" ||
         { rm -f "$cb_to.new"; die "cannot copy $1 (no room in /opt?)"; }
 }
-config2() {     # a version 1 config (before Android Auto at 60) as version 2: your values stay, the new switch is added
-    sed 's/\r$//; s/^CONFIG_VERSION=1$/CONFIG_VERSION=2/' "$FEAT/config"
-    grep -q '^AA_60FPS=' "$FEAT/config" || { echo; sed -n '/^# Android Auto at 60/,$p' "$HERE/payload/config" | sed 's/\r$//'; }
+add_switch() {  # add_switch NAME FIRST-LINE: unless your config has that switch - an empty line and its part of the new config
+    grep -q "^$1=" "$FEAT/config" || { echo; sed 's/\r$//' "$HERE/payload/config" | sed -n "/^$2/,/^$1=/p"; }
+}
+config3() {     # an older config (1: before Android Auto at 60, 2: before the CarPlay map) as version 3: your values stay
+    sed 's/\r$//; s/^CONFIG_VERSION=[12]$/CONFIG_VERSION=3/' "$FEAT/config"
+    add_switch AA_60FPS '# Android Auto at 60'
+    add_switch CARPLAY_MAP_DRAG '# The map in CarPlay'
 }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
@@ -68,20 +76,35 @@ fw_confirm 05 "$ROOT" 05 || exit 1
 # from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
 nacu_show() { :; }
 if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 05-install; fi
+
+# 11-carplay-drag (pull request 10, and this fork before v1.6) is the same byte as CARPLAY_MAP_DRAG here: its own undo
+# gives the stock byte back, then it goes and this feature takes its place (as 10 does with 10-carplay-cluster-info)
+old11=$R/opt/nac-unchained/features/11-carplay-drag
+if [ -d "$old11" ]; then
+    [ -f "$old11/feature-apply.sh" ] || die "$old11 has no feature-apply.sh - remove that folder by hand first; nothing installed"
+    mount -o remount,rw / 2>/dev/null
+    if touch "$old11/DISABLED" && sh "$old11/feature-apply.sh"; then
+        rm -rf "${old11:?}"
+        say "11-carplay-drag removed: this feature takes its place"
+    else
+        rm -f "${old11:?}/DISABLED"
+        die "11-carplay-drag could not be undone - see the lines with !! above; nothing installed"
+    fi
+fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
 for f in "$HERE"/payload/*; do
     n=$(basename "$f")
     if [ "$n" = config ] && [ -f "$FEAT/config" ] && [ "$RESET" = 0 ]; then
-        if grep -q '^CONFIG_VERSION=2' "$FEAT/config"; then
+        if grep -q '^CONFIG_VERSION=3' "$FEAT/config"; then
             say "keeping your existing $FEAT/config (use --reset to overwrite)"; continue
         fi
-        if grep -q '^CONFIG_VERSION=1' "$FEAT/config"; then
-            config2 > "$FEAT/config.new"
-            config2 | cmp -s - "$FEAT/config.new" && mv -f "$FEAT/config.new" "$FEAT/config" ||
+        if grep -q '^CONFIG_VERSION=[12]' "$FEAT/config"; then
+            config3 > "$FEAT/config.new"
+            config3 | cmp -s - "$FEAT/config.new" && mv -f "$FEAT/config.new" "$FEAT/config" ||
                 { rm -f "${FEAT:?}/config.new"; die "cannot update $FEAT/config (no room in /opt?) - your settings stay as they were"; }
-            say "your $FEAT/config kept and updated to version 2: added AA_60FPS (use --reset to overwrite)"; continue
+            say "your $FEAT/config kept and updated to version 3, the new switches are on (use --reset to overwrite)"; continue
         fi
         say "your $FEAT/config is from another version - replacing it"
     fi
@@ -103,7 +126,7 @@ if [ "$rc" != 0 ]; then
     say "!! Send this whole output. Undo the rest: sh 05_Speed_And_Touch/uninstall.sh"
     exit 1
 fi
-say "done. The frame rate is full now; the fast touch and Android Auto at 60 start with the next REBOOT."
+say "done. The frame rate is full now; the fast touch, Android Auto at 60 and the CarPlay map start with the next REBOOT."
 say "check after the reboot: sh /opt/nac-unchained/features/05-speed-touch/feature-apply.sh --status"
 say "log of the touch relay: /tmp/nacu05-touchd.log; settings: $FEAT/config"
 say "undo: sh 05_Speed_And_Touch/uninstall.sh"

@@ -1,9 +1,10 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 05 Speed and touch - feature-apply.sh (version 3.2, 22.12: every
-# file whole or not at all on a full disk, a config edited on Windows; version
-# 3.1, 18.12: the Android Auto library of firmware 44.06.44.22 too; version 3:
-# + Android Auto at 60; version 2: the mode from ls -l - the NAC has no stat)
+# NAC UNCHAINED - 05 Speed and touch - feature-apply.sh (version 4, 23.12: + the
+# CarPlay map follows the finger; version 3.2, 22.12: every file whole or not at
+# all on a full disk, a config edited on Windows; version 3.1, 18.12: the Android
+# Auto library of firmware 44.06.44.22 too; version 3: + Android Auto at 60;
+# version 2: the mode from ls -l - the NAC has no stat)
 # Idempotent. Run by install.sh and at every boot by nac-unchained.service.
 #     sh feature-apply.sh            apply / undo according to ./config
 #     sh feature-apply.sh --status   only report, change nothing
@@ -38,11 +39,21 @@
 #             swapped in at once (mv), same mode; the running program keeps
 #             the old one: takes effect at the next boot. Not while the try
 #             of try-aa60.sh is mounted over the library.
+#  CARPLAY_MAP_DRAG  /usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0, ONE byte: the
+#             NAC tells the iPhone what its screen can do ("features" of the
+#             display, "mov r7, #4" at file offset 0x5e978 = a touch screen of
+#             low precision) -> 8 = a touch screen of high precision: the map
+#             follows the finger. By iharkh (feature 11 of pull request 10).
+#             Done, checked and undone the same way as the byte above. Feature
+#             03 changes three other places of the same library, feature 13
+#             one: each looks only at the 32 bytes around its own places (the
+#             byte of 13 lies in ours: known with and without it).
 # Independence: no stock or other feature's file is replaced; the frame-rate
-# script gets one line and the Android Auto library one byte changed in place
-# (whole-file emergency copies in /opt/nac-unchained/backup/05-speed-touch,
-# made once from the stock files; an undo that gives back exactly such a copy
-# also gives back its mode and time). No other feature touches these files.
+# script gets one line, the Android Auto and the CarPlay library one byte each,
+# changed in place (whole-file emergency copies, made once from the files as
+# they were then, in /opt/nac-unchained/backup/05-speed-touch; an undo that
+# gives back exactly such a copy also gives back its mode and time). Of these
+# files other features touch only the CarPlay library (03, at other places).
 # NACU_ROOT is only for tests on a PC (empty on the NAC).
 # ============================================================================
 R=${NACU_ROOT:-}
@@ -66,7 +77,7 @@ AAL_WIN=894900                              # 32 bytes from here: the signature 
 AAL_WIN_STOCK=4684d52cf7cab6a4121e647b600f8bb5
 AAL_WIN_OURS=a21444b91c97e0aecc524f221de89249
 # firmware 44.06.44.22 (18.12): another build of the library, 4552 bytes smaller - the same instruction
-# 4100 bytes earlier; its row is chosen by the file's size (aal_state checks size and window again)
+# 4100 bytes earlier; its row is chosen by the file's size (lib_state checks size and window again)
 if [ "$(wc -c < "$AAL" 2>/dev/null | tr -d ' ')" = 1609752 ]; then
     AAL_SIZE=1609752
     AAL_OFF=890816                          # 0xd97c0
@@ -74,13 +85,31 @@ if [ "$(wc -c < "$AAL" 2>/dev/null | tr -d ' ')" = 1609752 ]; then
     AAL_WIN_STOCK=5b72f83ac1bec92a26a6e143a51ba3ca
     AAL_WIN_OURS=7d24a3dcd350e87ffbb0e23b9c3c8194
 fi
+CPAL=$R/usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0
+CPAL_SIZE=1374068                           # firmware 44.07.33.32; 44.07.05.22 has the same place
+CPAL_OFF=387448                             # 0x5e978: the byte of "mov r7, #4" (stock 04, ours 08)
+CPAL_WIN=387436
+CPAL_WIN_STOCK=fd8318eb0574cf2dfae86f98fa9c369b     # the same 32 bytes in all four firmwares
+CPAL_WIN_OURS=2bd6cc33245c01c0e7974662e9df26eb
+# firmware 44.06.44.22 (and 44.02.16.52): another build, 8 bytes smaller - the same place 8 bytes earlier
+if [ "$(wc -c < "$CPAL" 2>/dev/null | tr -d ' ')" = 1374060 ]; then
+    CPAL_SIZE=1374060
+    CPAL_OFF=387440                         # 0x5e970
+    CPAL_WIN=387428
+    # feature 13 (CarPlay 60 FPS) changes a byte of its own inside these 32, 0x5e978: 30 -> 60. With exactly that byte
+    # there the place is as well known, and only our byte is changed, in either direction
+    if [ "$(dd if="$CPAL" bs=1 skip=387448 count=1 2>/dev/null | md5sum)" = "$(printf '\074' | md5sum)" ]; then
+        CPAL_WIN_STOCK=b09e3d11df4e556f3a32deb0a69489fa
+        CPAL_WIN_OURS=d336d5f7aecb1db7d3defb2fe96cb449
+    fi
+fi
 MOUNTS=$R/proc/mounts
 
-FULL_FRAME_RATE=1; FAST_TOUCH=1; HOLD_FRAMES=0; AA_60FPS=1
+FULL_FRAME_RATE=1; FAST_TOUCH=1; HOLD_FRAMES=0; AA_60FPS=1; CARPLAY_MAP_DRAG=1
 [ -r "$D/config" ] && eval "$(tr -d '\r' < "$D/config")"     # it may have been edited on Windows
-CFG="FULL_FRAME_RATE=$FULL_FRAME_RATE FAST_TOUCH=$FAST_TOUCH HOLD_FRAMES=$HOLD_FRAMES AA_60FPS=$AA_60FPS"
+CFG="FULL_FRAME_RATE=$FULL_FRAME_RATE FAST_TOUCH=$FAST_TOUCH HOLD_FRAMES=$HOLD_FRAMES AA_60FPS=$AA_60FPS CARPLAY_MAP_DRAG=$CARPLAY_MAP_DRAG"
 DIS=no
-if [ -e "$D/DISABLED" ]; then FULL_FRAME_RATE=0; FAST_TOUCH=0; AA_60FPS=0; DIS=yes; fi
+if [ -e "$D/DISABLED" ]; then FULL_FRAME_RATE=0; FAST_TOUCH=0; AA_60FPS=0; CARPLAY_MAP_DRAG=0; DIS=yes; fi
 
 say() { echo "$ID: $*"; }
 fail() { echo "$ID: !! $*"; FAILS=$((FAILS + 1)); }
@@ -130,33 +159,68 @@ fr_set() {   # fr_set <line now> <new line>: only that one line, file replaced a
     return 1
 }
 
-# ---- the Android Auto library: one byte ----
+# ---- one byte of a stock library: the same steps for the Android Auto and the CarPlay one ----
 win_md5() { dd if="$1" bs=1 skip="$2" count=32 2>/dev/null | md5sum | cut -d' ' -f1; }
 fsize() { wc -c < "$1" 2>/dev/null | tr -d ' '; }
-aal_mounted() { grep -q " $AAL " "$MOUNTS" 2>/dev/null; }   # the try of try-aa60.sh
-aal_state() {   # stock | ours | other | missing
-    [ -f "$AAL" ] || { echo missing; return; }
-    [ "$(fsize "$AAL")" = "$AAL_SIZE" ] || { echo other; return; }
-    case "$(win_md5 "$AAL" "$AAL_WIN")" in
-        "$AAL_WIN_STOCK") echo stock ;;
-        "$AAL_WIN_OURS") echo ours ;;
+lib_mounted() { grep -q " $L " "$MOUNTS" 2>/dev/null; }   # a try (try-aa60.sh; try-carplay.sh of 03) lies over it
+lib_aa() { L=$AAL; L_SIZE=$AAL_SIZE; L_OFF=$AAL_OFF; L_WIN=$AAL_WIN; L_STOCK=$AAL_WIN_STOCK; L_OURS=$AAL_WIN_OURS; }
+lib_cp() { L=$CPAL; L_SIZE=$CPAL_SIZE; L_OFF=$CPAL_OFF; L_WIN=$CPAL_WIN; L_STOCK=$CPAL_WIN_STOCK; L_OURS=$CPAL_WIN_OURS; }
+lib_state() {   # stock | ours | other | missing
+    [ -f "$L" ] || { echo missing; return; }
+    [ "$(fsize "$L")" = "$L_SIZE" ] || { echo other; return; }
+    case "$(win_md5 "$L" "$L_WIN")" in
+        "$L_STOCK") echo stock ;;
+        "$L_OURS") echo ours ;;
         *) echo other ;;
     esac
 }
-aal_set() {   # aal_set <octal byte> <window md5 expected after>: in a copy, checked, swapped in, same mode
-    tmp=$AAL.nacu05-tmp
-    mode=$(mode_of "$AAL")
+lib_set() {   # lib_set <octal byte> <window md5 expected after>: in a copy, checked, swapped in, same mode
+    tmp=$L.nacu05-tmp
+    mode=$(mode_of "$L")
     case "$mode" in [0-7][0-7][0-7]) ;; *) mode=444 ;; esac
-    cp -p "$AAL" "$tmp" 2>/dev/null || { rm -f "$tmp"; return 1; }
+    cp -p "$L" "$tmp" 2>/dev/null || { rm -f "$tmp"; return 1; }
     chmod u+w "$tmp"
     # the NAC's BusyBox dd has no conv=notrunc: dd writes to its stdout, the copy
     # opened read-write (1<>, never truncated), after seeking to the byte
-    printf "$1" | dd bs=1 seek="$AAL_OFF" 1<>"$tmp" 2>/dev/null
-    if [ "$(win_md5 "$tmp" "$AAL_WIN")" = "$2" ] && [ "$(fsize "$tmp")" = "$AAL_SIZE" ]; then
-        chmod "$mode" "$tmp" && sync && mv -f "$tmp" "$AAL" && return 0
+    printf "$1" | dd bs=1 seek="$L_OFF" 1<>"$tmp" 2>/dev/null
+    if [ "$(win_md5 "$tmp" "$L_WIN")" = "$2" ] && [ "$(fsize "$tmp")" = "$L_SIZE" ]; then
+        chmod "$mode" "$tmp" && sync && mv -f "$tmp" "$L" && return 0
     fi
     rm -f "$tmp"
     return 1
+}
+lib_part() {   # lib_part <switch> <stock byte> <our byte> <part> <what ours does> <stock: what it does> <what stays without ours>
+    st=$(lib_state)
+    if [ "$1" = 1 ]; then
+        case "$st" in
+            ours) ;;
+            stock)
+                if ! [ "$(free_kb "$L")" -gt 4096 ] 2>/dev/null; then
+                    fail "less than 4 MB free next to $L - $7"
+                else
+                    rw
+                    if backup "$L"; then
+                        if lib_set "$3" "$L_OURS"; then say "$4: $5 (after a reboot) - $L"
+                        else fail "cannot change $L - $7"; fi
+                    fi
+                fi ;;
+            missing) fail "$L not found - the $4 part is not applied" ;;
+            other) fail "$L: not the known stock bytes at that place (another firmware, or someone else's change?) - left as it is" ;;
+        esac
+    elif [ "$st" = ours ]; then
+        rw
+        if lib_set "$2" "$L_STOCK"; then
+            say "$4: the stock byte is back ($6; after a reboot) - $L"
+            # byte for byte an emergency copy (made with cp -p): also its mode and time, as stock. The copy of this
+            # feature, or of another one that patches the same library (03, 13): theirs may be the stock one
+            for lc in "$BKP/${L##*/}" "${BKP%/*}"/*/"${L##*/}"; do
+                cmp -s "$lc" "$L" 2>/dev/null || continue
+                chmod "$(mode_of "$lc")" "$L" 2>/dev/null
+                touch -r "$lc" "$L" 2>/dev/null
+                break
+            done
+        else fail "cannot change $L back"; fi
+    fi
 }
 free_kb() { df -k "$(dirname "$1")" 2>/dev/null | tail -n 1 | awk '{ print $(NF-2) }'; }
 
@@ -164,10 +228,12 @@ if [ "$1" = "--status" ]; then
     say "state: $([ "$DIS" = yes ] && echo "DISABLED (switched off)" || echo on); config: $CFG"
     say "  frame rate line in $FR: $(fr_state)"
     say "  touch: rule $(present "$RULE"), unit $(present "$UNIT_DST"), enabled $(present "$WANTS")"
-    case "$(aal_state)" in
-        ours) a="60 (ours)" ;; stock) a="30 (stock)" ;; *) a="$(aal_state)" ;;
-    esac
-    say "  Android Auto asks the phone for: $a - $AAL$(aal_mounted && echo " (the try of try-aa60.sh is mounted over it)")"
+    lib_aa; a=$(lib_state)
+    case "$a" in ours) a="60 (ours)" ;; stock) a="30 (stock)" ;; esac
+    say "  Android Auto asks the phone for: $a - $L$(lib_mounted && echo " (the try of try-aa60.sh is mounted over it)")"
+    lib_cp; a=$(lib_state)
+    case "$a" in ours) a="follows the finger (ours)" ;; stock) a="does not follow the finger (stock)" ;; esac
+    say "  CarPlay map: $a - $L$(lib_mounted && echo " (a try is mounted over it)")"
     if [ -z "$R" ]; then
         l=$(readlink /dev/input/localgestures0 2>/dev/null)
         n=$(cat "/sys/class/input/${l##*/}/device/name" 2>/dev/null)
@@ -232,40 +298,24 @@ else
     fi
 fi
 
-# ---- Android Auto at 60: one byte of the library ----
-if aal_mounted; then
-    if [ "$AA_60FPS" = 1 ] || [ "$(aal_state)" = ours ]; then
-        fail "the try of try-aa60.sh is mounted over $AAL - run 05_Speed_And_Touch/try-aa60.sh --stop (or reboot), then this again"
+# ---- Android Auto at 60: one byte of its library ----
+lib_aa
+if lib_mounted; then
+    if [ "$AA_60FPS" = 1 ] || [ "$(lib_state)" = ours ]; then
+        fail "the try of try-aa60.sh is mounted over $L - run 05_Speed_And_Touch/try-aa60.sh --stop (or reboot), then this again"
     fi
 else
-    st=$(aal_state)
-    if [ "$AA_60FPS" = 1 ]; then
-        case "$st" in
-            ours) ;;
-            stock)
-                if ! [ "$(free_kb "$AAL")" -gt 4096 ] 2>/dev/null; then
-                    fail "less than 4 MB free next to $AAL - Android Auto stays at 30"
-                else
-                    rw
-                    if backup "$AAL"; then
-                        if aal_set '\002' "$AAL_WIN_OURS"; then say "Android Auto: asks the phone for 60 pictures per second (after a reboot) - $AAL"
-                        else fail "cannot change $AAL - Android Auto stays at 30"; fi
-                    fi
-                fi ;;
-            missing) fail "$AAL not found - the Android Auto part is not applied" ;;
-            other) fail "$AAL: not the known stock bytes at that place (another firmware, or someone else's change?) - left as it is" ;;
-        esac
-    elif [ "$st" = ours ]; then
-        rw
-        if aal_set '\001' "$AAL_WIN_STOCK"; then
-            say "Android Auto: the stock byte is back (30; after a reboot) - $AAL"
-            # byte for byte the emergency copy (made with cp -p): also its mode and time, as stock
-            if cmp -s "$BKP/libAndroidAutoAppLogic.so" "$AAL"; then
-                chmod "$(mode_of "$BKP/libAndroidAutoAppLogic.so")" "$AAL" 2>/dev/null
-                touch -r "$BKP/libAndroidAutoAppLogic.so" "$AAL" 2>/dev/null
-            fi
-        else fail "cannot change $AAL back"; fi
+    lib_part "$AA_60FPS" '\001' '\002' "Android Auto" "asks the phone for 60 pictures per second" "30" "Android Auto stays at 30"
+fi
+
+# ---- the CarPlay map follows the finger: one byte of the CarPlay library ----
+lib_cp
+if lib_mounted; then
+    if [ "$CARPLAY_MAP_DRAG" = 1 ] || [ "$(lib_state)" = ours ]; then
+        fail "a try is mounted over $L - run 03_True_Fullscreen/try-carplay.sh stop (or reboot), then this again"
     fi
+else
+    lib_part "$CARPLAY_MAP_DRAG" '\004' '\010' "CarPlay" "the map follows the finger" "it does not follow the finger" "the CarPlay map does not follow the finger"
 fi
 
 if [ "$changed" = 1 ]; then

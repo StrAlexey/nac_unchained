@@ -1,6 +1,8 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 09 Themes Menus - check-clean.sh (version 2.2, 18.12: the stock
+# NAC UNCHAINED - 09 Themes Menus - check-clean.sh (version 2.3, 23.12:
+# the stock theme modules of firmware 44.07.05.22 and 44.02.16.52 count too;
+# version 2.2, 18.12: the stock
 # theme module of firmware 44.06.44.22 counts as stock too; version 2.1, 15.12: the words
 # for the mounts of 09 version 1.0.2; version 2, 07.12: in the
 # style of the other features - OK / LEFT / INFO lines and a report file; also
@@ -16,8 +18,8 @@
 #   (/var/temp/NAC_UNCHAINED/09-themes-try - try09.sh remove keeps them), any
 #   file with our names in /bin /sbin /lib /usr /etc /opt /var /home/root; the
 #   stock theme module, theme menu and BLUE pictures (md5 against the
-#   44.07.33.32 dump - the menu and pictures are the same in 44.06.44.22, its
-#   module is listed too - when nothing of ours lies over them) and no ambiance_7/8
+#   44.07.33.32 dump - the menu and pictures are the same in the
+#   other firmwares, their modules are listed too - when nothing of ours lies over them) and no ambiance_7/8
 #   in the Pixel picture folder;
 # - running now: our mounts (the theme module, the theme menu, the Pixel
 #   picture folder and the stock pictures bound inside it, the private views
@@ -43,7 +45,7 @@ TRYLOG=$R/var/temp/NAC_UNCHAINED/09-themes-try      # the logs of both probe kit
 SYSD=$R/etc/systemd/system
 WANTS=$SYSD/focussed.target.wants
 PLUGIN=$R/usr/lib/ovip/Universes/libUniversePlugin_Pixel.so
-PLUGIN_MD5S="3f5404816d6212feae1694c4e34fece7 9691ffa88bb2343aa2272bb77d57b593"   # stock, 44.07.33.32 and 44.06.44.22
+PLUGIN_MD5S="3f5404816d6212feae1694c4e34fece7 9691ffa88bb2343aa2272bb77d57b593 ae9e2a9702b819637b223ae409eb3d80 a362838191634f52abeafae20d39b31e"   # stock, 44.07.33.32, 44.06.44.22, 44.07.05.22, 44.02.16.52
 QML=$R/mnt/mmc_ovip/media/datastore/ui/HMIApplications/Settings/qml/SettingsHMILib/SETTINGS_0013SkinLogic.qml
 QML_MD5=09105e717d9c518b3ca3a6b678200c4c           # stock, 44.07.33.32 dump
 IMAGES=$R/mnt/mmc_ovip/media/datastore/ui/HMIResources/Universes/Pixel_hd/assets/images
@@ -87,7 +89,7 @@ if [ -n "$(ours)" ]; then
 else
     case " $PLUGIN_MD5S " in
         *" $(md5 "$PLUGIN") "*) ok "$PLUGIN = stock (09 never writes it)" ;;
-        *) info "$PLUGIN is not the stock one of 44.07.33.32 or 44.06.44.22 (09 never writes it)" ;;
+        *) info "$PLUGIN is not the stock one of 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52 (09 never writes it)" ;;
     esac
     if [ "$(md5 "$QML")" = "$QML_MD5" ]; then ok "$QML = stock (09 never writes it)"
     else info "$QML differs from the 44.07.33.32 dump (09 never writes it)"; fi

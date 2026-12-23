@@ -1,11 +1,13 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 08 Rear Camera Tweaks - installer (version 3, 22.12.2026: every
+# NAC UNCHAINED - 08 Rear Camera Tweaks - installer (version 4, 23.12.2026:
+# the firmwares 44.07.05.22 and 44.02.16.52 too - two firmwares may share our QML;
+# version 3, 22.12.2026: every
 # file is copied whole or not at all, compared; version 2, 18.12.2026: the
 # firmware 44.06.44.22 too; version 1, 08.12.2026)
 # Run as root ON THE NAC, from the copied NAC_UNCHAINED folder:
 #     sh 08_Rear_Camera_Tweaks/install.sh [--reset] [--no-reboot]
-# What it does (firmware 44.07.33.32 or 44.06.44.22): the rear camera picture is drawn by our
+# What it does (firmware 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52): the rear camera picture is drawn by our
 # programs inside parkaid, the NAC's parking aid program that draws the camera
 # screen:
 #  - the views drawn at the size they are shown at, with a smooth (bilinear)
@@ -53,10 +55,11 @@ PL=$HERE/payload
 SYSD=$R/etc/systemd/system
 QPATH=/mnt/mmc_ovip/media/datastore/ui/HMIApplications/Vehicle/DriveHMILib/qml/DriveHMILib/DRIVE_0158SkinLogic.qml
 TEXT="feature-apply.sh camera-boot.sh nacu08-camera.service nacu08-guard.service DRIVE_0158SkinLogic.qml stock.md5"
-# the firmwares 08 knows: VERSION:SUFFIX - their lists payload/stock$SUFFIX.md5 and our QML for each,
-# payload/DRIVE_0158SkinLogic$SUFFIX.qml (the first one is that of version 1 of 08, without a suffix)
-SETS="44.07.33.32: 44.06.44.22:-44.06.44.22"
-OTHER="DRIVE_0158SkinLogic-44.06.44.22.qml stock-44.06.44.22.md5"      # the files of the sets with a suffix
+# the firmwares 08 knows: VERSION:LIST:QML, two suffixes - its list payload/stock$LIST.md5 and our QML for it,
+# payload/DRIVE_0158SkinLogic$QML.qml (the first one is that of version 1 of 08, without suffixes; two firmwares
+# with the same stock QML share ours)
+SETS="44.07.33.32:: 44.07.05.22:-44.07.05.22: 44.06.44.22:-44.06.44.22:-44.06.44.22 44.02.16.52:-44.02.16.52:-44.06.44.22"
+OTHER="DRIVE_0158SkinLogic-44.06.44.22.qml stock-44.07.05.22.md5 stock-44.06.44.22.md5 stock-44.02.16.52.md5"      # the files with a suffix
 RESET=0; ASK=1
 for a in "$@"; do
     case "$a" in
@@ -118,10 +121,11 @@ misses() {     # SUFFIX -> the files of this NAC that differ from the list paylo
     done < "$PL/stock$1.md5"
     echo "$ms"
 }
-FW=""; SFX=""; why=""
+FW=""; LSFX=""; QSFX=""; why=""
 for fs in $SETS; do
-    m=$(misses "${fs#*:}")
-    if [ -z "$m" ]; then FW=${fs%%:*}; SFX=${fs#*:}; break; fi
+    fs_s=${fs#*:}                          # LIST:QML
+    m=$(misses "${fs_s%%:*}")
+    if [ -z "$m" ]; then FW=${fs%%:*}; LSFX=${fs_s%%:*}; QSFX=${fs_s#*:}; break; fi
     why="$why; ${fs%%:*}:$m"
 done
 [ -n "$FW" ] ||
@@ -160,12 +164,13 @@ copy_in() {     # copy_in FILE NAME: FILE of the package -> NAME of the feature 
 # with their MD5 in the lines of those names (for 44.07.33.32 it stays the package's)
 for f in $TEXT; do
     case "$f" in
-        DRIVE_0158SkinLogic.qml|stock.md5) src=${f%.*}$SFX.${f##*.} ;;
+        DRIVE_0158SkinLogic.qml) src=DRIVE_0158SkinLogic$QSFX.qml ;;
+        stock.md5) src=stock$LSFX.md5 ;;
         *) src=$f ;;
     esac
     copy_in "$PL/$src" "$f"
 done
-qs=$(listed "$PL/payload.md5" "DRIVE_0158SkinLogic$SFX.qml"); ss=$(listed "$PL/payload.md5" "stock$SFX.md5")
+qs=$(listed "$PL/payload.md5" "DRIVE_0158SkinLogic$QSFX.qml"); ss=$(listed "$PL/payload.md5" "stock$LSFX.md5")
 [ -n "$qs" ] && [ -n "$ss" ] || die "payload/payload.md5 does not list the files of firmware $FW"
 tr -d '\r' < "$PL/payload.md5" | awk -v q="$qs" -v s="$ss" \
     '$2 == "DRIVE_0158SkinLogic.qml" { $1 = q } $2 == "stock.md5" { $1 = s } NF == 2 { print $1 "  " $2 }' \

@@ -2,7 +2,7 @@
 # 1 = on, 0 = off. After a change run
 #     sh /opt/nac-unchained/features/13-carplay-60fps/feature-apply.sh
 # The change takes effect at the next start of CarPlay (unplug/replug the
-# phone, or reboot). Finer CarPlay touch is a feature of its own: 11.
+# phone, or reboot). The CarPlay map that follows the finger is in feature 05.
 CONFIG_VERSION=1
 
 # CarPlay at 60 pictures per second. CarPlay asks the phone for 60 instead of

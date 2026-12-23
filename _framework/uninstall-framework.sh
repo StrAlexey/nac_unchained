@@ -43,6 +43,8 @@ if [ -n "$left" ]; then
     exit 1
 fi
 rm -f "$BASE/boot-apply.sh" "$BASE/preload-sync.sh"
+# half-written copies of install-framework.sh, when the power went away in the middle of one
+rm -f "$BASE/boot-apply.sh.new" "$BASE/preload-sync.sh.new" "$R/etc/systemd/system/nac-unchained.service.new"
 # markers of drop-in folders preload-sync.sh made: a folder still there holds files of
 # someone else now (it was removed when it became empty), so it is not ours to remove
 rm -f "$BASE/preload-made"/* 2>/dev/null

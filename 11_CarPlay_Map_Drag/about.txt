@@ -1,6 +1,0 @@
-# NAC UNCHAINED - what install-all.sh and uninstall-all.sh show about this feature.
-# NAME = its name, INFO = one line on what it does, ALT = the number of a feature it
-# is never installed together with (an alternative). Nothing of this goes to the NAC's /opt.
-NAME=CarPlay Map Drag
-INFO=CarPlay maps can be dragged and swiped with one finger (no pinch)
-FIRMWARE=44.07.33.32 44.06.44.22

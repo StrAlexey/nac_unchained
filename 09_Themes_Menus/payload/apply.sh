@@ -1,6 +1,10 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 09 Themes Menus - apply.sh (version 1.0.5, 18.12: the stock
+# NAC UNCHAINED - 09 Themes Menus - apply.sh (version 1.0.7, 23.12: every program
+# that takes the theme module waits for this script now (nacu09-themes.service), so
+# the guard's count goes to the disk alone (fsync), no longer everything the NAC has
+# written so far (sync); the log has a time after the checks and after that count,
+# and says which processor group we run in. Version 1.0.5, 18.12: the stock
 # theme module of firmware 44.06.44.22 is known too - stock.md5 lists one a
 # firmware, the module and its copy must both be the one of this NAC; version 1.0.4, 16.12: the picture
 # trees an update leaves behind are no longer deleted here, before the mounts - on
@@ -18,9 +22,9 @@
 # 1.0.1: there /run/nacu09/orig-images was covered by our own tree, and the links
 # of our tree into it went round in a circle - Peugeot 508, RESEARCH 5.219.
 # Version 1.0.1, 07.12: only words; version 1, 01.12)
-#   sh apply.sh boot        at every boot, run by nacu09-themes.service BEFORE the
-#                           interface master (the unit is ordered so; stock
-#                           programs of other targets are not ordered after it)
+#   sh apply.sh boot        at every boot, run by nacu09-themes.service BEFORE every
+#                           program that takes the theme module (the unit is
+#                           ordered so)
 #   sh apply.sh selfcheck   the same mounts, only for selfcheck.sh in a mount
 #                           namespace of its own (no guard, no state written)
 #   sh apply.sh undo        takes our mounts off (lazily when a running program
@@ -89,6 +93,11 @@ case "$MODE" in
     *) echo "usage: sh apply.sh boot | selfcheck | undo"; exit 2 ;;
 esac
 up() { cut -d' ' -f1 "$R/proc/uptime" 2>/dev/null; }
+cpu_group() {  # the processor group this script runs in: /luc = with the boost of the stock start, /system/... = without
+    { while IFS=: read -r cg_n cg_c cg_p; do
+        case ",$cg_c," in *,cpu,*) echo "$cg_p"; break ;; esac
+    done < "$R/proc/self/cgroup"; } 2>/dev/null
+}
 say() { echo "$(up) $*" >> "$LOG"; echo "$ID: $*"; }
 md5() { md5sum "$1" 2>/dev/null | cut -c1-32; }
 listed() { grep " $2\$" "$1" 2>/dev/null | head -n 1 | cut -c1-32; }   # listed LIST NAME -> its MD5
@@ -113,10 +122,13 @@ record() {     # one line per boot into state/boots.log (boot mode only), the la
     { tail -n 29 "$ST/boots.log" 2>/dev/null; echo "$(date '+%F %T') up $(up) s: $*"; } > "$ST/boots.log.new" 2>/dev/null &&
         mv -f "$ST/boots.log.new" "$ST/boots.log" 2>/dev/null
 }
+to_disk() {    # this file (or folder) of ours on the disk now - not everything the NAC has written, as sync does:
+               # at a boot that can take seconds, and the interface waits for this script
+    fsync "$1" 2>/dev/null || sync
+}
 set_pending() {   # the guard's count of unconfirmed boots (boot mode only)
     [ "$MODE" = boot ] || return 0
-    if [ "$1" = 0 ]; then rm -f "$ST/pending"; else echo "$1" > "$ST/pending"; fi
-    sync
+    if [ "$1" = 0 ]; then rm -f "$ST/pending"; to_disk "$ST"; else echo "$1" > "$ST/pending"; to_disk "$ST/pending"; fi
 }
 
 undo() {    # takes every mount of ours off (stacked ones too), the one inside our tree first (and
@@ -144,7 +156,8 @@ if [ "$MODE" = undo ]; then
 fi
 
 mkdir -p "$TMPD" 2>/dev/null
-say "start ($MODE, pid $$)"
+cg=$(cpu_group)
+say "start ($MODE, pid $$, processor group ${cg:-unknown})"
 if [ "$MODE" = selfcheck ] && ! other_ns; then
     say "!! selfcheck outside a mount namespace of its own - nothing done"
     exit 1
@@ -168,7 +181,7 @@ if [ "$MODE" = boot ]; then
     if [ "$n" -ge "$GUARD_MAX" ]; then
         mkdir -p "$ST" 2>/dev/null
         echo "$(date '+%F %T'): $n boots in a row with 09 were not confirmed (the interface master alive at 45 s of uptime)" > "$ST/tripped"
-        sync
+        to_disk "$ST/tripped"
         say "!! boot guard: $n boots in a row with 09 were not confirmed - 09 switched itself OFF; stock from now on (run install.sh to try again)"
         record "guard: tripped now ($n unconfirmed) - stock"
         exit 0
@@ -211,6 +224,7 @@ if [ -n "$fail" ]; then
     record "checks failed:$fail - stock"
     exit 0
 fi
+say "checked: the stock files and ours are as listed"
 # (the picture trees an update left behind - images.old-* - are deleted by confirm.sh after
 # the boot is confirmed: deleting thousands of files here delays the mounts by seconds)
 # the wrapper of every interface process writes into this one log
@@ -219,6 +233,7 @@ fi
 # ---- 2. this boot counts for the guard from here on --------------------------------
 set_pending $((n + 1))
 trap 'say "!! stopped by a signal - taking our mounts off"; undo; set_pending "$n"; record "stopped by a signal - stock"; exit 1' TERM INT HUP
+[ "$MODE" = boot ] && say "counted for the boot guard: $((n + 1))"
 giveup() {     # giveup REASON: every mount off, the boot goes on stock and is not counted
     say "!! $1 - everything taken off, this boot is stock"
     undo

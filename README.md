@@ -6,9 +6,9 @@ The features are installed on the NAC's working file system and survive reboots.
 
 ## What this fork adds
 
-This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained) v1.5. It adds:
+This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained), in step with its v1.6. It adds:
 
-- features **10–13** for CarPlay: the track and the album cover on the cluster, map drag, 60 pictures per second;
+- feature **13**: CarPlay at 60 pictures per second (firmware 44.06.44.22 only);
 - installers that finish even if the connection drops, and do not run two at a time.
 
 What was changed, why, and what was and was not checked: **[FORK_CHANGES.md](FORK_CHANGES.md)**.
@@ -22,6 +22,60 @@ The features were tested, and are known to work, **only on a Peugeot 3008 (P84)*
 - **Other vehicles were not tested.** Installation on any other car has not been checked, even on one with the same NAC Wave 4 head unit.
 - **Operation on other cars is not guaranteed.** A feature may not work there at all, or may work wrongly. Installing on another car is entirely at your own risk.
 
+## UPDATING FROM AN OLDER VERSION
+
+**Reinstall every feature you already have, all from the new release. Do not mix features from different releases:** each release is tested only as a whole.
+
+For example, if you add 10 from v1.6 but keep 06 from v1.5, the CarPlay maneuvers disappear from the instrument cluster.
+
+1. Delete the old `/var/temp/NAC_UNCHAINED` folder on the NAC and copy the whole new one in its place. If you keep files of your own there, save them first.
+2. Run `sh install-all.sh` as described in [Installation](#installation). Enter the numbers of **all** features marked `[installed]`, plus any new ones you want.
+3. Reboot.
+
+You do not have to uninstall anything first, and your settings are kept. If you already have 06, just press Enter when it asks about the cluster: 1 or 2 would replace your settings.
+
+## What's new
+
+- **This fork, on top of v1.6** (details: [FORK_CHANGES.md](FORK_CHANGES.md))
+  - **13 (new):** CarPlay asks the phone for 60 pictures per second. Firmware 44.06.44.22 only.
+  - **All features:** a dropped connection no longer cuts an install or uninstall in the middle, and two of them cannot run at once.
+  - **03, 05, 13:** after removal the restored factory library also has its factory time, in any order of removal.
+  - **02, 04, 05, 06, 07, 08:** `check-clean.sh` ends with exit code 1 when something is left.
+  - **02, 06, 08, 09:** a feature that is not installed no longer says "run install.sh again".
+  - **Boot hook:** reports a failure by its exit code and keeps the newer half of a grown log instead of emptying it.
+- **v1.6**
+  - **Two more firmware versions,** 44.07.05.22 and 44.02.16.52, for all features. Checked on a PC, not yet on a live NAC.
+  - **10 (new):** small improvements for the phone's music, each with its own switch:
+    - CarPlay: title, artist, album and cover on the instrument cluster (iPhone on a cable).
+    - The cover changes with the track, on the Music screen too. Before, the first one stayed.
+    - Android Auto: title, artist and album on old (pre-facelift) clusters, which showed only the cover. Every cluster then names the source "USB"; `AA_TRACK_TEXT=0` gives "Android Auto" back.
+  - **05:** the CarPlay map can be dragged with a finger.
+  - **06:** CarPlay maneuvers keep working together with the covers of 10.
+  - **09:** with themes 3, 5, 7 and 8 the climate, audio and CarPlay screens no longer stay in the factory colours after some starts.
+  - Thanks for the ideas and the first patches: [iharkh](https://github.com/iharkh) ([PR 10](https://github.com/Omelnyk55/nac_unchained/pull/10)) and [Legioner23](https://github.com/Legioner23) ([PR 58](https://github.com/Omelnyk55/nac_unchained/pull/58)).
+- **v1.5**
+  - **02:** fixed phone calls and Siri in wireless CarPlay.
+  - **06:** maneuvers from CarPlay on the cluster's own navigation widget (iPhone on a cable; Apple Maps and Google Maps, but not Waze: it does not give them to the car).
+  - **06:** the map comes back by itself if its decoder stops, no need to reconnect the phone.
+  - **06:** the map is there after a cold start with the phone left plugged in.
+  - **06:** reduced the delay of the CarPlay map.
+  - **03:** if something cannot be applied, Android Auto stays completely stock, with no shifted picture.
+  - **All features:** safer installation and removal. A full disk no longer leaves half-written files, and a failure is always reported.
+  - **All features:** a `config` edited on Windows now works.
+  - **01, 03:** added `check-clean.sh`, so now every feature has one.
+- **v1.4**
+  - Added support for firmware 44.06.44.22. Installer will autodetect FW version and ask for confirmation in dialogue.
+- **v1.3**
+  - **06:** fixed personal and popup minimaps.
+- **v1.2**
+  - **02:** fixed music sound in wireless CarPlay.
+  - **06:** frame-rate limits for both screens in CarPlay.
+  - **09:** fixed invisible icons.
+- **v1.1**
+  - **02:** added firewall rules for wireless CarPlay.
+- **v1.0**
+  - Initial release.
+
 ## Features
 
 | No. | Folder | What it does |
@@ -30,28 +84,27 @@ The features were tested, and are known to work, **only on a Peugeot 3008 (P84)*
 | 02 | `02_Wireless_AA_CarPlay` | Android Auto and CarPlay without a cable, over the NAC's own Wi-Fi hotspot |
 | 03 | `03_True_Fullscreen` | Android Auto and CarPlay across the whole 1920×720 screen, no side panels |
 | 04 | `04_Cluster_Nav_From_Phone` | the Android Auto map on the instrument cluster, cut from the main screen. Deprecated for now, because there is a much better alternative: 06 |
-| 05 | `05_Speed_And_Touch` | twice the frame rate, instant touch, Android Auto at 60 frames per second |
+| 05 | `05_Speed_And_Touch` | twice the frame rate, instant touch, Android Auto at 60 frames per second, the CarPlay map can be dragged with a finger |
 | 06 | `06_AA_Proxy_Cluster_Map` | AA and Carplay own navigation picture on the instrument cluster. A killer feature: the most sought-after 'Google Maps on the cluster' |
 | 07 | `07_Debloating` | less CPU load: five engineering diagnostics services do not start |
 | 08 | `08_Rear_Camera_Tweaks` | the rear camera on the whole wide screen, sharper, 25 frames per second. Only for VP1 so far (rear camera only!) |
 | 09 | `09_Themes_Menus` | **Peugeot ONLY!** Themes 3 and 5 swapped; new themes 7 SAPPHIRE and 8 CASHMERE (adapted from DS). To see new themes, first make sure that you telecoded all 8 ambiances! |
-| 10 | `10_CarPlay_Cluster_Info` | the CarPlay track title, album and artist on the instrument cluster |
-| 11 | `11_CarPlay_Map_Drag` | CarPlay maps can be dragged with one finger (about 300 ms lag on the car where it was tried) |
-| 12 | `12_CarPlay_Cover` | the CarPlay album cover of the current track on the cluster (use with 10) and on the Music screen |
+| 10 | `10_Misc_Stuff` | small things, each with its own switch: CarPlay track and cover on the instrument cluster, a cover that changes with the track, Android Auto track text on old clusters |
 | 13 | `13_CarPlay_60FPS` | CarPlay asks the phone for 60 pictures per second instead of 30 (firmware 44.06.44.22 only; checked on a bench, never run on a car) |
 
 - **04 and 06 are alternatives:** both put a map on the instrument cluster, so they are never installed together.
 - **06 asks for the cluster type during installation:** CIROCCO or Visteon.
-- **10 and 12 go together:** 10 puts the text on the cluster, 12 the cover. 12 also stops the Music screen from keeping an old cover. Each patches only its own bytes, so they install in any order, also next to 03 (11 and 03 patch different places of the same `libCarPlayAL`).
-- **10, 11 and 12 were tried on one car only** (Peugeot 3008 GT 2021, 44.07.33.32, iPhone with iOS 26). Each module README says what was checked and what was not.
+- **13 goes with 05:** without `FULL_FRAME_RATE` of 05 the screen still shows only every second refresh. It was never run on a car.
 
 ## Requirements
 
-- NAC Wave 4 with firmware **44.07.33.32** or **44.06.44.22**. New versions will be added in due course.
+- NAC Wave 4 with firmware **44.07.33.32**, **44.07.05.22**, **44.06.44.22** or **44.02.16.52**. New versions will be added in due course.
 - A root shell on the NAC. You all know how to get one, so we won't cover it here ;)
 - A way to copy files to the NAC: FTP, a USB stick, etc.
 
 ## Installation
+
+Already have an older version? Read [Updating](#updating-from-an-older-version) first.
 
 1. Copy the **whole** project folder to the NAC as `/var/temp/NAC_UNCHAINED`. A single feature folder will not install without the `_framework` folder next to it.
 2. Open a shell on the NAC and go to that folder:
@@ -107,37 +160,6 @@ sh uninstall-all.sh
 
 **To switch a feature off without removing it,** create a file named `DISABLED` in its folder under `/opt/nac-unchained/features/`. Delete the file to switch it back on.
 
-## What's new
-
-- **Not released yet**
-  - **All features:** a dropped connection no longer cuts an install or uninstall in the middle, and two of them cannot run at once.
-  - **All features:** after removal the restored factory files also have their factory time.
-  - **02, 04, 05, 06, 07, 08:** `check-clean.sh` ends with exit code 1 when something is left.
-  - **02, 06, 08, 09:** a feature that is not installed no longer says "run install.sh again".
-  - **Boot hook:** reports a failure by its exit code and keeps the newer half of a grown log instead of emptying it.
-- **v1.5**
-  - **02:** fixed phone calls and Siri in wireless CarPlay.
-  - **06:** maneuvers from CarPlay on the cluster's own navigation widget (iPhone on a cable; Apple Maps and Google Maps, but not Waze: it does not give them to the car).
-  - **06:** the map comes back by itself if its decoder stops, no need to reconnect the phone.
-  - **06:** the map is there after a cold start with the phone left plugged in.
-  - **06:** reduced the delay of the CarPlay map.
-  - **03:** if something cannot be applied, Android Auto stays completely stock, with no shifted picture.
-  - **All features:** safer installation and removal. A full disk no longer leaves half-written files, and a failure is always reported.
-  - **All features:** a `config` edited on Windows now works.
-  - **01, 03:** added `check-clean.sh`, so now every feature has one.
-- **v1.4**
-  - Added support for firmware 44.06.44.22. Installer will autodetect FW version and ask for confirmation in dialogue.
-- **v1.3**
-  - **06:** fixed personal and popup minimaps.
-- **v1.2**
-  - **02:** fixed music sound in wireless CarPlay.
-  - **06:** frame-rate limits for both screens in CarPlay.
-  - **09:** fixed invisible icons.
-- **v1.1**
-  - **02:** added firewall rules for wireless CarPlay.
-- **v1.0**
-  - Initial release.
-
 ## KNOWN ISSUES
 
 - **02:** CarPlay is *very* laggy and occasionally reboots Wifi chip. Even AA may crash the Wifi, but very seldom in comparison (some progress achieved!).
@@ -148,7 +170,7 @@ sh uninstall-all.sh
 ## Important
 
 - **LF line endings only.** Scripts, udev rules and systemd units must have LF line endings. `.gitattributes` turns off line-ending conversion in Git. The installers also strip CR on the NAC.
-- **Use at your own risk.** The features were tested on a bench and in a car with firmware 44.07.33.32. There is no warranty (see the licence).
+- **Use at your own risk.** The features were tested on a bench and in a car with firmware 44.07.33.32. With 44.06.44.22, features 02, 03 and 05 to 09 of v1.5 run in a Peugeot 2008 ([owner's report](https://github.com/Omelnyk55/nac_unchained/issues/20)). 44.07.05.22 and 44.02.16.52 were only checked on a PC, on the files of those versions. The installer shows the version it found and asks before it installs. There is no warranty (see the licence).
 - **Do not mix features from different authors!** E.g. if you want to install a fullscreen feature from one author and the cluster map from here — don't. There is no way to predict how they will work together.
 
 ## Licence
