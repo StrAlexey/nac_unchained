@@ -1,0 +1,7 @@
+# NAC UNCHAINED - what install-all.sh and uninstall-all.sh show about this feature.
+# NAME = its name, INFO = one line on what it does, ALT = the number of a feature it
+# is never installed together with (an alternative), FIRMWARE = the firmware versions it
+# is made for (_framework/fw-detect.sh tells them by the NAC's files). Nothing of this goes to the NAC's /opt.
+NAME=CarPlay 60 FPS
+INFO=CarPlay asks the phone for 60 pictures a second instead of 30
+FIRMWARE=44.06.44.22

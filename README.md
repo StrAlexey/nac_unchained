@@ -26,9 +26,15 @@ The features were tested, and are known to work, **only on a Peugeot 3008 (P84)*
 | 07 | `07_Debloating` | less CPU load: five engineering diagnostics services do not start |
 | 08 | `08_Rear_Camera_Tweaks` | the rear camera on the whole wide screen, sharper, 25 frames per second. Only for VP1 so far (rear camera only!) |
 | 09 | `09_Themes_Menus` | **Peugeot ONLY!** Themes 3 and 5 swapped; new themes 7 SAPPHIRE and 8 CASHMERE (adapted from DS). To see new themes, first make sure that you telecoded all 8 ambiances! |
+| 10 | `10_CarPlay_Cluster_Info` | the CarPlay track title, album and artist on the instrument cluster |
+| 11 | `11_CarPlay_Map_Drag` | CarPlay maps can be dragged with one finger (about 300 ms lag on the car where it was tried) |
+| 12 | `12_CarPlay_Cover` | the CarPlay album cover of the current track on the cluster (use with 10) and on the Music screen |
+| 13 | `13_CarPlay_60FPS` | CarPlay asks the phone for 60 pictures per second instead of 30 (firmware 44.06.44.22 only; checked on a bench, never run on a car) |
 
 - **04 and 06 are alternatives:** both put a map on the instrument cluster, so they are never installed together.
 - **06 asks for the cluster type during installation:** CIROCCO or Visteon.
+- **10 and 12 go together:** 10 puts the text on the cluster, 12 the cover. 12 also stops the Music screen from keeping an old cover. Each patches only its own bytes, so they install in any order, also next to 03 (11 and 03 patch different places of the same `libCarPlayAL`).
+- **10, 11 and 12 were tried on one car only** (Peugeot 3008 GT 2021, 44.07.33.32, iPhone with iOS 26). Each module README says what was checked and what was not.
 
 ## Requirements
 

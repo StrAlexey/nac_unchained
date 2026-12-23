@@ -1,0 +1,13 @@
+# NAC UNCHAINED - 13 CarPlay 60 FPS - settings (shell syntax)
+# 1 = on, 0 = off. After a change run
+#     sh /opt/nac-unchained/features/13-carplay-60fps/feature-apply.sh
+# The change takes effect at the next start of CarPlay (unplug/replug the
+# phone, or reboot). Finer CarPlay touch is a feature of its own: 11.
+CONFIG_VERSION=1
+
+# CarPlay at 60 pictures per second. CarPlay asks the phone for 60 instead of
+# 30 (one byte of /usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0: maxFrameRate 30 -> 60).
+# The 49 Hz screen shows up to 49. Pair it with feature 05 (FULL_FRAME_RATE)
+# so the compositor actually presents every frame; without 05 the screen is
+# still capped at every 2nd refresh.
+CP_60FPS=1

@@ -1,0 +1,9 @@
+# NAC UNCHAINED - 10 CarPlay track on the cluster - switch (version 2)
+# 1 = apply, 0 = undo. After a change run
+#     sh /opt/nac-unchained/features/10-carplay-cluster-info/feature-apply.sh
+# and reboot the NAC.
+CONFIG_VERSION=1
+# CarPlay's "now playing" (track, album, artist) on the instrument cluster, as
+# with Android Auto: 4 instructions in libMediaAppLogic.so.1.0.0 and
+# ExportController, all of them or none. The cluster may title it "iPod".
+CLUSTER_INFO=1
