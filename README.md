@@ -8,7 +8,7 @@ The features are installed on the NAC's working file system and survive reboots.
 
 This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained), in step with its v1.6. It adds:
 
-- feature **13**: CarPlay at 60 pictures per second (firmware 44.06.44.22 only);
+- feature **11**: CarPlay at 60 pictures per second (firmware 44.06.44.22 only);
 - installers that finish even if the connection drops, and do not run two at a time.
 
 What was changed, why, and what was and was not checked: **[FORK_CHANGES.md](FORK_CHANGES.md)**.
@@ -37,9 +37,9 @@ You do not have to uninstall anything first, and your settings are kept. If you 
 ## What's new
 
 - **This fork, on top of v1.6** (details: [FORK_CHANGES.md](FORK_CHANGES.md))
-  - **13 (new):** CarPlay asks the phone for 60 pictures per second. Firmware 44.06.44.22 only.
+  - **11 (new):** CarPlay asks the phone for 60 pictures per second. Firmware 44.06.44.22 only.
   - **All features:** a dropped connection no longer cuts an install or uninstall in the middle, and two of them cannot run at once.
-  - **03, 05, 13:** after removal the restored factory library also has its factory time, in any order of removal.
+  - **03, 05, 11:** after removal the restored factory library also has its factory time, in any order of removal.
   - **02, 04, 05, 06, 07, 08:** `check-clean.sh` ends with exit code 1 when something is left.
   - **02, 06, 08, 09:** a feature that is not installed no longer says "run install.sh again".
   - **Boot hook:** reports a failure by its exit code and keeps the newer half of a grown log instead of emptying it.
@@ -90,11 +90,11 @@ You do not have to uninstall anything first, and your settings are kept. If you 
 | 08 | `08_Rear_Camera_Tweaks` | the rear camera on the whole wide screen, sharper, 25 frames per second. Only for VP1 so far (rear camera only!) |
 | 09 | `09_Themes_Menus` | **Peugeot ONLY!** Themes 3 and 5 swapped; new themes 7 SAPPHIRE and 8 CASHMERE (adapted from DS). To see new themes, first make sure that you telecoded all 8 ambiances! |
 | 10 | `10_Misc_Stuff` | small things, each with its own switch: CarPlay track and cover on the instrument cluster, a cover that changes with the track, Android Auto track text on old clusters |
-| 13 | `13_CarPlay_60FPS` | CarPlay asks the phone for 60 pictures per second instead of 30 (firmware 44.06.44.22 only; checked on a bench, never run on a car) |
+| 11 | `11_CarPlay_60FPS` | CarPlay asks the phone for 60 pictures per second instead of 30 (firmware 44.06.44.22 only; checked on a bench, never run on a car) |
 
 - **04 and 06 are alternatives:** both put a map on the instrument cluster, so they are never installed together.
 - **06 asks for the cluster type during installation:** CIROCCO or Visteon.
-- **13 goes with 05:** without `FULL_FRAME_RATE` of 05 the screen still shows only every second refresh. It was never run on a car.
+- **11 goes with 05:** without `FULL_FRAME_RATE` of 05 the screen still shows only every second refresh. It was never run on a car.
 
 ## Requirements
 

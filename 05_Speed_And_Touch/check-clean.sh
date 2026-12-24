@@ -63,7 +63,7 @@ md5()  { md5sum "$1" 2>/dev/null | cut -c1-32; }
 cp_place() {   # cp_place <file>: stock | ours | other - our 32 bytes of the CarPlay library (where they are: by its size)
     case "$(wc -c < "$1" 2>/dev/null | tr -d ' ')" in 1374068) w=387436 ;; 1374060) w=387428 ;; *) echo other; return ;; esac
     case "$(dd if="$1" bs=1 skip="$w" count=32 2>/dev/null | md5sum | cut -c1-32)" in
-        # the second one of each: with the byte of feature 13 (60 FPS), which lies in these 32 bytes
+        # the second one of each: with the byte of feature 11 (60 FPS), which lies in these 32 bytes
         fd8318eb0574cf2dfae86f98fa9c369b|b09e3d11df4e556f3a32deb0a69489fa) echo stock ;;
         2bd6cc33245c01c0e7974662e9df26eb|d336d5f7aecb1db7d3defb2fe96cb449) echo ours ;;
         *) echo other ;;
@@ -121,7 +121,7 @@ if grep -q " $CPAL " /proc/mounts 2>/dev/null; then
 fi
 case "$(cp_place "$CPAL")" in
     stock) ok "$CPAL: the stock code at our place (the CarPlay map does not follow the finger)"
-           attrs "$CPAL" "$BKP/libCarPlayAL.so.1.0.0" "feature 03 or 13 wrote its own places in it" ;;
+           attrs "$CPAL" "$BKP/libCarPlayAL.so.1.0.0" "feature 03 or 11 wrote its own places in it" ;;
     ours) left "$CPAL still has our byte (the CarPlay map follows the finger)" ;;
     *) info "$CPAL: neither the stock nor our code at our place (another firmware, or someone else's change)" ;;
 esac

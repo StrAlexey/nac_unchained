@@ -1,28 +1,28 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 13 CarPlay 60 FPS - check-clean.sh
-# READ-ONLY: does feature 13 leave anything on this NAC? Run as root after
+# NAC UNCHAINED - 11 CarPlay 60 FPS - check-clean.sh
+# READ-ONLY: does feature 11 leave anything on this NAC? Run as root after
 # uninstall.sh and a reboot (or any time - it only reports):
-#     sh 13_CarPlay_60FPS/check-clean.sh
-# - files 13 changes and gives back: our place(s) (md5 of the 32 bytes there)
+#     sh 11_CarPlay_60FPS/check-clean.sh
+# - files 11 changes and gives back: our place(s) (md5 of the 32 bytes there)
 #   and each file as a whole against the dump of its firmware; mode and owner
 #   against the emergency copies;
 # - files of its own: the feature folder, half-written copies, any other file
 #   with our names in /bin /sbin /lib /usr /etc /opt /var /home/root;
-# - running now: programs that still run with a file 13 has changed or given
+# - running now: programs that still run with a file 11 has changed or given
 #   back since they started;
 # - kept by design (like the backups of every NAC UNCHAINED feature): the
-#   emergency copies in /opt/nac-unchained/backup/13-carplay-60fps.
-# Lines: OK / LEFT (a trace of 13) / KEPT (by design) / INFO.
-# Report: nacu-check13-<time>.txt next to this script. Exit code: 0 = no trace.
+#   emergency copies in /opt/nac-unchained/backup/11-carplay-60fps.
+# Lines: OK / LEFT (a trace of 11) / KEPT (by design) / INFO.
+# Report: nacu-check11-<time>.txt next to this script. Exit code: 0 = no trace.
 # NACU_ROOT / NACU_TMP are only for tests on a PC (empty on the NAC).
 # ============================================================================
 R=${NACU_ROOT:-}
 TMPD=${NACU_TMP:-/tmp}
 HERE=$(cd "$(dirname "$0")" && pwd)
 PKG=$(cd "$HERE/.." && pwd)        # the copied NAC_UNCHAINED folder (installers, tools - not on the NAC "for good")
-OUT=$TMPD/nacu-check13-$(date +%Y%m%d-%H%M%S).txt
-ID=13-carplay-60fps
+OUT=$TMPD/nacu-check11-$(date +%Y%m%d-%H%M%S).txt
+ID=11-carplay-60fps
 SYSD=$R/etc/systemd/system
 FEAT=$R/opt/nac-unchained/features/$ID
 BKP=$R/opt/nac-unchained/backup/$ID
@@ -56,20 +56,22 @@ whole() {    # FILE STOCK-MD5 OURS-MD5 [OURS-V1-MD5]: the file as a whole
     m=$(md5 "$1")
     if [ "$m" = "$2" ]; then ok "$1 = stock (md5 as in the firmware dump)"; attrs "$1"
     elif [ "$m" = "$3" ] || { [ -n "$4" ] && [ "$m" = "$4" ]; }; then left "$1 = exactly the file with our change"
-    elif cmp -s "$1" "$BKP/${1##*/}"; then ok "$1 = as 13 first saw it (the emergency copy)"
+    elif cmp -s "$1" "$BKP/${1##*/}"; then ok "$1 = as 11 first saw it (the emergency copy)"
     else info "$1: md5 ${m:-none} is neither the stock one of the dump nor ours$SHARED"; fi
 }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || { echo "run as root"; exit 1; }
 {
-echo "NAC UNCHAINED / 13 - traces of feature 13 on this NAC, $(date '+%Y-%m-%d %H:%M:%S') (read-only)"
-echo "== files 13 changes (and gives back)"
+echo "NAC UNCHAINED / 11 - traces of feature 11 on this NAC, $(date '+%Y-%m-%d %H:%M:%S') (read-only)"
+echo "== files 11 changes (and gives back)"
 place "$CPAL" 387444 808cb2e9b1801db855b76c85fe2021b5 90db67881974cff339508ee8504b18dc 0x5e978
 whole "$CPAL" $CPAL_MD5 $CPAL_MD5_OURS
 echo "== files of its own"
 if [ -e "$FEAT" ]; then left "$FEAT is still there (installed$([ -e "$FEAT/DISABLED" ] && echo ", switched off"))"
 else ok "$FEAT absent (the feature folder)"; fi
-half=$(ls -d "$CPAL.nacu13-tmp" "$BKP"/*.part "$BKP"/*.new 2>/dev/null)
+old13=$R/opt/nac-unchained/features/13-carplay-60fps
+[ ! -e "$old13" ] || left "$old13 is still there (this feature under its former number)"
+half=$(ls -d "$CPAL.nacu11-tmp" "$BKP"/*.part "$BKP"/*.new 2>/dev/null)
 if [ -z "$half" ]; then ok "no half-written copy next to any of these files"
 else for f in $half; do left "a half-written copy (the power went off in the middle?): $f"; done; fi
 if [ -d "$BKP" ]; then
@@ -82,7 +84,7 @@ else
     ok "$BKP absent (no emergency copies)"
 fi
 found=$(find "$R/bin" "$R/sbin" "$R/lib" "$R/usr" "$R/etc" "$R/opt" "$R/var" "$R/home/root" 2>/dev/null | grep -v "^$PKG/" |
-        grep -E '13-carplay-60fps|nacu13-|nacu-check13-' | grep -v -e "^$BKP" -e "^$FEAT" -e '-tmp$')
+        grep -E '11-carplay-60fps|nacu11-|nacu-check11-' | grep -v -e "^$BKP" -e "^$FEAT" -e '-tmp$')
 if [ -z "$found" ]; then ok "no other file with our names in /bin /sbin /lib /usr /etc /opt /var /home/root"
 else for f in $found; do left "a file with our name: $f"; done; fi
 
@@ -106,13 +108,13 @@ else
 fi
 
 echo
-if [ "$LEFT" = 0 ]; then echo "RESULT: no trace of feature 13 (only its emergency copies, kept by design)"
-else echo "RESULT: $LEFT trace(s) of feature 13 - see the LEFT lines"; fi
+if [ "$LEFT" = 0 ]; then echo "RESULT: no trace of feature 11 (only its emergency copies, kept by design)"
+else echo "RESULT: $LEFT trace(s) of feature 11 - see the LEFT lines"; fi
 } > "$OUT" 2>&1
 cat "$OUT"
 if cp "$OUT" "$HERE/" 2>/dev/null; then
-    sync; echo "[NAC UNCHAINED/13] report saved next to this script: $HERE/${OUT##*/}"
+    sync; echo "[NAC UNCHAINED/11] report saved next to this script: $HERE/${OUT##*/}"
 else
-    echo "[NAC UNCHAINED/13] report stays in $OUT"
+    echo "[NAC UNCHAINED/11] report stays in $OUT"
 fi
 [ "$LEFT" = 0 ]

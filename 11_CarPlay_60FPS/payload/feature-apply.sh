@@ -1,6 +1,7 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 13 CarPlay 60 FPS - feature-apply.sh (version 1)
+# NAC UNCHAINED - 11 CarPlay 60 FPS - feature-apply.sh (version 2, 24.12:
+# the number 11, before this 13; version 1)
 # Idempotent. Run by install.sh and at every boot by nac-unchained.service.
 #     sh feature-apply.sh            apply / undo according to ./config
 #     sh feature-apply.sh --status   only report, change nothing
@@ -28,12 +29,12 @@
 # the bytes are written into a copy next to the file, the copy is checked and
 # swapped in with mv. Only our own bytes are ever written back on undo; a place
 # that is neither the stock code nor ours is left alone and reported. The
-# whole-file copy in /opt/nac-unchained/backup/13-carplay-60fps is for
+# whole-file copy in /opt/nac-unchained/backup/11-carplay-60fps is for
 # emergencies only.
 # NACU_ROOT is only for tests on a PC (empty on the NAC).
 # ============================================================================
 R=${NACU_ROOT:-}
-ID=13-carplay-60fps
+ID=11-carplay-60fps
 D=$R/opt/nac-unchained/features/$ID
 BKP=$R/opt/nac-unchained/backup/$ID
 
@@ -73,7 +74,7 @@ bin_state() {   # FILE SIZE WIN ORIG NEW -> original | patched | other | missing
     else echo other; fi
 }
 bin_write() {   # FILE SITES new|old WIN EXPECTED-MD5: copy, write our bytes, check, swap in
-    t="$1.nacu13-tmp"
+    t="$1.nacu11-tmp"
     cp -p "$1" "$t" || { rm -f "$t"; say "   cannot make a temporary copy next to $1 (read-only or full?)"; return 1; }
     for s in $2; do
         o=${s%%:*}; rest=${s#*:}
@@ -125,7 +126,7 @@ st1() { bin_state "$CPAL" $CPAL_SIZE $CPAL_W1 $CPAL_O1 $CPAL_N1; }
 
 # ---- --status / --check ----------------------------------------------------------------
 if [ "$1" = "--status" ]; then
-    echo "$ID status (version 1):"
+    echo "$ID status (version 2):"
     echo "  switch: CP_60FPS=$CP_60FPS (DISABLED: $DIS)"
     echo "  libCarPlayAL.so.1.0.0, the place 0x5e978: $(st1)"
     exit 0

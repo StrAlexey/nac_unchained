@@ -1,15 +1,16 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 13 CarPlay 60 FPS - installer (version 1)
+# NAC UNCHAINED - 11 CarPlay 60 FPS - installer (version 2, 24.12: the number
+# 11, before this 13 - an installed 13 is replaced; version 1)
 # Run as root ON THE NAC, from the copied NAC_UNCHAINED folder:
-#     sh 13_CarPlay_60FPS/install.sh [--reset] [--no-reboot]
+#     sh 11_CarPlay_60FPS/install.sh [--reset] [--no-reboot]
 # Safe to run again.
 # Independent of every other NAC UNCHAINED feature: feature 03 and 05 change
 # other places of the same libCarPlayAL.so.1.0.0, each feature only its own.
 # Made for firmware 44.06.44.22 only.
 # Shows the firmware and asks before anything is written (_framework/fw-detect.sh),
 # and refuses when a place to patch is not the known one.
-# Keeps your edited config in /opt/nac-unchained/features/13-carplay-60fps
+# Keeps your edited config in /opt/nac-unchained/features/11-carplay-60fps
 # unless you pass --reset.
 # Needs a reboot at the end (--no-reboot: do not ask, used by install-all.sh).
 # NACU_ROOT is only for tests on a PC (empty on the NAC).
@@ -17,7 +18,7 @@
 R=${NACU_ROOT:-}
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
-FEAT=$R/opt/nac-unchained/features/13-carplay-60fps
+FEAT=$R/opt/nac-unchained/features/11-carplay-60fps
 RESET=0; ASK=1
 for a in "$@"; do
     case "$a" in
@@ -26,8 +27,8 @@ for a in "$@"; do
     esac
 done
 
-say() { echo "[NAC UNCHAINED/13] $*"; }
-die() { echo "[NAC UNCHAINED/13] ERROR: $*" >&2; exit 1; }
+say() { echo "[NAC UNCHAINED/11] $*"; }
+die() { echo "[NAC UNCHAINED/11] ERROR: $*" >&2; exit 1; }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
 [ -f "$HERE/payload/feature-apply.sh" ] || die "payload/ not found next to install.sh"
@@ -38,14 +39,28 @@ die() { echo "[NAC UNCHAINED/13] ERROR: $*" >&2; exit 1; }
 # the version that got the yes there) - _framework/fw-detect.sh. Nothing is written before this.
 [ -f "$ROOT/_framework/fw-detect.sh" ] || die "_framework/fw-detect.sh not found - copy the whole current NAC_UNCHAINED folder"
 . "$ROOT/_framework/fw-detect.sh"
-fw_confirm 13 "$ROOT" 13 || exit 1
+fw_confirm 11 "$ROOT" 11 || exit 1
 
 # before anything is written: is every place to patch the known one?
 sh "$HERE/payload/feature-apply.sh" --check || die "nothing was changed: the place to patch is not the known 44.06.44.22 one (other firmware, or another change there)"
 
 # from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
 nacu_show() { :; }
-if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 13-install; fi
+if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 11-install; fi
+# 13-carplay-60fps is this feature under its former number: its own undo gives the stock byte back, then it goes and
+# 11 takes its place (as 05 does with 11-carplay-drag). Its config is not carried over.
+old13=$R/opt/nac-unchained/features/13-carplay-60fps
+if [ -d "$old13" ]; then
+    [ -f "$old13/feature-apply.sh" ] || die "$old13 has no feature-apply.sh - remove that folder by hand first; nothing installed"
+    mount -o remount,rw / 2>/dev/null
+    if touch "$old13/DISABLED" && sh "$old13/feature-apply.sh"; then
+        rm -rf "${old13:?}"
+        say "13-carplay-60fps removed: this is the same feature, now number 11"
+    else
+        rm -f "${old13:?}/DISABLED"
+        die "13-carplay-60fps could not be undone - see the lines with !! above; nothing installed"
+    fi
+fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
@@ -74,15 +89,15 @@ sh "$FEAT/feature-apply.sh" --status
 if [ "$rc" != 0 ]; then
     say "!! NOT INSTALLED COMPLETELY - see the lines with !! above."
     say "!! What failed was left as it was; a reboot does not help it."
-    say "!! Send this whole output. Undo the rest: sh 13_CarPlay_60FPS/uninstall.sh"
+    say "!! Send this whole output. Undo the rest: sh 11_CarPlay_60FPS/uninstall.sh"
     exit 1
 fi
 say "done. A REBOOT is needed: the CarPlay service loads the library at start-up."
 say "after the reboot: connect the iPhone; pair with 05 (FULL_FRAME_RATE)"
-say "undo: sh 13_CarPlay_60FPS/uninstall.sh"
+say "undo: sh 11_CarPlay_60FPS/uninstall.sh"
 nacu_show
 [ "$ASK" = 1 ] || exit 0
-printf "[NAC UNCHAINED/13] Reboot the NAC now? [y/N] "
+printf "[NAC UNCHAINED/11] Reboot the NAC now? [y/N] "
 read -r a
 # over telnet the answer may arrive as "y" + carriage return: anything that starts with y counts
 case "$a" in [yY]*) say "rebooting..."; sync; reboot ;; esac

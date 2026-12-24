@@ -1,6 +1,6 @@
-# NAC UNCHAINED - 13 CarPlay 60 FPS - settings (shell syntax)
+# NAC UNCHAINED - 11 CarPlay 60 FPS - settings (shell syntax)
 # 1 = on, 0 = off. After a change run
-#     sh /opt/nac-unchained/features/13-carplay-60fps/feature-apply.sh
+#     sh /opt/nac-unchained/features/11-carplay-60fps/feature-apply.sh
 # The change takes effect at the next start of CarPlay (unplug/replug the
 # phone, or reboot). The CarPlay map that follows the finger is in feature 05.
 CONFIG_VERSION=1

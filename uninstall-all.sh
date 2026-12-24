@@ -96,8 +96,8 @@ choose() {     # asks for the numbers -> SEL (in the order of the list); 1 = not
     done
 }
 
-# the numbers of the installed features, in order
-ALL=$(ls "$BASE/features" 2>/dev/null | grep '^[0-9][0-9]-' | cut -c1-2 | sort -u | tr '\n' ' ')
+# the numbers of the installed features, in order (13-carplay-60fps is 11 now: its uninstaller takes both)
+ALL=$(ls "$BASE/features" 2>/dev/null | sed 's/^13-carplay-60fps$/11-carplay-60fps/' | grep '^[0-9][0-9]-' | cut -c1-2 | sort -u | tr '\n' ' ')
 
 if [ $# -eq 0 ]; then
     if [ -z "$ALL" ]; then
