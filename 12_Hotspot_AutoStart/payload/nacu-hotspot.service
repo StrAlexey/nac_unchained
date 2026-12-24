@@ -1,0 +1,20 @@
+# NAC UNCHAINED - 12 Hotspot at the start (feature 12-hotspot-autostart)
+# Runs hotspot-run.sh once with every start of the NAC: it switches the NAC's own
+# Wi-Fi hotspot on and ends.
+# Settings: /opt/nac-unchained/features/12-hotspot-autostart/config
+# Log: /tmp/nacu12-hotspot.log
+[Unit]
+Description=NAC UNCHAINED 12: the NAC hotspot on after every start
+ConditionPathExists=!/run/prohibit_service_start
+After=dbus.service
+
+[Service]
+# /opt is mounted by the stock early-init in the background: wait for our file
+# instead of checking it once (bench 20.11)
+ExecStart=/bin/sh -c 'until test -e /opt/nac-unchained/features/12-hotspot-autostart/hotspot-run.sh; do usleep 100000; done; exec /bin/sh /opt/nac-unchained/features/12-hotspot-autostart/hotspot-run.sh'
+StandardOutput=null
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+# NAC UNCHAINED - 12 Hotspot at the start - settings (version 1). After a change
+# reboot the NAC. Remove the "#" in front of a line to change its value.
+CONFIG_VERSION=1
+
+# 1: if the NAC's own Wi-Fi client (a home network) is on, it is switched off first -
+# the NAC cannot run both. It stays off until you switch it on in the menu.
+# 0: with the client on, the hotspot stays off.
+#HOTSPOT_CLIENT=1
+# seconds the hotspot has to be off before it is switched on: the NAC's own turn
+#HOTSPOT_SETTLE=10
+# seconds after the Wi-Fi was ready in which it tries
+#HOTSPOT_MAX=180

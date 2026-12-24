@@ -69,7 +69,7 @@ if [ "$rc" != 0 ]; then
 fi
 rm -rf "$FEAT"
 rm -f "$R/var/temp/nacu02-wireless.log" "$R/var/temp/nacu02-wireless.log.1" "$R/var/temp/nacu02-wireless.log.new"
-rm -f "$R/tmp/nacu02-wireless-aa.log" "$R/tmp/nacu02-wireless-aa.log.new" "$R/tmp/nacu02-wireless-cp.log" "$R/tmp/nacu02-wireless-cp.log.new" "$R/tmp/nacu02-ap-start"
+rm -f "$R/tmp/nacu02-wireless-aa.log" "$R/tmp/nacu02-wireless-aa.log.new" "$R/tmp/nacu02-wireless-cp.log" "$R/tmp/nacu02-wireless-cp.log.new"
 say "feature removed"
 # the shared LD_PRELOAD list once more, now surely without anything of 02
 if [ -f "$BASE/preload-sync.sh" ]; then

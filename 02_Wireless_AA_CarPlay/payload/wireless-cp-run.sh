@@ -148,7 +148,9 @@
 #
 # Version 8 (a Peugeot 508, 24.12):
 #  - a session over the cable (an iPhone or a wireless adapter in the USB
-#    socket) is not ours: its end is no drop and nothing is restarted for it.
+#    socket) is not ours: its end is no drop and nothing is restarted for it -
+#    unless a phone had a wireless session in this hotspot before it and is still
+#    in the hotspot: then it is looked for again, as after a drop.
 #    While it runs nothing is restarted either, as before;
 #  - after a drop mdnsd is restarted only if the phone that had the session is
 #    still in the hotspot (its address is kept in memory, never logged) or an
@@ -573,7 +575,14 @@ while [ "$STOP" = 0 ]; do
         if [ "$o" != 0 ] && [ "$cable" = 0 ]; then
             cable=1; log "a CarPlay session over the cable runs (an iPhone or an adapter) - not ours, its end is no drop"
             if [ "$lost_at" != 0 ]; then lost_at=0; log "nothing is restarted for the drop before it"; fi
-        elif [ "$o" = 0 ] && [ "$c" = 0 ] && [ "$cable" = 1 ]; then cable=0; log "the CarPlay session over the cable has ended"; fi
+        elif [ "$o" = 0 ] && [ "$c" = 0 ] && [ "$cable" = 1 ]; then
+            cable=0; log "the CarPlay session over the cable has ended"
+            if [ "$sess" = 0 ] && [ -n "$PEER" ]; then
+                # a phone went from the hotspot to the cable and the cable is out now: back to the hotspot, as after a drop
+                K_NOW=1; lost_at=$now; said_nodev=0; said_grace=0; rc_n=0
+                log "before it a phone had a wireless session in this hotspot - looked for again if it does not come back within $CP_RECONNECT_WAIT s"
+            fi
+        fi
         if [ "$h" != 0 ]; then
             if [ "$sess" = 0 ]; then
                 sess=1; ever=1; said_busy=0

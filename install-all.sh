@@ -67,7 +67,7 @@ name_of() {    # NN -> the feature's name (from the folder's name when about.txt
     [ -n "$nm_v" ] || nm_v=$(basename "$(folder_of "$1")" | cut -c4- | tr '_' ' ')
     echo "$nm_v"
 }
-installed_id() { ls "$BASE/features" 2>/dev/null | grep "^$1-" | head -n 1; }   # NN -> NN-name when installed
+installed_id() { ls "$BASE/features" 2>/dev/null | grep "^$1-" | grep -v '^12-carplay-cover$' | head -n 1; }   # NN -> NN-name when installed (12-carplay-cover: an old one, part of 10 now)
 state_of() {   # NN -> nothing, "installed" or "installed, switched off"
     st_id=$(installed_id "$1")
     [ -n "$st_id" ] || return 0
