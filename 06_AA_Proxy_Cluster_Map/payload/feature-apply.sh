@@ -1,6 +1,8 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 06 AA Proxy Cluster Map - feature-apply.sh (version 14, 23.12:
+# NAC UNCHAINED - 06 AA Proxy Cluster Map - feature-apply.sh (version 15, 24.12:
+# the library of the iPhone's manoeuvres (its version 3) acknowledges the route
+# guidance to the iPhone; in this script nothing else changes; version 14, 23.12:
 # the navigation libraries, libiap.so and ipod-player of firmware 44.07.05.22 and
 # 44.02.16.52 are known too;
 # version 13, 23.12:

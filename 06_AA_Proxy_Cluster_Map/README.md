@@ -22,6 +22,7 @@ All three photos: Android Auto with Google Maps.
 
 - **Android Auto and CarPlay.** The map from the phone appears on the instrument cluster with both Android Auto and CarPlay.
 - **Factory maneuver cards with Android Auto and CarPlay.** Next to the map, the cluster shows the factory turn-by-turn cards for the next maneuver. With CarPlay this needs the iPhone on a cable: wireless CarPlay (feature 02) shows the map without these cards. Apple Maps and Google Maps give their maneuvers to the car, Waze on CarPlay does not: with Waze there is only the map.
+- **Phone calls with CarPlay.** With the iPhone on a cable, the maneuvers, the track title and the cover keep updating during a phone call. In releases v1.5 and v1.6 they could freeze a few seconds into the call, until the iPhone was plugged in again ([issue 66](https://github.com/Omelnyk55/nac_unchained/issues/66)). The current 06 from this repository fixes this, there is nothing to set.
 - **Cluster type.** During installation the feature asks which instrument cluster the car has: CIROCCO or Visteon. This choice sets how the picture fits the cluster. Both have been tested. If the map or the car marker is not where it should be, see [If the picture is not in the right place](#if-the-picture-is-not-in-the-right-place).
 
 ## Bases: ready-made looks of the picture

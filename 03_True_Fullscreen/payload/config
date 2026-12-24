@@ -5,6 +5,11 @@
 CONFIG_VERSION=3
 # /home/root/cfg: Android Auto 1080p frame, the phone draws 1920x720 in it
 AA_CFG=1
+# Android Auto: the frame the phone draws. 0 = 1920x720 (in 1080p), the sharpest
+# picture. 1 = 1280x480 (in 720p), less than half the pixels, for a phone whose map or
+# touches lag; the NAC shows it just as large, a bit softer. Keep 0 with feature 04:
+# its map is cut out of the 1080p frame
+AA_LOW_RES=0
 # conn_AndroidAutoProjection.out: 1080p crop rectangle (stock code uses 800x480)
 PATCH_AAP=1
 # libAAutoHMILib.so.1.0.0: Android Auto picture at x = 0 instead of 320
@@ -15,3 +20,10 @@ SIDEBARS=1
 # and libCarPlayHMILib (the picture at x = 0); needs SIDEBARS=1
 # (AA_CFG=0 switches SIDEBARS off too, and with it this)
 CARPLAY_FULLSCREEN=1
+# CarPlay (with CARPLAY_FULLSCREEN=1): the frame the iPhone draws. 0 = 1920x720, the
+# sharpest picture. 1 = 1280x480, less than half the pixels, for an (older) iPhone whose
+# picture or touches lag; the NAC shows it just as large, a bit softer
+CARPLAY_LOW_RES=0
+# the width of the CarPlay picture: 1920 = the whole screen. 1912 only for a screen
+# that shows CarPlay 8 pixels too far to the right and cuts off its right edge
+CARPLAY_WIDTH=1920

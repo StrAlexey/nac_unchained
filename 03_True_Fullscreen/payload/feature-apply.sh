@@ -1,6 +1,11 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 03 True fullscreen - feature-apply.sh (version 3.16, 23.12:
+# NAC UNCHAINED - 03 True fullscreen - feature-apply.sh (version 3.17, 24.12:
+# AA_LOW_RES and CARPLAY_LOW_RES - a smaller frame for a phone that lags,
+# in Android Auto and in CarPlay - and CARPLAY_WIDTH - 1912 for a screen that
+# shows CarPlay 8 pixels too far to the right; with none of the three changed
+# the files are those of 3.16;
+# version 3.16, 23.12:
 # firmware 44.07.05.22 (its files have the sizes and places of 44.07.33.32) and 44.02.16.52
 # (one more row: the Android Auto program);
 # version 3.15, 22.12:
@@ -16,6 +21,13 @@
 #  AA_CFG     /home/root/cfg (this feature's own file) - hidden Android Auto
 #             video config read by libAndroidAutoAppLogic, only with the line
 #             readFromFile=true: 1080p frame, phone draws 1920x720 in the middle.
+#  AA_LOW_RES 0 or 1: which of our two files becomes /home/root/cfg, ./cfg
+#             (1080p) or ./cfg720 (a 720p frame, the phone draws 1280x480 in its
+#             middle, shown one and a half times as large: the same 1920x720).
+#             With 720p one more instruction of libAAutoHMILib: it moves the
+#             picture up by half of heigthMargin, 120, which is a number of the
+#             frame, not of the screen; ours moves it by 180, right for both.
+#             It is there only as long as a cfg of ours says 720p.
 #  PATCH_AAP  /usr/bin/conn_AndroidAutoProjection.out, 2 instructions:
 #             CGraphic::onSetVideoParams has no 1080p case; its default case
 #             crops the frame as if it were 800x480. Patched: 1920 / 1088.
@@ -44,6 +56,19 @@
 #             and over it (the NAC menu after three fingers) they draw a copy of
 #             the NAC background. The CarPlay service takes the screen size only
 #             when it starts: reboot.
+#  CARPLAY_LOW_RES  0 or 1: the frame the iPhone draws, 1920x720 or 1280x480 -
+#             less than half the pixels, for an iPhone that lags. The NAC shows
+#             either one at the same place and size, and touches fit either:
+#             their range is the size the iPhone was told. The first of the 4
+#             places in another form: three instructions there give the width
+#             and the height (by default one gives the width, the height stays
+#             the stock 720). Counts with CARPLAY_FULLSCREEN=1 only.
+#  CARPLAY_WIDTH  1920 or 1912: how wide that picture is on the screen (the
+#             frame the iPhone draws does not change with it). 1912 is for a
+#             screen that shows everything 8 px too far to the right and so
+#             cuts off its right edge. The same 4 instructions of the last
+#             place, two of them with another number. Counts with
+#             CARPLAY_FULLSCREEN=1 only.
 #
 # Independence rules (NAC UNCHAINED README): shared system files are changed
 # only at the smallest scale and undone only there - binaries byte by byte at
@@ -89,12 +114,21 @@ HMIL=$R/usr/lib/ovip/AAuto/libAAutoHMILib.so.1.0.0
 HMIL_SIZE=518940; HMIL_WIN=235768
 HMIL_ORIG=c9c64ab962286ccf9018dc844462649f; HMIL_NEW=bfc3fa2de7b45a55cdd91fda98a12666
 HMIL_SITES='235780:\007\160\240\341:\002\160\207\340'
+# ... and for a 720p frame its second place: mov lr, #180 (stock: mov lr, r6, lsr #1 - half of heigthMargin)
+HMIL_YWIN=256868; HMIL_YORIG=cc61b64dbeaf5a18d4539d79d66be63e; HMIL_YNEW=e12bccc69ea186afda5a15cdeede1e4f
+HMIL_YSITES='256876:\264\340\240\343:\246\340\240\341'
 # CarPlay: 3 places in libCarPlayAL, each with its own window, and 1 window
 # with 4 instructions in libCarPlayHMILib
 CPAL=$R/usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0
 CPAL_SIZE=1374068
 CPAL_W1=332948; CPAL_O1=e5d27e65d0a46c7818562a546b17e64d; CPAL_N1=2a32daf590ccfd7f69af2ec2efeb1598
-CPAL_S1='332960:\170\016\240\343:\113\016\240\343'     # configureDipo: mov r0, #1920 (stock #1200)
+# configureDipo: mov r0, #1920 (stock #1200); the two instructions after it as they are - named for the way back from
+# CARPLAY_LOW_RES=1, which has other ones there
+CPAL_S1='332960:\170\016\240\343:\113\016\240\343 332964:\264\012\204\345:\264\012\204\345 332968:\107\377\377\352:\107\377\377\352'
+# CARPLAY_LOW_RES=1: mov r0, #1280 / mov r1, #480 / b past the loading of the height (stock: mov r0, #1200 /
+# str r0, [r4, #2740] / b to it) -> the iPhone is told 1280x480; for screen types 4 and 5 only, like the 1920
+CPAL_LOW=e5b1ea2b029acaa7a3d6d27874772af3
+CPAL_SLOW='332960:\005\014\240\343:\113\016\240\343 332964:\036\036\240\343:\264\012\204\345 332968:\110\377\377\352:\107\377\377\352'
 CPAL_W2=612516; CPAL_O2=510e6bb632343a0900f1d69e84cc83ea; CPAL_N2=bb7017ceed213a19e6699a0cd1c4b678
 CPAL_S2='612528:\111\217\240\343:\267\200\240\343'     # setScreenType, type 5: mov r8, #292 (stock #183 mm)
 CPAL_W3=615740; CPAL_O3=b7c69966079da3d73f749ebb693fa901; CPAL_N3=4af6eb24c9bf416b71d16a779143ea78
@@ -105,6 +139,9 @@ CPHL_ORIG=bd06652e40291c26467e8f513e542d6f; CPHL_NEW=ddd85faa476a756b5a311e76cac
 # HMIAdaptor::initialize: movne r6, #640 / add r1, r5, r6 / mov r0, r6, asr #1 / rsb r0, r0, #0
 # (stock: movne r6, #80 / rsb r1, r6, r5 / moveq r0, r6 / movne r0, #40) -> x = 0, 1920 px
 CPHL_SITES='146208:\240\157\240\023:\120\140\240\023 146212:\006\020\205\340:\005\020\146\340 146220:\306\000\240\341:\006\000\240\001 146224:\000\000\140\342:\050\000\240\023'
+# CARPLAY_WIDTH=1912: movne r6, #632 and mov r0, #320 instead - x = 0, 1912 px
+CPHL_1912=728fcb6d9bfa2c3f16eb377be682e393
+CPHL_S1912='146208:\236\157\240\023:\120\140\240\023 146212:\006\020\205\340:\005\020\146\340 146220:\120\017\240\343:\006\000\240\001 146224:\000\000\140\342:\050\000\240\023'
 # firmware 44.06.44.22 (18.12): the same original and new instructions at other places of files of
 # other sizes - each file's row is chosen by its size; bin_state checks size and window again, so a
 # file of neither size stays "other". libCarPlayHMILib is the same there, and so is the window of
@@ -122,6 +159,7 @@ fi
 if [ "$(wc -c < "$HMIL" 2>/dev/null | tr -d ' ')" = 518808 ]; then
     HMIL_SIZE=518808; HMIL_WIN=235720
     HMIL_SITES='235732:\007\160\240\341:\002\160\207\340'
+    HMIL_YWIN=256820; HMIL_YSITES='256828:\264\340\240\343:\246\340\240\341'
 fi
 if [ "$(wc -c < "$CPAL" 2>/dev/null | tr -d ' ')" = 1374060 ]; then
     CPAL_SIZE=1374060
@@ -139,11 +177,30 @@ V2_L1='    // NACU-FULLSCREEN: whole screen width (stock Screen keeps 320 px on 
 V3D_L1='    // NACU-FULLSCREEN (NAC UNCHAINED 03): this side panel is hidden while the'
 
 AA_CFG=1; PATCH_AAP=1; PATCH_HMI=1; SIDEBARS=1; CARPLAY_FULLSCREEN=1   # a config of 3.4 has no CarPlay line: on
+AA_LOW_RES=0; CARPLAY_LOW_RES=0; CARPLAY_WIDTH=1920                    # a config up to 3.16 has none of them
 # without carriage returns: in a config edited on Windows every "1" carries one and is not 1 (up to 3.13 that undid all of 03)
 [ -r "$D/config" ] && eval "$(tr -d '\r' < "$D/config")"
 DIS=no
 if [ -e "$D/DISABLED" ]; then AA_CFG=0; PATCH_AAP=0; PATCH_HMI=0; SIDEBARS=0; CARPLAY_FULLSCREEN=0; DIS=yes; fi
 [ "$AA_CFG" = 1 ] || { PATCH_HMI=0; SIDEBARS=0; }
+BADWORDS=""                    # a value that is none of the two: the default, and said
+case "$AA_LOW_RES" in
+    0|1) ;;
+    *) BADWORDS="AA_LOW_RES=$AA_LOW_RES is not 0 or 1 - 0 is used"; AA_LOW_RES=0 ;;
+esac
+case "$CARPLAY_LOW_RES" in
+    0|1) ;;
+    *) BADWORDS="$BADWORDS${BADWORDS:+; }CARPLAY_LOW_RES=$CARPLAY_LOW_RES is not 0 or 1 - 0 is used"; CARPLAY_LOW_RES=0 ;;
+esac
+case "$CARPLAY_WIDTH" in
+    1920|1912) ;;
+    *) BADWORDS="$BADWORDS${BADWORDS:+; }CARPLAY_WIDTH=$CARPLAY_WIDTH is not 1920 or 1912 - 1920 is used"; CARPLAY_WIDTH=1920 ;;
+esac
+AA_SRC=$D/cfg; [ "$AA_LOW_RES" = 1 ] && AA_SRC=$D/cfg720
+CPAL_ALT=$CPAL_LOW; CP_FRAME=1920x720; CP_ALTFRAME=1280x480      # the state of the other frame: ours too, to be changed or undone
+if [ "$CARPLAY_LOW_RES" = 1 ]; then CPAL_ALT=$CPAL_N1; CPAL_N1=$CPAL_LOW; CPAL_S1=$CPAL_SLOW; CP_FRAME=1280x480; CP_ALTFRAME=1920x720; fi
+CPHL_ALT=$CPHL_1912; CP_ALTWIDTH=1912      # ... and of the other width
+if [ "$CARPLAY_WIDTH" = 1912 ]; then CPHL_ALT=$CPHL_NEW; CP_ALTWIDTH=1920; CPHL_NEW=$CPHL_1912; CPHL_SITES=$CPHL_S1912; fi
 
 say() { echo "$ID: $*"; }
 fail() { echo "$ID: !! $*"; FAILS=$((FAILS + 1)); }   # a requested part was not applied
@@ -165,12 +222,13 @@ backup() {   # emergency copy of the file as first seen, whole or none; non-zero
 # ---- binary helpers ----------------------------------------------------------------
 win_md5() { dd if="$1" bs=1 skip="$2" count=32 2>/dev/null | md5sum | cut -d' ' -f1; }
 fsize()   { wc -c < "$1" 2>/dev/null | tr -d ' '; }
-bin_state() {   # FILE SIZE WIN ORIG NEW -> original | patched | other | missing
+bin_state() {   # FILE SIZE WIN ORIG NEW [ALT] -> original | patched | patched-otherwise (ours too: ALT) | other | missing
     [ -f "$1" ] || { echo missing; return; }
     [ "$(fsize "$1")" = "$2" ] || { echo other; return; }
     w=$(win_md5 "$1" "$3")
     if [ "$w" = "$4" ]; then echo original
     elif [ "$w" = "$5" ]; then echo patched
+    elif [ -n "$6" ] && [ "$w" = "$6" ]; then echo patched-otherwise
     else echo other; fi
 }
 bin_write() {   # FILE SITES new|old WIN EXPECTED-MD5: copy, write our bytes, check, swap in
@@ -198,22 +256,22 @@ bin_write() {   # FILE SITES new|old WIN EXPECTED-MD5: copy, write our bytes, ch
     fi
     rm -f "$t"; say "   the new bytes did not land in the temporary copy of $1"; return 1
 }
-bin_apply() {   # WANT FILE SIZE WIN ORIG NEW SITES [WHAT]
-    st=$(bin_state "$2" "$3" "$4" "$5" "$6")
+bin_apply() {   # WANT FILE SIZE WIN ORIG NEW SITES [WHAT [ALT]]
+    st=$(bin_state "$2" "$3" "$4" "$5" "$6" "$9")
     if [ "$1" = 1 ]; then
         case "$st" in
             patched) ;;
-            original)
+            original|patched-otherwise)
                 free=$(df -k "$(dirname "$2")" 2>/dev/null | tail -n 1 | awk '{print $(NF-2)}')
                 if ! [ "${free:-0}" -gt 4096 ] 2>/dev/null; then fail "less than 4 MB free - $2 not patched"; return 1; fi
-                backup "$2" || return 1
+                [ "$st" != original ] || backup "$2" || return 1
                 root_rw
                 if bin_write "$2" "$7" new "$4" "$6"; then say "patched $2${8:+ ($8)} (reboot to apply)"
                 else fail "patching $2${8:+ ($8)} failed - file unchanged"; return 1; fi ;;
             missing) fail "$2 not found"; return 1 ;;
             *) fail "$2${8:+ ($8)}: the code at our place is not a known original (firmware 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52; other firmware, or another change there) - not patched"; return 1 ;;
         esac
-    elif [ "$st" = patched ]; then
+    elif [ "$st" = patched ] || [ "$st" = patched-otherwise ]; then
         root_rw
         if bin_write "$2" "$7" old "$4" "$5"; then say "restored the original code in $2${8:+ ($8)} (reboot to apply)"
         else fail "restoring $2${8:+ ($8)} failed - left patched"; return 1; fi
@@ -222,38 +280,45 @@ bin_apply() {   # WANT FILE SIZE WIN ORIG NEW SITES [WHAT]
 
 # ---- CarPlay: 4 places in 2 libraries, all of them or none ----------------------------
 cp_parts() {   # the state of every place: 3 in libCarPlayAL, 1 in libCarPlayHMILib
-    echo "$(bin_state "$CPAL" $CPAL_SIZE $CPAL_W1 $CPAL_O1 $CPAL_N1) $(bin_state "$CPAL" $CPAL_SIZE $CPAL_W2 $CPAL_O2 $CPAL_N2)" \
-         "$(bin_state "$CPAL" $CPAL_SIZE $CPAL_W3 $CPAL_O3 $CPAL_N3) $(bin_state "$CPHL" $CPHL_SIZE $CPHL_WIN $CPHL_ORIG $CPHL_NEW)"
+    echo "$(bin_state "$CPAL" $CPAL_SIZE $CPAL_W1 $CPAL_O1 $CPAL_N1 $CPAL_ALT) $(bin_state "$CPAL" $CPAL_SIZE $CPAL_W2 $CPAL_O2 $CPAL_N2)" \
+         "$(bin_state "$CPAL" $CPAL_SIZE $CPAL_W3 $CPAL_O3 $CPAL_N3) $(bin_state "$CPHL" $CPHL_SIZE $CPHL_WIN $CPHL_ORIG $CPHL_NEW $CPHL_ALT)"
 }
-cp_state() {   # patched | original | mixed (only some places patched) | other | missing
+cp_state() {   # patched | resized (all four, with the other CARPLAY_LOW_RES or CARPLAY_WIDTH) | original | mixed (only some places patched) | other | missing
     case " $(cp_parts) " in
         *" missing "*) echo missing ;;
         *" other "*) echo other ;;
         " patched patched patched patched ") echo patched ;;
+        " patched"*" patched patched patched"*) echo resized ;;      # (only the first and the last can be "patched-otherwise")
         " original original original original ") echo original ;;
         *) echo mixed ;;
     esac
 }
 cp_undo() {   # the original code back at every one of our places that is patched
-    bin_apply 0 "$CPAL" $CPAL_SIZE $CPAL_W1 $CPAL_O1 $CPAL_N1 "$CPAL_S1" "width told to the iPhone"
+    bin_apply 0 "$CPAL" $CPAL_SIZE $CPAL_W1 $CPAL_O1 $CPAL_N1 "$CPAL_S1" "size told to the iPhone" $CPAL_ALT
     bin_apply 0 "$CPAL" $CPAL_SIZE $CPAL_W2 $CPAL_O2 $CPAL_N2 "$CPAL_S2" "screen type 5 in mm"
     bin_apply 0 "$CPAL" $CPAL_SIZE $CPAL_W3 $CPAL_O3 $CPAL_N3 "$CPAL_S3" "screen type 4 in mm"
-    bin_apply 0 "$CPHL" $CPHL_SIZE $CPHL_WIN $CPHL_ORIG $CPHL_NEW "$CPHL_SITES" "picture place and width"
+    bin_apply 0 "$CPHL" $CPHL_SIZE $CPHL_WIN $CPHL_ORIG $CPHL_NEW "$CPHL_SITES" "picture place and width" $CPHL_ALT
 }
 cp_apply_all() {   # WANT: 1 = all 4 places patched, else none; non-zero = CarPlay left stock
     [ "$1" = 1 ] || { cp_undo; return 0; }
     case "$(cp_state)" in
         patched) return 0 ;;
+        resized)   # CARPLAY_LOW_RES or CARPLAY_WIDTH was changed: one place each; when it cannot be written, all four still belong together
+            bin_apply 1 "$CPAL" $CPAL_SIZE $CPAL_W1 $CPAL_O1 $CPAL_N1 "$CPAL_S1" "size told to the iPhone: $CP_FRAME" $CPAL_ALT ||
+                say "   the iPhone goes on drawing $CP_ALTFRAME"
+            bin_apply 1 "$CPHL" $CPHL_SIZE $CPHL_WIN $CPHL_ORIG $CPHL_NEW "$CPHL_SITES" "picture at x = 0, $CARPLAY_WIDTH px" $CPHL_ALT ||
+                say "   the CarPlay picture stays $CP_ALTWIDTH px wide"
+            return 0 ;;
         other|missing)
             fail "CarPlay libraries ($(cp_parts)): not a known original at our places (firmware 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52; other firmware, or another change there) - CarPlay stays stock"
             cp_undo; return 1 ;;
     esac
     # original, or mixed (an earlier run stopped half-way): patch what is still original
     ca_f0=$FAILS
-    bin_apply 1 "$CPAL" $CPAL_SIZE $CPAL_W1 $CPAL_O1 $CPAL_N1 "$CPAL_S1" "width told to the iPhone: 1920 px" &&
+    bin_apply 1 "$CPAL" $CPAL_SIZE $CPAL_W1 $CPAL_O1 $CPAL_N1 "$CPAL_S1" "size told to the iPhone: $CP_FRAME" $CPAL_ALT &&
     bin_apply 1 "$CPAL" $CPAL_SIZE $CPAL_W2 $CPAL_O2 $CPAL_N2 "$CPAL_S2" "screen type 5: 292 mm" &&
     bin_apply 1 "$CPAL" $CPAL_SIZE $CPAL_W3 $CPAL_O3 $CPAL_N3 "$CPAL_S3" "screen type 4: 245 mm" &&
-    bin_apply 1 "$CPHL" $CPHL_SIZE $CPHL_WIN $CPHL_ORIG $CPHL_NEW "$CPHL_SITES" "picture at x = 0, 1920 px"
+    bin_apply 1 "$CPHL" $CPHL_SIZE $CPHL_WIN $CPHL_ORIG $CPHL_NEW "$CPHL_SITES" "picture at x = 0, $CARPLAY_WIDTH px" $CPHL_ALT
     [ "$(cp_state)" = patched ] && return 0
     [ "$FAILS" = "$ca_f0" ] && fail "CarPlay: not all 4 places got patched"
     say "   CarPlay stays stock: what got patched in this run is undone (all 4 places or none)"
@@ -261,6 +326,7 @@ cp_apply_all() {   # WANT: 1 = all 4 places patched, else none; non-zero = CarPl
 }
 
 # ---- text files: panels, leftovers, our cfg and unit ----------------------------------
+cfg_ours() { grep -q '^nacu=' "$CFG" 2>/dev/null; }     # /home/root/cfg is there and from NAC UNCHAINED
 txt_put() {   # FILE root|mmc COMMAND [ARG...]: what COMMAND prints becomes the text of FILE; non-zero = FILE is as it was.
     # Into a copy next to FILE (its owner and mode), compared there with a second run of COMMAND, then swapped in.
     # (Up to 3.13 "cat new > FILE", unchecked: a full /tmp emptied a panel, a read-only partition went unnoticed.)
@@ -304,10 +370,12 @@ whd_full() { awk '/^\[/ {s = $0; sub(/\r$/, "", s)} s == "[WHD]" && /^FULLSCREEN
 
 # ---- --status ------------------------------------------------------------------------
 if [ "$1" = "--status" ]; then
-    echo "$ID status (version 3.16):"
+    echo "$ID status (version 3.17):"
     echo "  switches: AA_CFG=$AA_CFG PATCH_AAP=$PATCH_AAP PATCH_HMI=$PATCH_HMI SIDEBARS=$SIDEBARS CARPLAY_FULLSCREEN=$CARPLAY_FULLSCREEN (DISABLED: $DIS)"
+    echo "  AA_LOW_RES=$AA_LOW_RES CARPLAY_LOW_RES=$CARPLAY_LOW_RES CARPLAY_WIDTH=$CARPLAY_WIDTH${BADWORDS:+ ($BADWORDS)}"
     if [ ! -f "$CFG" ]; then c=none; elif grep -q '^nacu=' "$CFG"; then c="ours"; else c="foreign (not from NAC UNCHAINED)"; fi
     echo "  /home/root/cfg: $c"
+    echo "  the frame of Android Auto: $(if cfg_ours; then sed -n 's/^videoResolution=//p' "$CFG" | head -n 1; else echo stock; fi); the place of a 720p picture in libAAutoHMILib: $(bin_state "$HMIL" $HMIL_SIZE $HMIL_YWIN $HMIL_YORIG $HMIL_YNEW)"
     echo "  conn_AndroidAutoProjection.out: $(bin_state "$AAP" $AAP_SIZE $AAP_WIN $AAP_ORIG $AAP_NEW)"
     echo "  libAAutoHMILib.so.1.0.0: $(bin_state "$HMIL" $HMIL_SIZE $HMIL_WIN $HMIL_ORIG $HMIL_NEW)"
     n=0; k=0
@@ -316,7 +384,17 @@ if [ "$1" = "--status" ]; then
         blk_is_current "$SB/$f" && k=$((k + 1))
     done
     echo "  side panels with our block: $n of 4 (current version: $k)"
-    echo "  CarPlay libraries, 4 places: $(cp_state) ($(cp_parts))"
+    c=$(cp_state); echo "  CarPlay libraries, 4 places: $c ($(cp_parts))"
+    case "$c" in
+    original) a=stock; b=stock ;;
+    patched|resized)
+        a=$CP_FRAME; b="$CARPLAY_WIDTH px"
+        [ "$(bin_state "$CPAL" $CPAL_SIZE $CPAL_W1 $CPAL_O1 $CPAL_N1)" = patched ] || a="$CP_ALTFRAME, not CARPLAY_LOW_RES=$CARPLAY_LOW_RES (run feature-apply.sh)"
+        [ "$(bin_state "$CPHL" $CPHL_SIZE $CPHL_WIN $CPHL_ORIG $CPHL_NEW)" = patched ] || b="$CP_ALTWIDTH px, not CARPLAY_WIDTH=$CARPLAY_WIDTH (run feature-apply.sh)" ;;
+    *) a="not clear, the 4 places are $c"; b=$a ;;
+    esac
+    echo "  the frame the iPhone draws: $a"
+    echo "  the CarPlay picture: $b"
     echo "  the watcher follows CarPlay (carplay-on): $([ -f "$CPMARK" ] && echo yes || echo no)"
     a=$(systemctl is-active "$UNIT" 2>/dev/null)
     echo "  watcher: ${a:-unknown}, $FLAG = $(cat "$FLAG" 2>/dev/null || echo none)"
@@ -327,6 +405,8 @@ if [ "$1" = "--status" ]; then
     echo "  older version leftovers:${l:- none}"
     exit 0
 fi
+
+[ -z "$BADWORDS" ] || [ "$DIS" = yes ] || fail "$D/config: $BADWORDS"      # (being undone: a wrong word is no hindrance)
 
 # ---- 0. leftovers of version 2 and of the first version 3 (line by line) ---------------
 areas_stock() {
@@ -379,12 +459,12 @@ if [ "$AA_CFG" = 1 ] && [ "$(bin_state "$HMIL" $HMIL_SIZE $HMIL_WIN $HMIL_ORIG $
 fi
 
 # ---- 2. /home/root/cfg (this feature's own file; only key=value lines) ----------------
-cfg_text() {   # the key=value lines of ./cfg, always with our line nacu= (it tells our file from a foreign one: the undo looks for it)
-    awk '{ gsub(/\r/, "") } /=/ { print } /^nacu=/ { n = 1 } END { if (!n) print "nacu=fullscreen" }' "$D/cfg"
+cfg_text() {   # the key=value lines of ./cfg or ./cfg720, always with our line nacu= (it tells our file from a foreign one: the undo looks for it)
+    awk '{ gsub(/\r/, "") } /=/ { print } /^nacu=/ { n = 1 } END { if (!n) print "nacu=fullscreen" }' "$AA_SRC"
 }
 cfg_put() {    # non-zero = no cfg of ours is there; whatever could not be done is said
     cfg_text | cmp -s - "$CFG" 2>/dev/null && grep -q '^readFromFile=true$' "$CFG" && return 0
-    cfg_text | grep -q '^readFromFile=true$' || { fail "$D/cfg has no line readFromFile=true - the NAC would not read $CFG"; return 1; }
+    cfg_text | grep -q '^readFromFile=true$' || { fail "$AA_SRC has no line readFromFile=true - the NAC would not read $CFG"; return 1; }
     root_rw
     if [ -f "$CFG" ] && ! grep -q '^nacu=' "$CFG"; then
         if mkdir -p "$BKP" && cp "$CFG" "$BKP/cfg.found-before" && cmp -s "$CFG" "$BKP/cfg.found-before"; then
@@ -397,6 +477,14 @@ cfg_put() {    # non-zero = no cfg of ours is there; whatever could not be done 
     grep -q '^nacu=' "$CFG" 2>/dev/null || return 1
     say "   the one 03 wrote there before stays in use"
 }
+# a 720p frame (AA_LOW_RES=1, or a ./cfg someone changed to it) needs the second place in libAAutoHMILib: changed
+# before such a cfg is written, given back after it is gone - the stock instruction never meets a 720p picture, which
+# would stand 60 rows too low. A 1080p picture stands right with either.
+if [ "$AA_CFG" = 1 ] && cfg_text | grep -q '^videoResolution=720p$' &&
+    ! bin_apply 1 "$HMIL" $HMIL_SIZE $HMIL_YWIN $HMIL_YORIG $HMIL_YNEW "$HMIL_YSITES" "the place of a 720p picture" && [ "$AA_LOW_RES" = 1 ]; then
+    say "   without it a 720p picture would stand 60 rows too low: $D/cfg is used instead, as with AA_LOW_RES=0"
+    AA_SRC=$D/cfg
+fi
 if [ "$AA_CFG" = 1 ] && ! cfg_put; then
     say "   without it x = 0 (libAAutoHMILib) is wrong too: Android Auto stays stock"
     bin_apply 0 "$HMIL" $HMIL_SIZE $HMIL_WIN $HMIL_ORIG $HMIL_NEW "$HMIL_SITES"
@@ -405,6 +493,9 @@ fi
 if [ "$AA_CFG" != 1 ] && [ -f "$CFG" ] && grep -q '^nacu=' "$CFG"; then
     root_rw
     if rm -f "$CFG"; then say "removed $CFG"; else fail "could not remove $CFG"; fi
+fi
+if ! cfg_ours || ! grep -q '^videoResolution=720p$' "$CFG"; then
+    bin_apply 0 "$HMIL" $HMIL_SIZE $HMIL_YWIN $HMIL_YORIG $HMIL_YNEW "$HMIL_YSITES" "the place of a 720p picture"
 fi
 
 # ---- 3. side panels: our marked block in each QML file -------------------------------
@@ -465,7 +556,8 @@ if [ "$CARPLAY_FULLSCREEN" = 1 ]; then
     else CP_WANT=1; fi
 fi
 cp_apply_all "$CP_WANT"
-if [ "$CP_WANT" = 1 ] && [ "$(cp_state)" = patched ]; then
+case "$CP_WANT $(cp_state)" in "1 patched"|"1 resized") CP_ON=1 ;; *) CP_ON=0 ;; esac
+if [ "$CP_ON" = 1 ]; then
     if [ ! -f "$CPMARK" ]; then
         root_rw; echo "the CarPlay part of 03 is applied: the watcher follows CarPlay too" > "$CPMARK"
         if [ -f "$CPMARK" ]; then RESTART_W=1; say "the watcher follows CarPlay too"

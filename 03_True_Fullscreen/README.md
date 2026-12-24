@@ -7,3 +7,27 @@ Android Auto and CarPlay across the whole 1920×720 screen, no side panels. Inst
 **CarPlay.** The whole screen from edge to edge, without the NAC's side panels:
 
 <img src="images/carplay-fullscreen.webp" width="100%" alt="CarPlay across the whole screen of the NAC, without the side panels">
+
+## Settings
+
+Three switches for special cases are in `/opt/nac-unchained/features/03-fullscreen/config` on the NAC. All are off by default. Turn one on only if you have the problem it is for.
+
+Release v1.6 does not have them yet. If your `config` has no such lines, install the current 03 from this repository: your settings are kept.
+
+| Problem | Set | What it does |
+|---|---|---|
+| Android Auto reacts to touches seconds late, while the NAC's own screens are quick (seen with some Xiaomi phones) | `AA_LOW_RES=1` | the phone sends 1280×720 instead of 1920×1080, and the NAC enlarges it |
+| CarPlay reacts to touches late or stutters, while the NAC's own screens are quick | `CARPLAY_LOW_RES=1` | the iPhone draws 1280×480 instead of 1920×720, and the NAC enlarges it |
+| CarPlay stands 8 pixels too far to the right: a dark strip on the left, the right edge cut off (seen on a Peugeot 508 SW) | `CARPLAY_WIDTH=1912` | the CarPlay picture becomes 8 pixels narrower and fits |
+
+After a change, run this and reboot:
+
+```
+sh /opt/nac-unchained/features/03-fullscreen/feature-apply.sh
+```
+
+- **Both `LOW_RES` switches:** the picture still fills the whole screen, with icons of the same size, but it is a bit softer. If your phone does not lag, keep `0`.
+- **`AA_LOW_RES=1` and feature 04:** do not combine them. The map that 04 puts on the cluster becomes small, with black bars. Feature 06 is not affected.
+- **`CARPLAY_WIDTH=1912` on a normal screen:** a strip of 8 pixels on the right shows the NAC's own screen. Put `1920` back.
+- **Do CarPlay frames really come late?** Run `dlt-receive -a 127.0.0.1 | grep Late` and scroll CarPlay for a minute. Every `Late frame` line is a frame that came too late. Compare `CARPLAY_LOW_RES=0` with `1`.
+- **Going back to v1.6 or older:** first set both `LOW_RES` switches to `0` and `CARPLAY_WIDTH` to `1920` and run the command above, or remove 03 with its current `uninstall.sh`. Older versions cannot undo these three changes.

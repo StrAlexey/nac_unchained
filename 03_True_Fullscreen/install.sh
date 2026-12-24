@@ -1,12 +1,12 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 03 True fullscreen - installer (version 3.15)
+# NAC UNCHAINED - 03 True fullscreen - installer (version 3.17)
 # Run as root ON THE NAC, from the copied NAC_UNCHAINED folder:
 #     sh 03_True_Fullscreen/install.sh [--reset] [--no-reboot]
 # Safe to run again; upgrades versions 1 and 2 (their changes are undone) and
 # replaces an older version of our side panel block with the current one.
 # Independent of every other NAC UNCHAINED feature.
-# Keeps your edited cfg/config in /opt/nac-unchained/features/03-fullscreen
+# Keeps your edited cfg/cfg720/config in /opt/nac-unchained/features/03-fullscreen
 # unless they come from an older version (or you pass --reset).
 # Needs a reboot at the end (--no-reboot: do not ask, used by install-all.sh).
 # NACU_ROOT is only for tests on a PC (empty on the NAC).
@@ -52,11 +52,11 @@ for f in "$HERE"/payload/*; do
                     say "keeping your existing $FEAT/config (use --reset to overwrite)"; continue
                 fi
                 say "your $FEAT/config is from an older version - replacing it" ;;
-            cfg)
-                if grep -q '^readFromFile=true' "$FEAT/cfg"; then
-                    say "keeping your existing $FEAT/cfg (use --reset to overwrite)"; continue
+            cfg|cfg720)
+                if grep -q '^readFromFile=true' "$FEAT/$n"; then
+                    say "keeping your existing $FEAT/$n (use --reset to overwrite)"; continue
                 fi
-                say "your $FEAT/cfg has no readFromFile=true - replacing it" ;;
+                say "your $FEAT/$n has no readFromFile=true - replacing it" ;;
         esac
     fi
     # into a file next to it, then swapped in: half a script must never run at the next boot
@@ -67,11 +67,18 @@ for f in "$HERE"/payload/*; do
 done
 chmod 755 "$FEAT/feature-apply.sh" "$FEAT/projection-watch.sh"
 rm -f "$FEAT/dlt-filter.txt" "$FEAT/dlt-filter-carplay.txt"     # the watcher of versions up to 3.8 read the DLT log
-if ! grep -q '^CARPLAY_FULLSCREEN=' "$FEAT/config"; then
-    # a config kept from version 3.4: CarPlay is on by default anyway - the line makes the switch visible
-    { echo "# CarPlay across the whole screen too (added by version 3.5); needs SIDEBARS=1"; echo "CARPLAY_FULLSCREEN=1"; } >> "$FEAT/config"
-    say "added CARPLAY_FULLSCREEN=1 to your $FEAT/config"
-fi
+# a config kept from an older version has no line for a switch that came later: its default stands anyway - the line makes it visible
+config_plus() { awk '{ sub(/\r$/, ""); print }' "$FEAT/config"; echo "# $3"; echo "$1=$2"; }      # (awk ends the last line too)
+add_switch() {   # NAME DEFAULT COMMENT
+    grep -q "^[[:space:]]*$1=" "$FEAT/config" && return
+    if config_plus "$@" > "$FEAT/config.new" && config_plus "$@" | cmp -s - "$FEAT/config.new" && mv -f "$FEAT/config.new" "$FEAT/config"; then
+        say "added $1=$2 to your $FEAT/config"
+    else rm -f "$FEAT/config.new"; say "no room to add the line $1=$2 to your $FEAT/config - it works as if it were there"; fi
+}
+add_switch CARPLAY_FULLSCREEN 1 "CarPlay across the whole screen too (added by version 3.5); needs SIDEBARS=1"
+add_switch AA_LOW_RES 0 "Android Auto: 1 = the phone draws 1280x480 instead of 1920x720, for a phone that lags (added by version 3.17)"
+add_switch CARPLAY_LOW_RES 0 "CarPlay: 1 = the iPhone draws 1280x480 instead of 1920x720, for an iPhone that lags (added by version 3.17)"
+add_switch CARPLAY_WIDTH 1920 "the CarPlay picture, 1920 or 1912 wide; 1912 only for a screen that shows it 8 pixels too far to the right (added by version 3.17)"
 rm -f "$FEAT/DISABLED"
 say "feature files copied to $FEAT"
 
