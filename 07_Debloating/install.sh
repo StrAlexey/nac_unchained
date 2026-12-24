@@ -104,5 +104,9 @@ nacu_show
 printf "[NAC UNCHAINED/07] Reboot the NAC now? [y/N] "
 read -r a
 # over telnet the answer may arrive as "y" + carriage return: anything that starts with y counts
-case "$a" in [yY]*) say "rebooting..."; sync; reboot ;; esac
+case "$a" in [yY]*) say "rebooting..."; sync
+    # a session over SSH has no address of the system bus, and the NAC's reboot needs it
+    DBUS_SYSTEM_BUS_ADDRESS=${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket} reboot ||
+        say "!! the NAC did not take the reboot - switch it off and on" ;;
+esac
 exit 0

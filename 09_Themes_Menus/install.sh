@@ -15,7 +15,10 @@
 #    NAC sends the cluster 03 for DICHROIQUE and 05 for RED;
 #  - theme slots 7 and 8 become real themes: the Pixel design in the colours of
 #    the DS themes SAPPHIRE and CASHMERE (pictures, theme colours, style colours);
-#  - the theme menu names them all.
+#  - the theme menu names them all;
+#  - the menu shows all 8 themes, also those not coded in the car (firmware
+#    44.06.44.22; ALL_THEMES in the config, allthemes.sh; 24.12). The config is
+#    kept when 09 is installed again; --reset puts the package's one back.
 # How: at every boot, before the interface starts, our unit lays our files over
 # the stock ones for that boot (bind mounts: the theme module, the theme menu,
 # the Pixel picture folder). No stock file is ever written. Uninstalling and a
@@ -41,12 +44,13 @@ PL=$HERE/payload
 PLUGIN=$R/usr/lib/ovip/Universes/libUniversePlugin_Pixel.so
 QML=$R/mnt/mmc_ovip/media/datastore/ui/HMIApplications/Settings/qml/SettingsHMILib/SETTINGS_0013SkinLogic.qml
 IMAGES=$R/mnt/mmc_ovip/media/datastore/ui/HMIResources/Universes/Pixel_hd/assets/images
-TEXT="feature-apply.sh apply.sh selfcheck.sh confirm.sh nacu09-themes.service nacu09-confirm.service SETTINGS_0013SkinLogic.qml stock.md5 themes09-check.md5"
+TEXT="feature-apply.sh apply.sh allthemes.sh selfcheck.sh confirm.sh nacu09-themes.service nacu09-confirm.service SETTINGS_0013SkinLogic.qml stock.md5 themes09-check.md5"
 BIN="nacu09-pixelwrap.so nacu09-nscall.so"
-ASK=1
+ASK=1; RESET=0
 for a in "$@"; do
     case "$a" in
         --no-reboot) ASK=0 ;;
+        --reset) RESET=1 ;;
     esac
 done
 
@@ -55,7 +59,7 @@ die() { echo "[NAC UNCHAINED/09] ERROR: $*" >&2; exit 1; }
 md5() { md5sum "$1" 2>/dev/null | cut -c1-32; }
 md5t() { sed 's/\r$//' "$1" 2>/dev/null | md5sum | cut -c1-32; }     # a text file, without CR line ends
 listed() { grep " $2\$" "$1" 2>/dev/null | head -n 1 | cut -c1-32; }
-ours() { grep -E 'nacu09|libUniversePlugin_Pixel|SETTINGS_0013SkinLogic|Pixel_hd/assets/images' "$R/proc/mounts" 2>/dev/null; }
+ours() { grep -E 'nacu09|libUniversePlugin_Pixel|SETTINGS_0013SkinLogic|Pixel_hd/assets/images|libHMIMasterLib|libSettingsAppLogic' "$R/proc/mounts" 2>/dev/null; }
 pics_ok() {   # pics_ok DIR: the pictures listed as images/... in themes09-check.md5, checked in DIR
     po_bad=0
     while read -r po_sum po_name; do
@@ -66,7 +70,7 @@ pics_ok() {   # pics_ok DIR: the pictures listed as images/... in themes09-check
 }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
-for f in $TEXT $BIN themes09.tar payload.md5; do
+for f in $TEXT $BIN themes09.tar payload.md5 config; do
     [ -f "$PL/$f" ] || die "payload/$f not found next to install.sh - copy the whole folder"
 done
 [ -f "$ROOT/_framework/install-framework.sh" ] || die "_framework/ not found - copy the whole NAC_UNCHAINED folder"
@@ -131,6 +135,13 @@ for f in $TEXT $BIN payload.md5; do
             *) sed -i 's/\r$//' "$to.nacu09-new" && sed 's/\r$//' "$PL/$f" | cmp -s - "$to.nacu09-new" ;;
         esac && mv -f "$to.nacu09-new" "$to" || { rm -f "$to.nacu09-new"; die "cannot copy $f (no room in /opt?)"; }
 done
+if [ "$RESET" = 0 ] && grep -q '^CONFIG_VERSION=1' "$FEAT/config" 2>/dev/null; then
+    say "keeping your existing $FEAT/config (use --reset to overwrite)"
+else
+    sed 's/\r$//' "$PL/config" > "$FEAT/config.nacu09-new" && sed 's/\r$//' "$PL/config" | cmp -s - "$FEAT/config.nacu09-new" &&
+        mv -f "$FEAT/config.nacu09-new" "$FEAT/config" || { rm -f "$FEAT/config.nacu09-new"; die "cannot copy config (no room in /opt?)"; }
+fi
+chmod 755 "$FEAT/allthemes.sh"
 chmod 755 "$FEAT" "$FEAT/feature-apply.sh" "$FEAT/apply.sh" "$FEAT/selfcheck.sh" "$FEAT/confirm.sh"
 chmod 644 "$FEAT/nacu09-pixelwrap.so" "$FEAT/nacu09-nscall.so" "$FEAT/SETTINGS_0013SkinLogic.qml"
 # the copy of the stock theme module the wrapper loads (from this NAC, checked)
@@ -165,6 +176,9 @@ else
         die "cannot put the pictures in place"
     say "pictures unpacked: $(find "$FEAT/images" -type f | wc -l) files, $(find "$FEAT/images" -type l | wc -l) links"
 fi
+# all 8 themes in the menu: a copy of this NAC's interface library (without it 09 works with the coded ones)
+sh "$FEAT/allthemes.sh"; ALLRC=$?
+[ "$ALLRC" != 2 ] || say "!! the menu will show only the themes coded in the car - the rest of 09 goes on"
 sync
 say "feature files copied to $FEAT"
 
@@ -198,6 +212,8 @@ say "done. A REBOOT is needed: at the next boot our unit lays the theme files ov
 say "nothing has changed before the reboot."
 say "after the reboot: in the theme menu 3 is DICHROIQUE (the cluster gets 03 with it), 5 RED,"
 say "7 SAPPHIRE and 8 CASHMERE; 1, 2, 4 and 6 as before."
+if [ "$ALLRC" = 0 ]; then say "The menu shows all 8 themes, also those not coded in the car."
+else say "The menu shows only the themes coded in the car (telecoding: MENU_AMBIANCE_1...8)."; fi
 say "status: sh /opt/nac-unchained/features/$ID/feature-apply.sh --status"
 say "Logs: /tmp/nacu09-apply.log, /tmp/nacu09-pixelwrap.log, /tmp/nacu09-selfcheck.log; a line per boot: $FEAT/state/boots.log"
 say "undo: sh 09_Themes_Menus/uninstall.sh"
@@ -206,5 +222,9 @@ nacu_show
 printf "[NAC UNCHAINED/09] Reboot the NAC now? [y/N] "
 read -r a
 # over telnet the answer may arrive as "y" + carriage return: anything that starts with y counts
-case "$a" in [yY]*) say "rebooting..."; sync; reboot ;; esac
+case "$a" in [yY]*) say "rebooting..."; sync
+    # a session over SSH has no address of the system bus, and the NAC's reboot needs it
+    DBUS_SYSTEM_BUS_ADDRESS=${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket} reboot ||
+        say "!! the NAC did not take the reboot - switch it off and on" ;;
+esac
 exit 0

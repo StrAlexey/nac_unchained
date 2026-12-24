@@ -42,7 +42,7 @@
 # first time: Base-Cirocco). Without a terminal it does not ask and does as
 # with just Enter (the folder bases/ is needed only when a base is asked for
 # or named). base=NAME (or --base NAME) names the base and nothing is
-# asked: cirocco, visteon, 1, 2, or a file name of bases/ without ".config"
+# asked: cirocco, visteon, 508, 508-waze, 1...4, or a file name of bases/ without ".config"
 # (base1, base2, base3 - the older looks). install-all.sh asks the question
 # itself and hands the answer over in NACU_FEATURE_ANSWER. A base that is chosen
 # REPLACES the installed config; a config that is none of the package's bases
@@ -102,6 +102,8 @@ base_file() {   # NAME as it was typed (1, 2, cirocco, Base-Visteon, base3) -> t
     case "$bf_n" in
         1) bf_n=cirocco ;;
         2) bf_n=visteon ;;
+        3) bf_n=508 ;;
+        4) bf_n=508-waze ;;
     esac
     case "$bf_n" in ""|*[!a-z0-9-]*) return 1 ;; esac       # letters, digits and "-" only: a name, never a path
     for bf_f in "$HERE/bases/$bf_n.config" "$HERE/bases/base-$bf_n.config"; do
@@ -195,7 +197,7 @@ fw_confirm 06 "$ROOT" 06 || exit 1
 BASEFILE=""
 if [ "$PICKED" = 1 ]; then
     BASEFILE=$(base_file "$PICK") ||
-        die "there is no base \"$PICK\" in $HERE/bases (cirocco, visteon, or a file name there without .config) - nothing was changed"
+        die "there is no base \"$PICK\" in $HERE/bases (cirocco, visteon, 508, 508-waze, or a file name there without .config) - nothing was changed"
 elif [ -n "${NACU_FEATURE_ANSWER:-}" ]; then
     BASEFILE=$(base_file "$NACU_FEATURE_ANSWER") ||
         die "there is no base \"$NACU_FEATURE_ANSWER\" (the answer handed over in NACU_FEATURE_ANSWER) in $HERE/bases - nothing was changed"
@@ -208,14 +210,16 @@ elif [ -t 0 ] || [ "${NACU06_ASK_BASE:-0}" = 1 ]; then
     say "Which instrument cluster does the car have? It decides the look of the picture on it (the base):"
     say "  1 = CIROCCO - the picture takes the upper 354 rows of the cluster's frame (Base-Cirocco)"
     say "  2 = Visteon - the picture takes all 480 rows (Base-Visteon)"
+    say "  3 = CIROCCO in a Peugeot 508 - the car marker higher, above the odometer (Base-508)"
+    say "  4 = CIROCCO in a Peugeot 508, with Waze (Base-508-Waze)"
     if [ "$KEEP" = 1 ]; then
         say "  just Enter = the settings that are installed now stay ($FEAT/config)"
-        say "  (1 or 2 puts that base in place of them)"
+        say "  (a number puts that base in place of them)"
     else
         say "  just Enter = 1"
     fi
     while :; do
-        printf '[NAC UNCHAINED/06] 1, 2 or just Enter: '
+        printf '[NAC UNCHAINED/06] 1, 2, 3, 4 or just Enter: '
         ans=""
         if read -r ans || [ -n "$ans" ]; then
             ans=$(printf '%s\n' "$ans" | sed 's/[^!-~]//g')      # over telnet the answer may arrive with a carriage return
@@ -224,9 +228,9 @@ elif [ -t 0 ] || [ "${NACU06_ASK_BASE:-0}" = 1 ]; then
         fi
         case "$ans" in
             "") break ;;
-            1|2) BASEFILE=$(base_file "$ans") || die "the base $ans is not in $HERE/bases - nothing was changed"
+            [1-4]) BASEFILE=$(base_file "$ans") || die "the base $ans is not in $HERE/bases - nothing was changed"
                  break ;;
-            *) say "not 1, 2 or just Enter: $ans" ;;
+            *) say "not 1, 2, 3, 4 or just Enter: $ans" ;;
         esac
     done
 fi
@@ -316,5 +320,9 @@ nacu_show
 printf "[NAC UNCHAINED/06] Reboot the NAC now? [y/N] "
 read -r a
 # over telnet the answer may arrive as "y" + carriage return: anything that starts with y counts
-case "$a" in [yY]*) say "rebooting..."; sync; reboot ;; esac
+case "$a" in [yY]*) say "rebooting..."; sync
+    # a session over SSH has no address of the system bus, and the NAC's reboot needs it
+    DBUS_SYSTEM_BUS_ADDRESS=${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket} reboot ||
+        say "!! the NAC did not take the reboot - switch it off and on" ;;
+esac
 exit 0

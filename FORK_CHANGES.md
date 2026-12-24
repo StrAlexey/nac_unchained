@@ -6,6 +6,10 @@ This file describes everything this fork has on top of [Omelnyk55/nac_unchained]
 - [What moved into upstream v1.6](#what-moved-into-upstream-v16)
 - [Feature 11: CarPlay at 60 pictures per second](#feature-11-carplay-at-60-pictures-per-second)
 - [Feature 05: works together with 11](#feature-05-works-together-with-11)
+- [Feature 02: the hotspot comes up by itself](#feature-02-the-hotspot-comes-up-by-itself)
+- [Feature 06: settings for a Peugeot 508](#feature-06-settings-for-a-peugeot-508)
+- [Feature 09: all 8 themes without telecoding](#feature-09-all-8-themes-without-telecoding)
+- [All installers: the reboot](#all-installers-the-reboot)
 - [All installers: a dropped connection and a second run](#all-installers-a-dropped-connection-and-a-second-run)
 - [Boot hook and service](#boot-hook-and-service)
 - [Removal: factory file times and exit codes](#removal-factory-file-times-and-exit-codes)
@@ -20,11 +24,15 @@ This file describes everything this fork has on top of [Omelnyk55/nac_unchained]
 |---|---|
 | Feature 11: CarPlay asks for 60 pictures per second | the factory value is 30; upstream has this only for Android Auto |
 | 05 knows its place in the CarPlay library also with the byte of 11 | without this the two features could not be installed together on 44.06.44.22 |
+| 02 switches the NAC's hotspot on after every start | it had to be done by hand in the menu before each drive |
+| 02 restarts CarPlay only for the phone that lost its session, and keeps its log over a restart | a laptop in the hotspot or an unplugged adapter was enough for a restart |
+| 06 has ready settings for a Peugeot 508, also for Waze | the car marker was hidden behind the odometer or not in the middle |
+| 09 shows all 8 themes in the menu (44.06.44.22) | most cars have 1 to 3 themes coded, so the new ones were not in the menu |
 | Installers finish even if telnet or SSH drops, and only one runs at a time | a dropped link could stop an install half-way |
 | The boot hook reports failures and keeps the newer half of its log | it always said "success", and emptied the log when it grew |
 | Removal restores the factory file times; every `check-clean.sh` has a real exit code | so a program, not only a person, can tell that nothing is left |
 
-Apart from 11, the features do in the car exactly what they do in upstream v1.6.
+Apart from 11 and these changes in 02, 06 and 09, the features do in the car exactly what they do in upstream v1.6.
 
 ## What moved into upstream v1.6
 
@@ -66,6 +74,71 @@ This feature was number **13** in this fork until 24.12, while 11 and 12 were ta
 **Solution.** If the byte at `0x5e978` is exactly the one 11 writes, 05 compares with the MD5 of the same 32 bytes including that byte. Any other difference still makes the place unknown. `check-clean.sh` of 05 knows it too. The 32 bytes that 11 checks start after the byte of 05, so 11 needed no change for it.
 
 03, 05 and 11 can now be installed and removed in any order.
+
+## Feature 02: the hotspot comes up by itself
+
+**Why.** Wireless Android Auto and CarPlay need the NAC's own hotspot. Feature 02 only brought it back after the NAC had restarted its Wi-Fi chip, not after a normal start.
+
+**How it works.** The watcher does not wait for a fixed time or for the end of the whole start-up (about 80 seconds). It begins when the NAC's Wi-Fi manager reports that it is on (state 25). With Wi-Fi off that manager is not even started, so then it begins when the NAC's Internet application has run for 10 seconds. The end of the start-up (`/run/luc_startup_finished`) is only the fallback. When the hotspot has been off for 10 seconds, it makes the call the NAC's menu makes (`ApEnable`). If there is no hotspot 20 seconds later, it calls again, 3 times at most.
+
+- **Once for each start.** A hotspot you switch off in the menu stays off until the next start.
+- **Never together with the Wi-Fi client.** Both at once broke the Wi-Fi module on upstream's bench. If the NAC's client of a home network is on, it is switched off first, and the hotspot follows once the client has been down for about 3 seconds. The client is switched off through connman (`Powered`), as the menu does. The Wi-Fi manager's own `Disable` does not work for this: after it the manager accepts `ApEnable` but starts no hotspot (seen in a car).
+- **The Wi-Fi service must be on.** With Wi-Fi off (state 26 of the Wi-Fi manager, or the manager not running at all) the hotspot does not start. The watcher then calls `Enable` first, waits for state 25 and goes on as above. The screen may show for a moment that a connection was lost.
+- **The NAC then no longer joins a home network by itself** after a start. `AP_AUTOSTART_CLIENT=0` in the `config` brings the old rule back: with the client on the hotspot stays off.
+- It gives up after 180 seconds and writes the reason to `/tmp/nacu02-wireless-aa.log`.
+
+**Wireless CarPlay after a drop.** The watcher for CarPlay (`wireless-cp-run.sh`, version 8) restarts the CarPlay service when a session has dropped and does not come back. It did so too often, and its log was lost with every restart of the NAC. Now:
+
+- A session over the cable (an iPhone or a wireless adapter in the USB socket) is not counted. Before, unplugging an adapter with a laptop in the hotspot led to three restarts of the CarPlay service.
+- After a drop it restarts the service only if the phone that had the session is still in the hotspot, or an iPhone talks to the NAC over Bluetooth. Before, any device in the hotspot was enough.
+- In the car the NAC refused to switch Bluetooth off in both recorded wireless sessions. The answer of the NAC is now in the log (addresses masked), and the watcher asks up to 3 times, 10 seconds apart. If the NAC switches Bluetooth off later than it answers, the watcher notices and switches it on again after the session.
+- The logs of both watchers are copied to `/var/temp/nacu02-wireless.log`, which survives a restart. The log of the start before is `nacu02-wireless.log.1`. `CP_KEEP_LOG=0` in the `config` switches the copy off. Removing 02 deletes both files.
+
+This does not explain the drop seen on a drive on 24.12, of which there is no log.
+
+**Switch it off:** `AP_AUTOSTART=0` in the `config` of 02. A kept older `config` without this line means "on".
+
+## Feature 06: settings for a Peugeot 508
+
+Two new bases, also offered by the installer as answers 3 and 4:
+
+| Base | Android Auto | CarPlay |
+|---|---|---|
+| `base-508` | `inset_bottom=60`, an owner's number for Google Maps | an owner's `CARPLAY_PICTURE`: Apple Maps in the middle |
+| `base-508-waze` | `inset_bottom=100`, an owner's number for Waze | the same line with `sw=680` instead of 800 |
+
+The numbers come from issues 28 and 62 of the upstream project. **`sw=680` is an estimate of this fork.** Waze moves the car marker to the right while it navigates, on the phone too. A narrower seen part should move it about 60 columns back to the left, if Waze respects it. The other bases are unchanged.
+
+The README of 06 is upstream's newer one (commit `9aaf8af`) with the lines for the 508 and a paragraph about wireless adapters.
+
+## Feature 09: all 8 themes without telecoding
+
+**Why.** The menu lists only the themes coded in the car, in the 8 values `MENU_AMBIANCE_1` to `MENU_AMBIANCE_8`. Themes 7 and 8 of this feature were installed but not in the menu.
+
+**How it works.** The list is made by `AmbianceManager::loadNormalAmbiences` in `libHMIMasterLib.so.1.0.0`. The new `allthemes.sh` makes a copy of that library in the feature's folder and changes two instructions in it:
+
+| Place | Factory | In the copy |
+|---|---|---|
+| `0x4f4d8` | a value that cannot be read: leave the theme out | go on |
+| `0x4f650` | take the theme only when its value is 1 | always take it |
+
+**The instrument cluster.** It tells the NAC which themes it has coded. The factory settings library compares this with the menu's list, and if the cluster lacks even one of the themes, it hides the whole entry. That happened in a Peugeot 508 whose cluster has only themes 1 and 2. So `libSettingsAppLogic.so.1.0.0` gets a copy too:
+
+| Place | Factory | In the copy |
+|---|---|---|
+| `0x13e08` | a theme the cluster lacks: hide the entry | show it |
+| `0x129dc`, `0x12a74` | a theme the cluster lacks: set the default theme | set the chosen theme in the NAC and send the cluster the first theme it has (mostly 1) |
+| `0x126ac` | at the start the NAC takes the cluster's theme when they differ | not when the cluster lacks the NAC's theme |
+
+So with a theme the cluster lacks, the two screens show different themes. With a theme it has, both change as before.
+
+At boot both copies are laid over the factory libraries, both or neither, like the other files of 09. The factory files and the car's coding are never written. The copies are used only if their checksums are right and they were made from the libraries this NAC has. The boot guard of 09 covers it too: after 3 starts that were not confirmed, 09 switches itself off.
+
+Only firmware **44.06.44.22** is supported. With the others 09 works as before and shows the coded themes. **Switch it off:** `ALL_THEMES=0` in the new `config` of 09.
+
+## All installers: the reboot
+
+The NAC's `reboot` asks over the system bus. A session over SSH does not have the address of that bus, so the reboot failed: "Failed to connect to dbus". All installers and removers now give it the address (`/run/dbus/system_bus_socket`). An installer also says so when the NAC does not take the reboot.
 
 ## All installers: a dropped connection and a second run
 
@@ -128,9 +201,27 @@ A bench was used too: the firmware's own system and interface start on a PC, wit
 
 The checks above ran while feature 11 still had the number 13. After the renaming, on the emulated unit: 11 alone, 03, 05 and 11 in four orders, the move from 13 to 11, removing an old 13 without moving first, and 05, 10 and 11 installed over the old 10–13 in three orders: all ended with the factory files after removal. The bench was not run again.
 
+The changes in 02, 06 and 09 (24.12):
+
+| Check | Result |
+|---|---|
+| Emulated unit: every feature installed, run again, removed; all together in both orders | all 68 checks passed, factory files after removal |
+| 02: 29 cases with a stand-in for the Wi-Fi manager (normal start, client on, Wi-Fi off, hotspot already on, switched off by hand later, switches at 0, manager not ready or deaf, client that stays on, watcher restarted) | the hotspot comes on once where it should and is left alone otherwise |
+| 06: answers 1, 3 and 4 | the right base becomes the `config` |
+| 02, wireless CarPlay after a drop: 11 cases with stand-ins for the NAC's services (the phone stays, only a laptop is left, the phone returns later, an adapter is unplugged, from wireless to the cable, Bluetooth refused or switched off late, the kept log), old and new version side by side | restarts only for the phone of the session, Bluetooth is on again after it, no address in the log |
+| The full round again after these changes: every feature alone, 03, 05 and 11 in 18 orders, all together over v1.5, v1.6 and two older states of this fork and back to v1.6, 8 kills while writing, full disk, dropped connection, second run | passed; going back to v1.6 leaves one line in v1.6's own `check-clean.sh`, on the emulated unit also with v1.6 alone |
+| 09: switch off and on, reinstall, a damaged copy | the copy is removed, made again or repaired as expected; 4 bytes differ from the factory library |
+| 09 on the bench, a car with only themes 1 and 2 coded | the running interface gives the menu 8 themes; with the old version 2 |
+| 09 on the car's NAC: the functions of the changed settings library, run apart from the interface with 5 sets of cluster themes | a theme the cluster has goes to both, any other to the NAC only; the cluster gets its first theme |
+| 09 in the car (Peugeot 508, 44.06.44.22, cluster with themes 1 and 2) | the entry is back and the themes change |
+| The 15-step walk on the bench with all features | no crash, the main interface process never restarted. The settings screen does not open on the bench, with the old version either, so the theme list was read from the interface's memory, not seen on the screen |
+
 **Not checked:**
 
-- **No live unit.** This merged version has not run in a car. 11 has never run in any car.
+- **02 and 09 ran in one car** (Peugeot 508, NAC 44.06.44.22, 24.12.2026). 02: the hotspot came on by itself 64 seconds after a restart in which the NAC had joined a network. The way with Wi-Fi off from the start was only tested in this form against a stand-in for the Wi-Fi manager, and a cold start was not tried. 09: the owner confirmed the themes on the screen.
+- **The changes of 02 for CarPlay after a drop have not run in a car.** They ran only against stand-ins. Why the NAC refuses to switch Bluetooth off is not known.
+- **The new bases of 06 have not run in a car.** The 508 numbers are owners' reports, and `sw=680` is an estimate. Whether the instrument cluster changes its colours for a theme that is not coded is not known.
+- **The merged version as a whole has not been checked in a car.** 11 is installed and switched on in that car, but its effect was not measured. The walk over the screens on the bench has not been repeated since the last change to 02.
 - **Other firmware.** The scripts of this fork were run only on the files of 44.06.44.22. For 44.07.33.32, 44.07.05.22 and 44.02.16.52 the patches are upstream's, unchanged.
 - A real iPhone, an Android Auto phone, a real instrument cluster, sound. On the bench the track text was handed over past the media player.
 - A real loss of power while writing. Killing a script is not the same.
@@ -156,6 +247,12 @@ Compared with upstream v1.6:
 | `install.sh`, `uninstall.sh` of 01–10 | hang-up protection and the lock; 05 also replaces an old 11 |
 | `check-clean.sh` of 02, 04, 05, 06, 07, 08 | exit code; 05 also knows the byte of 11 and accepts a missing `/dev/input` |
 | `payload/feature-apply.sh` of 02, 03, 05, 06, 08, 09 | see the sections above |
+| `02_Wireless_AA_CarPlay/payload/wireless-cp-run.sh` | CarPlay after a drop, Bluetooth, the kept log |
+| `02_Wireless_AA_CarPlay/payload/wireless-aa-run.sh`, `payload/config`, `README.md`, `uninstall.sh` | the hotspot after a start |
+| `06_AA_Proxy_Cluster_Map/bases/base-508.config`, `base-508-waze.config` | new bases |
+| `06_AA_Proxy_Cluster_Map/install.sh`, `about.txt`, `README.md` | answers 3 and 4, documentation |
+| `09_Themes_Menus/payload/allthemes.sh`, `payload/config` | new: all 8 themes |
+| `09_Themes_Menus/install.sh`, `check-clean.sh`, `payload/apply.sh`, `selfcheck.sh`, `confirm.sh`, `feature-apply.sh` | the seventh and eighth file laid over at boot, the config |
 | `payload/config` of 03 | one comment line |
 | `payload/payload.md5` of 08, 09 | new checksum of `feature-apply.sh` |
 | `README.md`, `FORK_CHANGES.md` | documentation |

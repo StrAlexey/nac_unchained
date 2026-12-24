@@ -1,7 +1,8 @@
-4bb91590a0e9a00dfdd6e33f2d433368  feature-apply.sh
-df72495683cd757ea65562923bd156f0  apply.sh
-45621ddd045f05eb98248db38396ba75  selfcheck.sh
-e6d87d7928653e9eda720f5e388b5305  confirm.sh
+1aef0e65cd9ddcbd30207cb181ae88dc  feature-apply.sh
+6494bf51cd9400f47c2455982284f4c6  apply.sh
+02aba5fe744b8debb34a03228b80acb8  allthemes.sh
+5ffe7999abe4fbf40ae072a2117603a0  selfcheck.sh
+57e886e3f74b83e93b61e783da162cf9  confirm.sh
 be7d854f4bdb4371f8c1054675c42861  nacu09-themes.service
 04552d979a24f1873119fd7ced990ccf  nacu09-confirm.service
 ad125188d712f69584d4a8d34025b7b7  SETTINGS_0013SkinLogic.qml

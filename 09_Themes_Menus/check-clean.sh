@@ -58,7 +58,7 @@ md5()  { md5sum "$1" 2>/dev/null | cut -c1-32; }
 absent() {   # absent <path> <what it is>
     if [ -e "$1" ] || [ -L "$1" ]; then left "$1 is still there ($2)"; else ok "$1 absent ($2)"; fi
 }
-ours() { grep -E 'nacu09|libUniversePlugin_Pixel|SETTINGS_0013SkinLogic|Pixel_hd/assets/images' "$R/proc/mounts" 2>/dev/null; }
+ours() { grep -E 'nacu09|libUniversePlugin_Pixel|SETTINGS_0013SkinLogic|Pixel_hd/assets/images|libHMIMasterLib|libSettingsAppLogic' "$R/proc/mounts" 2>/dev/null; }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || { echo "run as root"; exit 1; }
 {

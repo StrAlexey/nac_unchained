@@ -9,6 +9,7 @@ The features are installed on the NAC's working file system and survive reboots.
 This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained), in step with its v1.6. It adds:
 
 - feature **11**: CarPlay at 60 pictures per second (firmware 44.06.44.22 only);
+- **02** switches the hotspot on by itself, **06** has settings for a Peugeot 508 and Waze, **09** shows all 8 themes without telecoding (44.06.44.22);
 - installers that finish even if the connection drops, and do not run two at a time.
 
 What was changed, why, and what was and was not checked: **[FORK_CHANGES.md](FORK_CHANGES.md)**.
@@ -38,6 +39,9 @@ You do not have to uninstall anything first, and your settings are kept. If you 
 
 - **This fork, on top of v1.6** (details: [FORK_CHANGES.md](FORK_CHANGES.md))
   - **11 (new):** CarPlay asks the phone for 60 pictures per second. Firmware 44.06.44.22 only.
+  - **02:** the NAC's hotspot comes up by itself after every start; the NAC's own Wi-Fi client is switched off for it.
+  - **06:** `base=508` and `base=508-waze` for a Peugeot 508.
+  - **09:** the menu shows all 8 themes, also those not coded in the car. The instrument cluster stays on its first theme when it does not have the chosen one. Firmware 44.06.44.22 only.
   - **All features:** a dropped connection no longer cuts an install or uninstall in the middle, and two of them cannot run at once.
   - **03, 05, 11:** after removal the restored factory library also has its factory time, in any order of removal.
   - **02, 04, 05, 06, 07, 08:** `check-clean.sh` ends with exit code 1 when something is left.
@@ -88,7 +92,7 @@ You do not have to uninstall anything first, and your settings are kept. If you 
 | 06 | `06_AA_Proxy_Cluster_Map` | AA and Carplay own navigation picture on the instrument cluster. A killer feature: the most sought-after 'Google Maps on the cluster' |
 | 07 | `07_Debloating` | less CPU load: five engineering diagnostics services do not start |
 | 08 | `08_Rear_Camera_Tweaks` | the rear camera on the whole wide screen, sharper, 25 frames per second. Only for VP1 so far (rear camera only!) |
-| 09 | `09_Themes_Menus` | **Peugeot ONLY!** Themes 3 and 5 swapped; new themes 7 SAPPHIRE and 8 CASHMERE (adapted from DS). To see new themes, first make sure that you telecoded all 8 ambiances! |
+| 09 | `09_Themes_Menus` | **Peugeot ONLY!** Themes 3 and 5 swapped; new themes 7 SAPPHIRE and 8 CASHMERE (adapted from DS). With firmware 44.06.44.22 the menu shows all 8 themes; with the others, first make sure that you telecoded all 8 ambiances! |
 | 10 | `10_Misc_Stuff` | small things, each with its own switch: CarPlay track and cover on the instrument cluster, a cover that changes with the track, Android Auto track text on old clusters |
 | 11 | `11_CarPlay_60FPS` | CarPlay asks the phone for 60 pictures per second instead of 30 (firmware 44.06.44.22 only; checked on a bench, never run on a car) |
 

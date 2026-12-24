@@ -1,0 +1,12 @@
+# NAC UNCHAINED - 09 Themes Menus - settings (shell syntax)
+# After a change: sh /opt/nac-unchained/features/09-themes-menus/feature-apply.sh
+# and a reboot.
+CONFIG_VERSION=1
+
+# Which themes the menu offers is coded in the car, most cars have 1 to 3.
+# ALL_THEMES=1: the menu shows all 8, whatever is coded (firmware 44.06.44.22;
+#               with the others only the coded ones, as with 0).
+#               A theme the instrument cluster does not have shows on the NAC
+#               only; the cluster gets its first theme (mostly 1).
+# ALL_THEMES=0: only the themes coded in the car.
+ALL_THEMES=1

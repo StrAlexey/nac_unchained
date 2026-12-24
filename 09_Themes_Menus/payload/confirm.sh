@@ -34,7 +34,7 @@ MODULE=/usr/lib/ovip/Universes/libUniversePlugin_Pixel.so      # its path as the
 LOG=$TMPD/nacu09-apply.log
 up() { cut -d' ' -f1 "$R/proc/uptime" 2>/dev/null | cut -d. -f1; }
 say() { echo "$(up) confirm: $*" >> "$LOG"; echo "$ID: confirm: $*"; }
-ours() { grep -E 'nacu09|libUniversePlugin_Pixel|SETTINGS_0013SkinLogic|Pixel_hd/assets/images' "$R/proc/mounts" 2>/dev/null; }
+ours() { grep -E 'nacu09|libUniversePlugin_Pixel|SETTINGS_0013SkinLogic|Pixel_hd/assets/images|libHMIMasterLib|libSettingsAppLogic' "$R/proc/mounts" 2>/dev/null; }
 record() {
     { tail -n 29 "$ST/boots.log" 2>/dev/null; echo "$(date '+%F %T') up $(up) s: $*"; } > "$ST/boots.log.new" 2>/dev/null &&
         mv -f "$ST/boots.log.new" "$ST/boots.log" 2>/dev/null

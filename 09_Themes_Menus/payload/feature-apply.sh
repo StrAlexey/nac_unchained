@@ -44,7 +44,7 @@ say()  { echo "$ID: $*"; }
 fail() { echo "$ID: !! $*"; FAILS=$((FAILS + 1)); }
 rw()   { [ "$changed" = 1 ] || mount -o remount,rw / 2>/dev/null; changed=1; }
 present() { if [ -e "$1" ] || [ -L "$1" ]; then echo present; else echo absent; fi; }
-ours() { grep -E 'nacu09|libUniversePlugin_Pixel|SETTINGS_0013SkinLogic|Pixel_hd/assets/images' "$R/proc/mounts" 2>/dev/null; }
+ours() { grep -E 'nacu09|libUniversePlugin_Pixel|SETTINGS_0013SkinLogic|Pixel_hd/assets/images|libHMIMasterLib|libSettingsAppLogic' "$R/proc/mounts" 2>/dev/null; }
 put() {      # put <source> <target> <mode>: our unit, written via a new file and mv
     cmp -s "$1" "$2" 2>/dev/null && return 0
     rw
@@ -71,6 +71,8 @@ if [ "$1" = "--status" ]; then
     for u in $UNITS; do
         say "  unit $SYSD/$u: $(present "$SYSD/$u"), enabled: $(present "$WANTS/$u")"
     done
+    if sh "$D/allthemes.sh" --check 2>/dev/null; then say "  themes in the menu: all 8 (from the next boot, if not yet)"
+    else say "  themes in the menu: only those coded in the car (ALL_THEMES in $D/config; firmware 44.06.44.22)"; fi
     m=$(ours)
     c=$(echo "$m" | grep -c .)
     mp=$(echo "$m" | cut -d' ' -f2)      # the mount points
@@ -78,10 +80,14 @@ if [ "$1" = "--status" ]; then
         say "  running now: the stock theme files - nothing of 09 laid over on this boot"
     elif [ "$c" = 6 ]; then
         say "  running now: ACTIVE on this boot - our 6 mounts (theme module, theme menu, Pixel pictures with the stock ones bound inside, the private views in /run/nacu09)"
+    elif [ "$c" = 8 ]; then
+        say "  running now: ACTIVE on this boot - our 8 mounts (theme module, theme menu, Pixel pictures with the stock ones bound inside, the private views in /run/nacu09, the interface and settings libraries with all 8 themes)"
+    elif [ "$c" = 7 ]; then
+        say "  running now: ACTIVE on this boot with the 7 mounts of the first version with all themes; from the next boot 8"
     elif [ "$c" = 4 ] && echo "$mp" | grep -q -x -F "$R/run/nacu09/orig-images" && ! echo "$mp" | grep -q -e /run/nacu09/our-images -e /.nacu09-stock; then
         say "  running now: ACTIVE on this boot with the 4 mounts of version 1.0.1 or older; this version lays its 6 from the next boot"
     else
-        say "  running now: !! $c mount(s) of ours (6 when it is active):"
+        say "  running now: !! $c mount(s) of ours (6 or 8 when it is active):"
         echo "$m" | sed "s/^/$ID:     /"
     fi
     if [ -z "$R" ] && [ -s "$TMPD/nacu09-pixelwrap.log" ]; then
@@ -110,6 +116,12 @@ if [ "$1" = "--selfcheck" ]; then
     exit $rc
 fi
 
+if [ "$OFF" = 0 ] && [ -f "$D/allthemes.sh" ]; then      # all 8 themes, as ALL_THEMES in the config says now
+    sh "$D/allthemes.sh" --check; at_a=$?
+    at_o=$(sh "$D/allthemes.sh"); at_rc=$?
+    if [ "$at_rc" = 2 ]; then fail "${at_o#*!! }"
+    elif { [ "$at_rc" = 0 ] && [ "$at_a" != 0 ]; } || { [ "$at_rc" != 0 ] && [ "$at_a" = 0 ]; }; then echo "$at_o (from the next boot)"; fi
+fi
 if [ "$OFF" = 0 ]; then
     if [ ! -d "$WANTS" ]; then
         fail "$WANTS is not on this NAC - 09 cannot start before the interface; it stays off"

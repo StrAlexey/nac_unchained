@@ -35,7 +35,8 @@ PORT=5277
 # and only with the NAC's client of a home network off; then it waits up to
 # AP_RETURN_WAIT seconds for it. Both at most AP_RETURN_MAX times while the
 # watcher runs; AP_RETURN_STEP: seconds between two looks. A hotspot switched
-# off in the menu stays off. AP_RETURN=0: no keeper at all.
+# off in the menu stays off. AP_RETURN=0: no keeper for this
+# (the hotspot after a start has a switch of its own, AP_AUTOSTART below).
 #AP_RETURN=1
 #AP_RETURN_SERVICES=1
 #AP_RETURN_STEP=5
@@ -44,6 +45,22 @@ PORT=5277
 #AP_RETURN_NACWAIT=60
 #AP_RETURN_WAIT=60
 #AP_RETURN_MAX=3
+
+# The hotspot after a start of the NAC (24.12). AP_AUTOSTART=1 (also when this
+# line is missing): as soon as the NAC's Wi-Fi is ready after the start
+# (long before the rest of it), the keeper switches its hotspot on, so that nobody has to do it in the menu: when it has been off
+# for AP_AUTOSTART_SETTLE seconds, and once for a start of the NAC. A hotspot
+# switched off in the menu later stays off until the next start.
+# AP_AUTOSTART_CLIENT=1: if the NAC's own Wi-Fi client (a home network) is on,
+# it is switched off first - the NAC cannot run both. It stays off until you
+# switch it on in the menu. 0: with the client on the hotspot stays off.
+# If the NAC's Wi-Fi is off altogether, it is switched on for the hotspot.
+# AP_AUTOSTART_MAX: seconds after that in which it tries.
+# AP_AUTOSTART=0: the hotspot stays as the NAC has it.
+#AP_AUTOSTART=1
+#AP_AUTOSTART_CLIENT=1
+#AP_AUTOSTART_SETTLE=10
+#AP_AUTOSTART_MAX=180
 
 # Bluetooth during a wireless session - Android Auto (its watcher, versions 11
 # and 12) and CarPlay (its watcher, version 5); 10.12. With the NAC's Bluetooth
@@ -102,3 +119,11 @@ CARPLAY=1
 #CP_RECONNECT_MAX=3
 #CP_BT_GRACE=10
 #CP_FIRST_WAIT=60
+# Version 8 (24.12): a session over the cable (an iPhone or a wireless adapter)
+# does not count here, and a drop is answered only while the phone that had the
+# session is in the hotspot or on Bluetooth - not for a laptop.
+# CP_KEEP_LOG=1 (also when this line is missing): the logs of both watchers are
+# copied to /var/temp/nacu02-wireless.log (the start before: .log.1), so that
+# they can still be read after a restart of the NAC. States and counts only, no
+# names or addresses. 0: no copy.
+#CP_KEEP_LOG=1

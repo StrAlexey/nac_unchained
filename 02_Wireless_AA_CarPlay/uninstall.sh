@@ -68,7 +68,8 @@ if [ "$rc" != 0 ]; then
     exit 1
 fi
 rm -rf "$FEAT"
-rm -f "$R/tmp/nacu02-wireless-aa.log" "$R/tmp/nacu02-wireless-aa.log.new" "$R/tmp/nacu02-wireless-cp.log" "$R/tmp/nacu02-wireless-cp.log.new"
+rm -f "$R/var/temp/nacu02-wireless.log" "$R/var/temp/nacu02-wireless.log.1" "$R/var/temp/nacu02-wireless.log.new"
+rm -f "$R/tmp/nacu02-wireless-aa.log" "$R/tmp/nacu02-wireless-aa.log.new" "$R/tmp/nacu02-wireless-cp.log" "$R/tmp/nacu02-wireless-cp.log.new" "$R/tmp/nacu02-ap-start"
 say "feature removed"
 # the shared LD_PRELOAD list once more, now surely without anything of 02
 if [ -f "$BASE/preload-sync.sh" ]; then
@@ -91,5 +92,9 @@ nacu_show
 printf "[NAC UNCHAINED/02] Reboot the NAC now? [y/N] "
 read -r a
 # over telnet the answer may arrive as "y" + carriage return: anything that starts with y counts
-case "$a" in [yY]*) say "rebooting..."; sync; reboot ;; esac
+case "$a" in [yY]*) say "rebooting..."; sync
+    # a session over SSH has no address of the system bus, and the NAC's reboot needs it
+    DBUS_SYSTEM_BUS_ADDRESS=${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket} reboot ||
+        say "!! the NAC did not take the reboot - switch it off and on" ;;
+esac
 exit 0

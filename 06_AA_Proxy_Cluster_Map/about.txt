@@ -9,7 +9,9 @@ ALT=04
 # ASK... = the one question install-all.sh asks for this feature before it installs it; the
 # answer reaches install.sh in NACU_FEATURE_ANSWER (install.sh run alone from a terminal asks it itself).
 ASK=Which instrument cluster does the car have? It decides the look of the picture on it (the base).
-ASK_ANSWERS=1 2
+ASK_ANSWERS=1 2 3 4
 ASK_1=CIROCCO - the picture takes the upper 354 rows of the cluster's frame (Base-Cirocco)
 ASK_2=Visteon - the picture takes all 480 rows (Base-Visteon)
+ASK_3=CIROCCO in a Peugeot 508 - the car marker higher, above the odometer (Base-508)
+ASK_4=CIROCCO in a Peugeot 508, with Waze (Base-508-Waze)
 ASK_ENTER=the settings that are installed stay (the first time: 1)

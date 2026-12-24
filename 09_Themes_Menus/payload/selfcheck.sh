@@ -153,6 +153,6 @@ if [ -n "$bad" ]; then
     echo "$ID: !! selfcheck: the wrapper did not do everything:$bad"
     exit 1
 fi
-echo "$ID: selfcheck: our 6 mounts laid over and checked, also from a namespace made before them; the wrapper: the stock module loaded, slots 3/5 swapped, 7 SAPPHIRE, 8 CASHMERE"
+echo "$ID: selfcheck: our $(grep -o 'all checked, [0-9]* mounts' "$SCLOG" | tail -n 1 | tr -cd 0-9) mounts laid over and checked, also from a namespace made before them; the wrapper: the stock module loaded, slots 3/5 swapped, 7 SAPPHIRE, 8 CASHMERE"
 echo "$ID: selfcheck OK - the whole chain works (in a mount namespace of its own; nothing the interface sees was changed); log: $SCLOG"
 exit 0

@@ -50,6 +50,12 @@
 #       folder bound inside it (6) never shows up under /opt (a rm -rf of this
 #       folder would reach the stock pictures there);
 #    3. the wrapper, 4. the menu QML, 5. our tree (2) over the stock folder;
+#    7. (24.12; only with a good copy in all/, made by allthemes.sh) the interface
+#       library libHMIMasterLib.so.1.0.0 <- that copy: the menu shows all 8 themes,
+#       not only those coded in the car; 8. with it, and only together, the settings
+#       library libSettingsAppLogic.so.1.0.0 <- its copy in all/: the entry shows also
+#       when the instrument cluster has fewer themes. Without the copy, or when it does not
+#       belong to this NAC's library, 09 goes on with the six others.
 #    6. the stock folder (1) onto .nacu09-stock inside our tree (5). It goes
 #       wherever our tree goes: into every mount namespace that gets our tree,
 #       also one that systemd made for a stock program BEFORE this script.
@@ -79,6 +85,10 @@ IMAGES=$R/mnt/mmc_ovip/media/datastore/ui/HMIResources/Universes/Pixel_hd/assets
 ORIGIMG=$R/run/nacu09/orig-images
 OURVIEW=$R/run/nacu09/our-images
 OURIMG=$D/images
+MASTER=$R/usr/lib/ovip/UIFramework/HMIMasterLib/libHMIMasterLib.so.1.0.0
+ALLCOPY=$D/all/libHMIMasterLib.so.1.0.0      # made by allthemes.sh
+SETLIB=$R/usr/lib/ovip/Settings/SettingsAppLogicLib/libSettingsAppLogic.so.1.0.0
+SETCOPY=$D/all/libSettingsAppLogic.so.1.0.0  # the same
 STOCKDIR=.nacu09-stock           # the empty folder in our tree the stock folder is bound onto
 INSIDE=$IMAGES/$STOCKDIR
 PROBE=FOND_trame_whd.png         # a picture checked in every view (themes09-check.md5)
@@ -115,7 +125,7 @@ ui_pid() {     # the interface master's pid; selfcheck may skip it, and only in 
 # a mount made from a file that has been replaced since (install.sh: a new file and mv) shows its
 # mount point in /proc/mounts as "<path>\040(deleted)" on this kernel - it is mounted all the same
 mounted() { grep -q -F -e " $1 " -e " $1\\040(deleted) " "$R/proc/mounts" 2>/dev/null; }
-ours() { grep -E 'nacu09|libUniversePlugin_Pixel|SETTINGS_0013SkinLogic|Pixel_hd/assets/images' "$R/proc/mounts" 2>/dev/null; }
+ours() { grep -E 'nacu09|libUniversePlugin_Pixel|SETTINGS_0013SkinLogic|Pixel_hd/assets/images|libHMIMasterLib|libSettingsAppLogic' "$R/proc/mounts" 2>/dev/null; }
 record() {     # one line per boot into state/boots.log (boot mode only), the last 30 kept
     [ "$MODE" = boot ] || return 0
     mkdir -p "$ST" 2>/dev/null
@@ -134,7 +144,7 @@ set_pending() {   # the guard's count of unconfirmed boots (boot mode only)
 undo() {    # takes every mount of ours off (stacked ones too), the one inside our tree first (and
             # its copy under /opt, should one ever get there - checked after the mounts);
             # 1 if anything of ours is left (also takes off the 4 mounts of version 1.0.1 and older)
-    for m in "$INSIDE" "$OURIMG/$STOCKDIR" "$IMAGES" "$QML" "$PLUGIN" "$OURVIEW" "$ORIGIMG"; do
+    for m in "$SETLIB" "$MASTER" "$INSIDE" "$OURIMG/$STOCKDIR" "$IMAGES" "$QML" "$PLUGIN" "$OURVIEW" "$ORIGIMG"; do
         k=0
         while mounted "$m" && [ "$k" -lt 4 ]; do
             umount "$m" 2>/dev/null || umount -l "$m" 2>/dev/null
@@ -224,6 +234,14 @@ if [ -n "$fail" ]; then
     record "checks failed:$fail - stock"
     exit 0
 fi
+want_m=6; want_a=; want_t=
+if [ -f "$ALLCOPY" ]; then       # all 8 themes: a good copy, made from the library this NAC has now
+    want_a=$(listed "$D/all/md5" copy); want_l=$(listed "$D/all/md5" stock)
+    want_t=$(listed "$D/all/md5s" copy); want_u=$(listed "$D/all/md5s" stock)
+    if [ -n "$want_a" ] && [ -n "$want_l" ] && [ "$(md5 "$ALLCOPY")" = "$want_a" ] && [ "$(md5 "$MASTER")" = "$want_l" ] &&
+        [ -n "$want_t" ] && [ -n "$want_u" ] && [ "$(md5 "$SETCOPY")" = "$want_t" ] && [ "$(md5 "$SETLIB")" = "$want_u" ]; then want_m=8
+    else say "!! a copy of the interface or settings library is missing, damaged or made from another one - only the coded themes (run install.sh again)"; want_a=; fi
+fi
 say "checked: the stock files and ours are as listed"
 # (the picture trees an update left behind - images.old-* - are deleted by confirm.sh after
 # the boot is confirmed: deleting thousands of files here delays the mounts by seconds)
@@ -257,7 +275,11 @@ mount -o bind "$D/nacu09-pixelwrap.so" "$PLUGIN" || giveup "cannot lay the wrapp
 mount -o bind "$D/SETTINGS_0013SkinLogic.qml" "$QML" || giveup "cannot lay the menu QML over"
 mount -o bind "$OURVIEW" "$IMAGES" || giveup "cannot lay our picture folder over"
 mount -o bind "$ORIGIMG" "$INSIDE" || giveup "cannot bind the stock pictures inside our picture folder"
-say "2/3 wrapper, menu QML and picture folder laid over; the stock pictures bound inside it ($STOCKDIR)"
+if [ "$want_m" = 8 ]; then
+    mount -o bind "$ALLCOPY" "$MASTER" || giveup "cannot lay the interface library with all themes over"
+    mount -o bind "$SETCOPY" "$SETLIB" || giveup "cannot lay the settings library over"
+fi
+say "2/3 wrapper, menu QML and picture folder laid over; the stock pictures bound inside it ($STOCKDIR)$([ "$want_m" = 8 ] && echo "; the interface and settings libraries with all 8 themes")"
 
 # ---- 5. everything again, AFTER all mounts ------------------------------------------
 bad=
@@ -272,17 +294,19 @@ bad=
 [ -e "$OURIMG/$STOCKDIR/ambiance_1" ] && bad="$bad stock-pictures-reached-opt"
 [ "$(md5 "$COPY")" = "$want_p" ] || bad="$bad stock-copy-changed"
 c=$(ours | grep -c .)
-[ "$c" = 6 ] || bad="$bad our-mounts=$c"
+[ "$want_m" = 6 ] || [ "$(md5 "$MASTER")" = "$want_a" ] || bad="$bad interface-library-not-ours"
+[ "$want_m" = 6 ] || [ "$(md5 "$SETLIB")" = "$want_t" ] || bad="$bad settings-library-not-ours"
+[ "$c" = "$want_m" ] || bad="$bad our-mounts=$c"
 if [ -n "$bad" ]; then
     ours >> "$LOG"
     giveup "after the mounts:$bad"
 fi
 trap - TERM INT HUP
 if [ "$MODE" = selfcheck ]; then
-    say "3/3 after the mounts: all checked, 6 mounts (the selfcheck does not look at the interface master)"
+    say "3/3 after the mounts: all checked, $want_m mounts (the selfcheck does not look at the interface master)"
 else
     p=$(ui_pid)
-    say "3/3 after the mounts: all checked, 6 mounts; interface master ${p:+RUNNING (pid $p)}${p:-not started yet}"
+    say "3/3 after the mounts: all checked, $want_m mounts; interface master ${p:+RUNNING (pid $p)}${p:-not started yet}"
 fi
 ours >> "$LOG"
 say "done - a reboot puts everything back"
