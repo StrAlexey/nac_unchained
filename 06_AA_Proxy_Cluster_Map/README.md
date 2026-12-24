@@ -67,11 +67,15 @@ Each base also has its own `SRC_FULL` line: the part of the phone's picture show
 
 The apps choose their layout by the width left between the side margins. Google Maps moves its big card to the right when the map is wide enough. Waze puts both cards on the right only on a very wide map.
 
-After a change to `PICTURE`, unplug the phone and plug it in again: the phone reads the line at the start of a session. After a change to any other line, run the command below and reboot the NAC with the phone unplugged:
+After any change, run this command:
 ```
 sh /opt/nac-unchained/features/06-aa-cluster-map/feature-apply.sh
 ```
-A line with an unknown word or a number out of range is refused as a whole, and the phone then draws its full picture.
+If you changed only `PICTURE`, now unplug the phone and plug it in again: the phone reads it at the start of a session. After a change to any other line, reboot the NAC with the phone unplugged.
+
+If something in the `config` cannot be used, the command says so in lines that begin with `!!`: the number of the line and what is wrong with it. The rest of the `config` works as usual. This also finds letters that only look right, such as a Cyrillic `С` in a line copied from a comment.
+
+A `PICTURE` line with an unknown word or a number out of range is refused as a whole, and the phone then draws its full picture.
 
 ## If the picture is not in the right place
 

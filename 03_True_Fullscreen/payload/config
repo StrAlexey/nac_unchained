@@ -27,3 +27,7 @@ CARPLAY_LOW_RES=0
 # the width of the CarPlay picture: 1920 = the whole screen. 1912 only for a screen
 # that shows CarPlay 8 pixels too far to the right and cuts off its right edge
 CARPLAY_WIDTH=1920
+# CarPlay: purple or green blocks over the map (Waze), or a picture that stands for 2-3
+# seconds? 1 = the video decoder of CarPlay works without the "BWB" block of the NAC's
+# video chip, which can hang it. 0 = as from the factory. Android Auto stays as it is
+CARPLAY_BWB_OFF=0

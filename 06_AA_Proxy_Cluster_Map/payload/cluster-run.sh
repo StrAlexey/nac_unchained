@@ -39,6 +39,35 @@ full_height_ok() {
     [ "$1" -ge 16 ] && [ "$1" -le 480 ]
 }
 
+# ---- the settings, line by line (version 16) ----
+# A line of ./config is used only when it is one setting of this feature in plain characters: NAME=VALUE, no blank next to
+# the "=", a value with blanks in quotes, after it nothing but a comment. Any other line is left out, and feature-apply.sh
+# says which and why (cf_said): a Cyrillic letter that looks like a Latin one, a curly quote, a blank too many. Before, the
+# whole file went to the shell: it took such a line for a command ("not found", the setting stayed as it was), and one
+# quote too few stopped this script altogether - no map at all.
+# These lines, down to "the end of the settings", are the same in feature-apply.sh and cluster-run.sh.
+CF_NAMES="CONFIG_VERSION|PICTURE|SRC_FULL|FULL_HEIGHT|SRC_WINDOW|ONLY_OFF_SCREEN|HIDE_UNMAPPED|TURNS|START_PAUSE|CLUSTER_PICTURE|CARPLAY|CARPLAY_PICTURE|CARPLAY_CLUSTER_FPS|CARPLAY_MAIN_FPS|CARPLAY_CLUSTER_WINDOW|CARPLAY_CLUSTER_TCP_KB|CARPLAY_CLUSTER_CATCHUP_MS|CARPLAY_TURNS|CARPLAY_TURNS_DELAY_MS|EXTRA"
+CF_LINE="^ *($CF_NAMES)=([A-Za-z0-9_.,:/+%@=-]|\"[]-_a-~ !#%-[]*\"|'[ -&(-~]*')* *;?( +(#.*)?)?\$"
+CF_MARK=$(printf '\357\273\277')           # what some editors put in front of a text
+cf_lines() { tr -d '\r\000\377\376' < "$D/config" | LC_ALL=C sed "1s/^$CF_MARK//; y/\t/ /"; }      # it may have been edited on Windows
+cf_take() { [ -r "$D/config" ] && eval "$(cf_lines | LC_ALL=C grep -E "$CF_LINE")"; }
+# X,Y,WIDTH,HEIGHT as the display program takes it - it refuses anything else and never starts: inside 800x480,
+# at least 16x16, X and WIDTH multiples of 8, Y and HEIGHT even
+part_ok() {
+    case "$1" in *[!0-9,]*|*,*,*,*,*) return 1 ;; *,*,*,*) ;; *) return 1 ;; esac
+    po_ifs=$IFS; IFS=,
+    # shellcheck disable=SC2086
+    set -- $1
+    IFS=$po_ifs
+    [ $# = 4 ] || return 1
+    for po_n in "$@"; do        # no zero in front: the shells do not agree on what such a number is
+        case "$po_n" in 0|[1-9]|[1-9][0-9]|[1-9][0-9][0-9]) ;; *) return 1 ;; esac
+    done
+    [ $(($1 % 8)) = 0 ] && [ $(($3 % 8)) = 0 ] && [ $(($2 % 2)) = 0 ] && [ $(($4 % 2)) = 0 ] &&
+        [ "$3" -ge 16 ] && [ "$4" -ge 16 ] && [ $(($1 + $3)) -le 800 ] && [ $(($2 + $4)) -le 480 ]
+}
+# ---- the end of the settings ----
+
 case "$1" in
 decoder)
     [ -f "$D/libnacu06dec.so" ] || { echo "cluster-run: $D/libnacu06dec.so is missing" >&2; sleep 30; exit 1; }
@@ -50,7 +79,11 @@ decoder)
 display)
     SRC_FULL=0,62,800,354; SRC_WINDOW=120,80,560,342; ONLY_OFF_SCREEN=0; HIDE_UNMAPPED=1; EXTRA=""; START_PAUSE=10
     FULL_HEIGHT=354
-    [ -r "$D/config" ] && eval "$(tr -d '\r' < "$D/config")"     # it may have been edited on Windows
+    cf_take
+    # a value that would not do: feature-apply.sh says so, here the same one is taken instead
+    [ -z "$SRC_FULL" ] || part_ok "$SRC_FULL" || SRC_FULL=0,62,800,354
+    [ -z "$SRC_WINDOW" ] || part_ok "$SRC_WINDOW" || SRC_WINDOW=120,80,560,342
+    case "$HIDE_UNMAPPED" in 0|1) ;; *) HIDE_UNMAPPED=1 ;; esac
     while [ ! -e "$T/window_manager_started" ]; do
         usleep 200000
     done

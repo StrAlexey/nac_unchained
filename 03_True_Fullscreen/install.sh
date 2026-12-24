@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 03 True fullscreen - installer (version 3.17)
+# NAC UNCHAINED - 03 True fullscreen - installer (version 3.18)
 # Run as root ON THE NAC, from the copied NAC_UNCHAINED folder:
 #     sh 03_True_Fullscreen/install.sh [--reset] [--no-reboot]
 # Safe to run again; upgrades versions 1 and 2 (their changes are undone) and
@@ -28,6 +28,7 @@ die() { echo "[NAC UNCHAINED/03] ERROR: $*" >&2; exit 1; }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
 [ -f "$HERE/payload/feature-apply.sh" ] || die "payload/ not found next to install.sh"
+[ -s "$HERE/bin/libnacu03cpvpu.so" ] || die "bin/libnacu03cpvpu.so not found next to install.sh - copy the whole NAC_UNCHAINED folder"
 [ -f "$ROOT/_framework/install-framework.sh" ] || die "_framework/ not found - copy the whole NAC_UNCHAINED folder"
 [ -f "$R/usr/bin/conn_AndroidAutoProjection.out" ] || die "Android Auto service not found on this NAC"
 
@@ -65,6 +66,10 @@ for f in "$HERE"/payload/*; do
     cp "$f" "$to.new" && sed -i 's/\r$//' "$to.new" && sed 's/\r$//' "$f" | cmp -s - "$to.new" && mv -f "$to.new" "$to" ||
         { rm -f "$to.new"; die "cannot copy $n (no room in /opt?)"; }
 done
+# the library for CARPLAY_BWB_OFF=1, byte for byte (the loop above takes carriage returns out: for texts only)
+to=${FEAT:?}/libnacu03cpvpu.so
+cp "$HERE/bin/libnacu03cpvpu.so" "$to.new" && cmp -s "$HERE/bin/libnacu03cpvpu.so" "$to.new" && chmod 644 "$to.new" && mv -f "$to.new" "$to" ||
+    { rm -f "$to.new"; die "cannot copy libnacu03cpvpu.so (no room in /opt?)"; }
 chmod 755 "$FEAT/feature-apply.sh" "$FEAT/projection-watch.sh"
 rm -f "$FEAT/dlt-filter.txt" "$FEAT/dlt-filter-carplay.txt"     # the watcher of versions up to 3.8 read the DLT log
 # a config kept from an older version has no line for a switch that came later: its default stands anyway - the line makes it visible
@@ -79,6 +84,7 @@ add_switch CARPLAY_FULLSCREEN 1 "CarPlay across the whole screen too (added by v
 add_switch AA_LOW_RES 0 "Android Auto: 1 = the phone draws 1280x480 instead of 1920x720, for a phone that lags (added by version 3.17)"
 add_switch CARPLAY_LOW_RES 0 "CarPlay: 1 = the iPhone draws 1280x480 instead of 1920x720, for an iPhone that lags (added by version 3.17)"
 add_switch CARPLAY_WIDTH 1920 "the CarPlay picture, 1920 or 1912 wide; 1912 only for a screen that shows it 8 pixels too far to the right (added by version 3.17)"
+add_switch CARPLAY_BWB_OFF 0 "CarPlay: 1 = its video decoder without the BWB block of the video chip, for purple or green blocks over the map (added by version 3.18)"
 rm -f "$FEAT/DISABLED"
 say "feature files copied to $FEAT"
 

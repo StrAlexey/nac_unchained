@@ -4,7 +4,7 @@
 # Run as root ON THE NAC:   sh 03_True_Fullscreen/uninstall.sh [--no-reboot]
 # Undoes only this feature, at the same small scale it was applied: our bytes
 # in the Android Auto and CarPlay programs, our block in the side panel QML,
-# our cfg and watcher.
+# our cfg and watcher, our library in the list of the CarPlay service.
 # Other NAC UNCHAINED features keep working (changes they made in the same
 # files stay). Also cleans up versions 1 and 2.
 # The shared framework goes too only when no feature is left.

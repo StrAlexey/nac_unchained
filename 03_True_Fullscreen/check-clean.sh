@@ -1,6 +1,8 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 03 True fullscreen - check-clean.sh (version 1.2, 24.12: what
+# NAC UNCHAINED - 03 True fullscreen - check-clean.sh (version 1.3, 24.12: the
+# library of CARPLAY_BWB_OFF=1 of version 3.18;
+# version 1.2, 24.12: what
 # AA_LOW_RES=1, CARPLAY_LOW_RES=1 and CARPLAY_WIDTH=1912 of version 3.17
 # change too;
 # version 1.1, 23.12:
@@ -15,11 +17,11 @@
 #   marked block): mode and owner against the emergency copies; ScreenAreas.ini
 #   and the 3 QML files versions 1-2 changed;
 # - files of its own: /home/root/cfg, the unit of the panel watcher and its
-#   links, the feature folder, half-written copies, any other file with our
+#   links, our library in the LD_PRELOAD list of a service, the feature folder, half-written copies, any other file with our
 #   names in /bin /sbin /lib /usr /etc /opt /var /home/root;
 # - running now: the watcher, programs that still run with a file 03 has changed
-#   or given back since they started, copies of try-carplay.sh mounted over the
-#   libraries, our files in /tmp (RAM);
+#   or given back since they started or with our own library, copies of
+#   try-carplay.sh mounted over the libraries, our files in /tmp (RAM);
 # - kept by design (like the backups of every NAC UNCHAINED feature): the
 #   emergency copies in /opt/nac-unchained/backup/03-fullscreen.
 # Lines: OK / LEFT (a trace of 03) / KEPT (by design) / INFO.
@@ -130,6 +132,9 @@ else info "$CFG is there, but not from NAC UNCHAINED (no line nacu=)"; fi
 absent "$SYSD/$UNIT" "our unit: the watcher that hides the side panels"
 absent "$SYSD/basic.target.wants/$UNIT" "the link that starts it"
 absent "$SYSD/multi-user.target.wants/$UNIT" "the link of versions up to 3.8"
+f=$(grep -lF "libnacu03cpvpu.so" "$SYSD"/*.d/*.conf 2>/dev/null | tr '\n' ' ')
+if [ -n "$f" ]; then left "our library is still in the LD_PRELOAD list of a service: ${f% }"
+else ok "libnacu03cpvpu.so is in no LD_PRELOAD list of a service"; fi
 absent "$FEAT" "the feature folder"
 # every file with our names (not the copied NAC_UNCHAINED folder this script runs from - it may lie in /var)
 names=$(find "$R/bin" "$R/sbin" "$R/lib" "$R/usr" "$R/etc" "$R/opt" "$R/var" "$R/home/root" 2>/dev/null | grep -v "^$PKG/" |
@@ -172,6 +177,9 @@ for f in "$AAP" "$HMIL" "$CPAL" "$CPHL"; do
     n=1; left "${f##*/} was changed or given back after a program had loaded it (pid ${p% }): that program works with the old one until the reboot"
 done
 [ "$n" = 1 ] || ok "no program runs with an older ${AAP##*/}, ${HMIL##*/}, ${CPAL##*/} or ${CPHL##*/}"
+p=$(grep -lF "/libnacu03cpvpu.so" "$R"/proc/[0-9]*/maps 2>/dev/null | sed 's#/maps$##; s#.*/##' | tr '\n' ' ')
+if [ -n "$p" ]; then left "the CarPlay service (pid ${p% }) still works with our library libnacu03cpvpu.so - until the reboot"
+else ok "no program works with our library libnacu03cpvpu.so"; fi
 t=$(ls "$TMPD" 2>/dev/null | grep -E 'nacu03|nacu-projection|nacu-check3-|nacu-probe3-|nacu-try-carplay|nacu-shot-' | grep -v "^${OUT##*/}$" | tr '\n' ' ')
 [ -z "$t" ] || info "in /tmp (RAM, gone after a reboot): $t"
 

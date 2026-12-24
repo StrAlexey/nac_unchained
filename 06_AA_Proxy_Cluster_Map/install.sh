@@ -1,6 +1,8 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 06 AA Proxy Cluster Map - installer (version 6, 22.12: every
+# NAC UNCHAINED - 06 AA Proxy Cluster Map - installer (version 7, 24.12:
+# something in the settings that is not used is said at the end and is no failed
+# installation; version 6, 22.12: every
 # file, our keys too, is written whole or not at all, compared; version 5, 21.12: the
 # iPhone's manoeuvres on the cluster's own navigation widget - libnacu06cpturns.so
 # and the settings CARPLAY_TURNS, CARPLAY_TURNS_DELAY_MS; version 4, 13.12: the
@@ -298,7 +300,7 @@ systemctl daemon-reload
 sync
 sh "$FEAT/feature-apply.sh" --status
 
-if [ "$rc" != 0 ]; then
+if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then     # 2: only something in the config is not used - said at the end
     say "!! NOT INSTALLED COMPLETELY - see the lines with !! above."
     say "!! Send this whole output. Undo the rest: sh 06_AA_Proxy_Cluster_Map/uninstall.sh"
     exit 1
@@ -315,6 +317,12 @@ say "with the iPhone on the cable its maneuvers go on the cluster's own navigati
 say "Logs: /tmp/nacu06-usb.log, /tmp/nacu06-dec.log, /tmp/nacu06-clustermap.log, /tmp/nacu06-nav.log,"
 say "      /tmp/nacu06-cpalt.log, /tmp/nacu06-cpdec.log, /tmp/nacu06-cpturns.log (CarPlay); settings: $FEAT/config"
 say "undo: sh 06_AA_Proxy_Cluster_Map/uninstall.sh"
+if [ "$rc" = 2 ]; then
+    say "!! 06 is installed and works, but something in your settings is not used - see the lines with !! above."
+    say "!! Put it right in $FEAT/config, run"
+    say "!!   sh $FEAT/feature-apply.sh"
+    say "!! (it says what is still wrong), then reboot."
+fi
 nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/06] Reboot the NAC now? [y/N] "

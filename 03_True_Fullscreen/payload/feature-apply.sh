@@ -1,6 +1,10 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 03 True fullscreen - feature-apply.sh (version 3.17, 24.12:
+# NAC UNCHAINED - 03 True fullscreen - feature-apply.sh (version 3.18, 24.12:
+# CARPLAY_BWB_OFF - the video decoder of CarPlay without the "BWB" block of the
+# video chip, for purple or green blocks over the map; with it at 0 nothing on
+# the NAC differs from 3.17;
+# version 3.17, 24.12:
 # AA_LOW_RES and CARPLAY_LOW_RES - a smaller frame for a phone that lags,
 # in Android Auto and in CarPlay - and CARPLAY_WIDTH - 1912 for a screen that
 # shows CarPlay 8 pixels too far to the right; with none of the three changed
@@ -69,6 +73,18 @@
 #             cuts off its right edge. The same 4 instructions of the last
 #             place, two of them with another number. Counts with
 #             CARPLAY_FULLSCREEN=1 only.
+#  CARPLAY_BWB_OFF  0 or 1: 1 = the CarPlay service loads ./libnacu03cpvpu.so, which
+#             takes the "BWB" block of the video chip (VPU) away from its video
+#             decoder. That block can hang the VPU on some streams: the picture
+#             stands for 2-3 seconds, then what moves in it (the map of Waze) is
+#             covered with blocks for a while. CarPlay only: /usr/lib/libvpu.so.4,
+#             which Android Auto uses too, is not changed, only checked - our
+#             library knows the code of that one version. Our part of the shared
+#             LD_PRELOAD list: ./preload/oip-pi-dipo.service; the framework's
+#             preload-sync.sh writes the one drop-in for all features
+#             (/etc/systemd/system/oip-pi-dipo.service.d/zz-nacu-preload.conf).
+#             Does not depend on CARPLAY_FULLSCREEN. Counts from the next start of
+#             the CarPlay service: reboot. What the library did: /tmp/nacu03-cpvpu.log
 #
 # Independence rules (NAC UNCHAINED README): shared system files are changed
 # only at the smallest scale and undone only there - binaries byte by byte at
@@ -168,6 +184,17 @@ if [ "$(wc -c < "$CPAL" 2>/dev/null | tr -d ' ')" = 1374060 ]; then
     CPAL_W3=615732; CPAL_O3=c9473527f57b887c25008017d9cb5bf0; CPAL_N3=52eb87edbf1dc82df55256616147721a
     CPAL_S3='615744:\365\200\240\343:\231\200\240\343'
 fi
+# CARPLAY_BWB_OFF=1: our library in the CarPlay service; the libvpu.so.4 it is made for (the same file in all
+# four firmwares) is told by its size and the 32 bytes around the place where it switches BWB on
+CPUNIT=oip-pi-dipo.service
+BWBNAME=libnacu03cpvpu.so
+BWBLIB=/opt/nac-unchained/features/$ID/$BWBNAME      # as the service sees it
+BWBPART=$D/preload/$CPUNIT
+BWBLIST=$R/etc/systemd/system/$CPUNIT.d/zz-nacu-preload.conf
+BWBLOG=$T/nacu03-cpvpu.log
+SYNC=$R/opt/nac-unchained/preload-sync.sh
+VPU=$R/usr/lib/libvpu.so.4
+VPU_SIZE=94644; VPU_WIN=60660; VPU_ORIG=e8a4422670b044e1998ab7b227ff51a2
 CPMARK=$D/carplay-on           # "the CarPlay part is applied" - read by the watcher at its start
 
 # version 2 / early version 3 leftovers (undone line by line, always)
@@ -178,10 +205,11 @@ V3D_L1='    // NACU-FULLSCREEN (NAC UNCHAINED 03): this side panel is hidden whi
 
 AA_CFG=1; PATCH_AAP=1; PATCH_HMI=1; SIDEBARS=1; CARPLAY_FULLSCREEN=1   # a config of 3.4 has no CarPlay line: on
 AA_LOW_RES=0; CARPLAY_LOW_RES=0; CARPLAY_WIDTH=1920                    # a config up to 3.16 has none of them
+CARPLAY_BWB_OFF=0                                                      # ... and one up to 3.17 not this one
 # without carriage returns: in a config edited on Windows every "1" carries one and is not 1 (up to 3.13 that undid all of 03)
 [ -r "$D/config" ] && eval "$(tr -d '\r' < "$D/config")"
 DIS=no
-if [ -e "$D/DISABLED" ]; then AA_CFG=0; PATCH_AAP=0; PATCH_HMI=0; SIDEBARS=0; CARPLAY_FULLSCREEN=0; DIS=yes; fi
+if [ -e "$D/DISABLED" ]; then AA_CFG=0; PATCH_AAP=0; PATCH_HMI=0; SIDEBARS=0; CARPLAY_FULLSCREEN=0; CARPLAY_BWB_OFF=0; DIS=yes; fi
 [ "$AA_CFG" = 1 ] || { PATCH_HMI=0; SIDEBARS=0; }
 BADWORDS=""                    # a value that is none of the two: the default, and said
 case "$AA_LOW_RES" in
@@ -195,6 +223,10 @@ esac
 case "$CARPLAY_WIDTH" in
     1920|1912) ;;
     *) BADWORDS="$BADWORDS${BADWORDS:+; }CARPLAY_WIDTH=$CARPLAY_WIDTH is not 1920 or 1912 - 1920 is used"; CARPLAY_WIDTH=1920 ;;
+esac
+case "$CARPLAY_BWB_OFF" in
+    0|1) ;;
+    *) BADWORDS="$BADWORDS${BADWORDS:+; }CARPLAY_BWB_OFF=$CARPLAY_BWB_OFF is not 0 or 1 - 0 is used"; CARPLAY_BWB_OFF=0 ;;
 esac
 AA_SRC=$D/cfg; [ "$AA_LOW_RES" = 1 ] && AA_SRC=$D/cfg720
 CPAL_ALT=$CPAL_LOW; CP_FRAME=1920x720; CP_ALTFRAME=1280x480      # the state of the other frame: ours too, to be changed or undone
@@ -325,6 +357,51 @@ cp_apply_all() {   # WANT: 1 = all 4 places patched, else none; non-zero = CarPl
     cp_undo; return 1
 }
 
+# ---- CarPlay's video decoder without BWB: our library in the CarPlay service ------------
+bwb_part() { [ "$(cat "$BWBPART" 2>/dev/null)" = "$BWBLIB" ]; }      # our part of the list is there
+bwb_listed() { grep -qF "$BWBLIB" "$BWBLIST" 2>/dev/null; }          # our library is in the list the service starts with
+bwb_why() {   # why our library cannot go into the CarPlay service; nothing = it can
+    if [ ! -f "$R/etc/systemd/system/$CPUNIT" ] && [ ! -f "$R/lib/systemd/system/$CPUNIT" ]; then echo "this NAC has no $CPUNIT"
+    elif [ "$(bin_state "$VPU" $VPU_SIZE $VPU_WIN $VPU_ORIG -)" != original ]; then
+        echo "$VPU is not the one our library knows (firmware 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52)"
+    elif [ ! -s "$D/$BWBNAME" ]; then echo "$D/$BWBNAME is missing (run install.sh of this feature again)"
+    elif [ ! -f "$SYNC" ]; then echo "the framework's $SYNC is missing (run install.sh of this feature again)"; fi
+}
+bwb_apply() {   # WANT: 1 = our library in the list of the CarPlay service, else not
+    if [ "$1" = 1 ]; then
+        if ! bwb_part; then
+            root_rw       # (written in place: preload-sync.sh takes every file in that folder for the name of a service)
+            if mkdir -p "$D/preload" && echo "$BWBLIB" > "$BWBPART" && bwb_part; then say "our part of the shared LD_PRELOAD list of the CarPlay service: $BWBPART"
+            else rm -f "$BWBPART"; rmdir "$D/preload" 2>/dev/null; fail "cannot write $BWBPART - CarPlay's video decoder stays as from the factory"; fi
+        fi
+    elif [ -e "$BWBPART" ]; then
+        root_rw; rm -f "$BWBPART"; rmdir "$D/preload" 2>/dev/null
+        if [ -e "$BWBPART" ]; then fail "cannot remove $BWBPART"; else say "our part of the shared LD_PRELOAD list of the CarPlay service removed"; fi
+    fi
+    ba_want=no; bwb_part && ba_want=yes
+    ba_is=no; bwb_listed && ba_is=yes
+    [ "$ba_want" != "$ba_is" ] || return 0
+    # the list is one for all features and written by the framework. Its exit code is not asked: another feature's
+    # part may have a trouble of its own - what counts is our library
+    [ -f "$SYNC" ] && sh "$SYNC"
+    ba_is=no; bwb_listed && ba_is=yes
+    if [ "$ba_want" = "$ba_is" ]; then say "CarPlay's video decoder: $([ "$ba_is" = yes ] && echo "without BWB" || echo "as from the factory") (reboot to apply)"
+    elif [ "$ba_want" = yes ]; then fail "our library did not get into $BWBLIST - CarPlay's video decoder stays as from the factory"
+    else fail "our library is still in $BWBLIST$([ -f "$SYNC" ] || echo " (the framework's $SYNC is missing - run install.sh of this feature again)")"; fi
+}
+bwb_state() {   # for --status
+    bs_run=no; grep -lF "/$BWBNAME" "$R"/proc/[0-9]*/maps 2>/dev/null | grep -q . && bs_run=yes
+    if bwb_listed; then
+        if [ "$bs_run" = yes ]; then bs_t="without BWB (our library works in the CarPlay service)"
+        else bs_t="without BWB from the next start of the CarPlay service (a reboot)"; fi
+        [ "$CARPLAY_BWB_OFF" = 1 ] || bs_t="$bs_t, not CARPLAY_BWB_OFF=0 (run feature-apply.sh)"
+    else
+        bs_t="as from the factory"; [ "$bs_run" = no ] || bs_t="$bs_t from the next start of the CarPlay service (a reboot)"
+        [ "$CARPLAY_BWB_OFF" = 0 ] || bs_t="$bs_t, not CARPLAY_BWB_OFF=1 ($(bs_w=$(bwb_why); echo "${bs_w:-run feature-apply.sh}"))"
+    fi
+    echo "$bs_t"
+}
+
 # ---- text files: panels, leftovers, our cfg and unit ----------------------------------
 cfg_ours() { grep -q '^nacu=' "$CFG" 2>/dev/null; }     # /home/root/cfg is there and from NAC UNCHAINED
 txt_put() {   # FILE root|mmc COMMAND [ARG...]: what COMMAND prints becomes the text of FILE; non-zero = FILE is as it was.
@@ -370,9 +447,9 @@ whd_full() { awk '/^\[/ {s = $0; sub(/\r$/, "", s)} s == "[WHD]" && /^FULLSCREEN
 
 # ---- --status ------------------------------------------------------------------------
 if [ "$1" = "--status" ]; then
-    echo "$ID status (version 3.17):"
+    echo "$ID status (version 3.18):"
     echo "  switches: AA_CFG=$AA_CFG PATCH_AAP=$PATCH_AAP PATCH_HMI=$PATCH_HMI SIDEBARS=$SIDEBARS CARPLAY_FULLSCREEN=$CARPLAY_FULLSCREEN (DISABLED: $DIS)"
-    echo "  AA_LOW_RES=$AA_LOW_RES CARPLAY_LOW_RES=$CARPLAY_LOW_RES CARPLAY_WIDTH=$CARPLAY_WIDTH${BADWORDS:+ ($BADWORDS)}"
+    echo "  AA_LOW_RES=$AA_LOW_RES CARPLAY_LOW_RES=$CARPLAY_LOW_RES CARPLAY_WIDTH=$CARPLAY_WIDTH CARPLAY_BWB_OFF=$CARPLAY_BWB_OFF${BADWORDS:+ ($BADWORDS)}"
     if [ ! -f "$CFG" ]; then c=none; elif grep -q '^nacu=' "$CFG"; then c="ours"; else c="foreign (not from NAC UNCHAINED)"; fi
     echo "  /home/root/cfg: $c"
     echo "  the frame of Android Auto: $(if cfg_ours; then sed -n 's/^videoResolution=//p' "$CFG" | head -n 1; else echo stock; fi); the place of a 720p picture in libAAutoHMILib: $(bin_state "$HMIL" $HMIL_SIZE $HMIL_YWIN $HMIL_YORIG $HMIL_YNEW)"
@@ -395,6 +472,8 @@ if [ "$1" = "--status" ]; then
     esac
     echo "  the frame the iPhone draws: $a"
     echo "  the CarPlay picture: $b"
+    echo "  CarPlay's video decoder: $(bwb_state)"
+    [ -f "$BWBLOG" ] && echo "  its log ($BWBLOG), last line: $(tail -n 1 "$BWBLOG")"
     echo "  the watcher follows CarPlay (carplay-on): $([ -f "$CPMARK" ] && echo yes || echo no)"
     a=$(systemctl is-active "$UNIT" 2>/dev/null)
     echo "  watcher: ${a:-unknown}, $FLAG = $(cat "$FLAG" 2>/dev/null || echo none)"
@@ -567,6 +646,13 @@ elif [ -e "$CPMARK" ]; then
     root_rw
     if rm -f "$CPMARK"; then RESTART_W=1; say "the watcher no longer follows CarPlay"; else fail "could not remove $CPMARK"; fi
 fi
+
+# ---- 6. CarPlay's video decoder without BWB (does not depend on the parts above) --------
+if [ "$CARPLAY_BWB_OFF" = 1 ]; then
+    w=$(bwb_why)
+    [ -z "$w" ] || { fail "CARPLAY_BWB_OFF=1: $w - CarPlay's video decoder stays as from the factory"; CARPLAY_BWB_OFF=0; }
+fi
+bwb_apply "$CARPLAY_BWB_OFF"
 
 [ "$RELOAD" = 1 ] && systemctl daemon-reload 2>/dev/null
 if [ "$SIDEBARS" = 1 ]; then

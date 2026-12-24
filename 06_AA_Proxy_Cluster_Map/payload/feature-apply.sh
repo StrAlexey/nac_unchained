@@ -1,6 +1,9 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 06 AA Proxy Cluster Map - feature-apply.sh (version 15, 24.12:
+# NAC UNCHAINED - 06 AA Proxy Cluster Map - feature-apply.sh (version 16, 24.12:
+# a line of the config that is no setting is left out and said with "!!", so are
+# a part of the picture and numbers of CARPLAY_PICTURE our programs would refuse;
+# version 15, 24.12:
 # the library of the iPhone's manoeuvres (its version 3) acknowledges the route
 # guidance to the iPhone; in this script nothing else changes; version 14, 23.12:
 # the navigation libraries, libiap.so and ipod-player of firmware 44.07.05.22 and
@@ -146,7 +149,8 @@
 # the CarPlay library the CarPlay service, the CarPlay manoeuvre library
 # mms-device-monitor and the ipod-player it starts - when that service starts:
 # a reboot.
-# Exit code: 0 when everything asked for is done, 1 otherwise (lines with !!).
+# Exit code: 0 when everything asked for is done, 1 when something could not be done, 2 when only something in
+# the config was not used, its default instead (since version 16; lines with !! in both).
 # NACU_ROOT / NACU_TMP are only for tests on a PC (empty on the NAC).
 # ============================================================================
 R=${NACU_ROOT:-}
@@ -223,10 +227,16 @@ VIDEO=$T/nacu06-cluster-video
 VIDEO_NAMES="width_margin height_margin density theme inset_top inset_bottom inset_left inset_right ui stable_top stable_bottom stable_left stable_right"
 KEYS="nacu06-ca.crt nacu06-ca.key nacu06-leaf.key"
 FLAG=$T/nacu06-nomap
-changed=0; FAILS=0
+changed=0; FAILS=0; CFAILS=0
 
 say() { echo "$ID: $*"; }
 fail() { echo "$ID: !! $*"; FAILS=$((FAILS + 1)); }
+cfail() { printf '%s\n' "$ID: !! $*"; CFAILS=$((CFAILS + 1)); }      # something in the config (printf: it may hold a "\")
+leave() {       # the exit code
+    [ "$FAILS" = 0 ] || exit 1
+    [ "$CFAILS" = 0 ] || exit 2
+    exit 0
+}
 if [ "$EARLY" = 1 ] && [ ! -d "$D" ]; then
     say "not installed: nothing to do (sh 06_AA_Proxy_Cluster_Map/install.sh)"; exit 0
 fi
@@ -266,7 +276,7 @@ runtime_on() {  # what our library reads when a phone session begins
         tmp_put "$PICTURE" "$VIDEO"
     else
         rm -f "$VIDEO"
-        fail "PICTURE in $D/config is not words name=number with the names: $VIDEO_NAMES - the phone draws the whole 800x480 frame"
+        cfail "PICTURE in $D/config is not words name=number with the names: $VIDEO_NAMES - the phone draws the whole 800x480 frame"
     fi
     for k in $KEYS; do
         if [ ! -s "$D/keys/$k" ]; then fail "$D/keys/$k is missing - run install.sh again (without our keys Android Auto works as stock, with no cluster picture)"; continue; fi
@@ -328,6 +338,25 @@ cp_words_ok() { # WORDS: every word "name=number" with a name our CarPlay librar
     done
     set +f
     [ "$cw" = 0 ]
+}
+cp_fit() {      # cp_fit WORDS (cp_words_ok is right): would our CarPlay library take these numbers? CP_WHY: what is wrong.
+                # It refuses all its words for one wrong number - then the iPhone is told of no cluster at all
+    cq_w=800; cq_h=480; cq_pw=196; cq_ph=118; cq_sx=0; cq_sy=62; cq_sw=800; cq_sh=354      # what it takes for a word that is not there
+    for cq_x in $1; do
+        cq_v=${cq_x#*=}
+        while :; do case "$cq_v" in 0?*) cq_v=${cq_v#0} ;; *) break ;; esac; done           # 080 is 80 there, but not for every shell
+        case "$cq_v" in ?????*) cq_v=9999 ;; esac                                           # too big in any case
+        eval "cq_${cq_x%%=*}=$cq_v"
+    done
+    CP_WHY=""
+    if [ "$cq_w" -lt 64 ] || [ "$cq_w" -gt 1920 ] || [ $((cq_w % 2)) = 1 ]; then CP_WHY="w must be an even number 64...1920"
+    elif [ "$cq_h" -lt 64 ] || [ "$cq_h" -gt 1080 ] || [ $((cq_h % 2)) = 1 ]; then CP_WHY="h must be an even number 64...1080"
+    elif [ "$cq_pw" -lt 10 ] || [ "$cq_pw" -gt 1000 ] || [ "$cq_ph" -lt 10 ] || [ "$cq_ph" -gt 1000 ]; then CP_WHY="pw and ph must be 10...1000"
+    elif [ "$cq_sw" -lt 16 ] || [ "$cq_sh" -lt 16 ]; then CP_WHY="sw and sh must be at least 16"
+    elif [ $((cq_sx + cq_sw)) -gt "$cq_w" ]; then CP_WHY="sx + sw ($cq_sx + $cq_sw) must not be more than w ($cq_w)"
+    elif [ $((cq_sy + cq_sh)) -gt "$cq_h" ]; then CP_WHY="sy + sh ($cq_sy + $cq_sh) must not be more than h ($cq_h)"
+    fi
+    [ -z "$CP_WHY" ]
 }
 cp_nofps() {    # cp_nofps WORDS: CP_WORDS = WORDS without fps=N - the cluster's pictures a second are
                 # CARPLAY_CLUSTER_FPS since version 7; CP_FPSWORD=1 when there was such a word
@@ -497,7 +526,7 @@ mode_decide() { # what the link is told when a phone's session begins: MODE_WORD
             elif nav_known; then TURNS_ON=$TURNS
             else fail "the navigation libraries are not known ones (NAC 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52) - no maneuvers on the cluster (TURNS=0 in the config ends this message)"
             fi ;;
-        *) fail "TURNS in $D/config must be 0, 15 or 17 (it is \"$TURNS\") - no maneuvers on the cluster" ;;
+        *) cfail "TURNS in $D/config must be 0, 15 or 17 (it is \"$TURNS\") - no maneuvers on the cluster" ;;
     esac
     [ "$TURNS_ON" = 15 ] && MODE_WORDS="$MODE_WORDS turns"
     [ "$TURNS_ON" = 17 ] && MODE_WORDS="$MODE_WORDS turns17"
@@ -517,32 +546,34 @@ cp_decide() {   # the map of the iPhone on the cluster (CARPLAY): CP_ON, and CP_
             elif cp_known; then CP_ON=1
             else fail "the CarPlay receiver is not a known one (NAC 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52) - no CarPlay map on the cluster, the CarPlay service stays stock (CARPLAY=0 in the config ends this message)"
             fi ;;
-        *) fail "CARPLAY in $D/config must be 0 or 1 (it is \"$CARPLAY\") - no CarPlay map on the cluster" ;;
+        *) cfail "CARPLAY in $D/config must be 0 or 1 (it is \"$CARPLAY\") - no CarPlay map on the cluster" ;;
     esac
     if [ "$CP_ON" = 1 ]; then
         CP_WORDS=""
         if [ -n "$CARPLAY_PICTURE" ]; then
-            if cp_words_ok "$CARPLAY_PICTURE"; then
+            if cp_words_ok "$CARPLAY_PICTURE" && ! cp_fit "$CARPLAY_PICTURE"; then
+                cfail "CARPLAY_PICTURE in $D/config (it is \"$CARPLAY_PICTURE\"): $CP_WHY - the part of SRC_FULL is used"
+            elif cp_words_ok "$CARPLAY_PICTURE"; then
                 cp_nofps "$CARPLAY_PICTURE"
                 [ "$CP_FPSWORD" = 1 ] && say "fps in CARPLAY_PICTURE is not used (since version 7 of feature-apply.sh) - the cluster's pictures a second are CARPLAY_CLUSTER_FPS"
-            else fail "CARPLAY_PICTURE in $D/config is not words name=number with the names: $CP_NAMES - the part of SRC_FULL is used"; fi
+            else cfail "CARPLAY_PICTURE in $D/config is not words name=number with the names: $CP_NAMES - the part of SRC_FULL is used"; fi
         fi
         [ -n "$CP_WORDS" ] || CP_WORDS=$(cp_src "$SRC_FULL")
         # the pictures a second as the iPhone is told: the cluster's always, the main screen's unless it is 0
         if fps_ok "$CARPLAY_CLUSTER_FPS"; then CP_CF=$CARPLAY_CLUSTER_FPS
-        else CP_CF=15; fail "CARPLAY_CLUSTER_FPS in $D/config must be a number 1...60 (it is \"$CARPLAY_CLUSTER_FPS\") - 15 is used"; fi
+        else CP_CF=15; cfail "CARPLAY_CLUSTER_FPS in $D/config must be a number 1...60 (it is \"$CARPLAY_CLUSTER_FPS\") - 15 is used"; fi
         CP_MF=""
         if [ "$CARPLAY_MAIN_FPS" = 0 ]; then :          # the main screen as the receiver tells it (30)
         elif fps_ok "$CARPLAY_MAIN_FPS"; then CP_MF=$CARPLAY_MAIN_FPS
-        else CP_MF=25; fail "CARPLAY_MAIN_FPS in $D/config must be 0 or a number 1...60 (it is \"$CARPLAY_MAIN_FPS\") - 25 is used"; fi
+        else CP_MF=25; cfail "CARPLAY_MAIN_FPS in $D/config must be 0 or a number 1...60 (it is \"$CARPLAY_MAIN_FPS\") - 25 is used"; fi
         # how far the map on the cluster may fall behind the iPhone (version 9): A - the window to the decoder and
         # the room of the stream, B - the catch-up with a key picture; 0 = that part off
         lag_word "$CARPLAY_CLUSTER_WINDOW" 1 32 2; CP_WIN=$LW
-        [ "$LW_BAD" = 1 ] && fail "CARPLAY_CLUSTER_WINDOW in $D/config must be 0 or a number 1...32 (it is \"$CARPLAY_CLUSTER_WINDOW\") - 2 is used"
+        [ "$LW_BAD" = 1 ] && cfail "CARPLAY_CLUSTER_WINDOW in $D/config must be 0 or a number 1...32 (it is \"$CARPLAY_CLUSTER_WINDOW\") - 2 is used"
         lag_word "$CARPLAY_CLUSTER_TCP_KB" 16 4096 32; CP_TQ=$LW
-        [ "$LW_BAD" = 1 ] && fail "CARPLAY_CLUSTER_TCP_KB in $D/config must be 0 or a number 16...4096 (it is \"$CARPLAY_CLUSTER_TCP_KB\") - 32 is used"
+        [ "$LW_BAD" = 1 ] && cfail "CARPLAY_CLUSTER_TCP_KB in $D/config must be 0 or a number 16...4096 (it is \"$CARPLAY_CLUSTER_TCP_KB\") - 32 is used"
         lag_word "$CARPLAY_CLUSTER_CATCHUP_MS" 200 10000 700; CP_KEY=$LW
-        [ "$LW_BAD" = 1 ] && fail "CARPLAY_CLUSTER_CATCHUP_MS in $D/config must be 0 or a number 200...10000 (it is \"$CARPLAY_CLUSTER_CATCHUP_MS\") - 700 is used"
+        [ "$LW_BAD" = 1 ] && cfail "CARPLAY_CLUSTER_CATCHUP_MS in $D/config must be 0 or a number 200...10000 (it is \"$CARPLAY_CLUSTER_CATCHUP_MS\") - 700 is used"
         CP_TEXT="on${CP_WORDS:+ $CP_WORDS} fps=$CP_CF${CP_MF:+ mfps=$CP_MF} win=$CP_WIN tq=$CP_TQ key=$CP_KEY"
     fi
 }
@@ -562,11 +593,11 @@ cpt_decide() {  # version 10: the iPhone's manoeuvres on the cluster's own navig
             elif iap_known; then CPT_ON=1
             else fail "libiap.so or ipod-player is not a known one (NAC 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52), or there is no $CPTUNIT - no CarPlay manoeuvres on the cluster, ipod-player stays stock (CARPLAY_TURNS=0 in the config ends this message)"
             fi ;;
-        *) fail "CARPLAY_TURNS in $D/config must be 0 or 1 (it is \"$CARPLAY_TURNS\") - no CarPlay manoeuvres on the cluster" ;;
+        *) cfail "CARPLAY_TURNS in $D/config must be 0 or 1 (it is \"$CARPLAY_TURNS\") - no CarPlay manoeuvres on the cluster" ;;
     esac
     if [ "$CPT_ON" = 1 ]; then
         lag_word "$CARPLAY_TURNS_DELAY_MS" 1 30000 8000; CPT_DELAY=$LW
-        [ "$LW_BAD" = 1 ] && fail "CARPLAY_TURNS_DELAY_MS in $D/config must be a number 0...30000 (it is \"$CARPLAY_TURNS_DELAY_MS\") - 8000 is used"
+        [ "$LW_BAD" = 1 ] && cfail "CARPLAY_TURNS_DELAY_MS in $D/config must be a number 0...30000 (it is \"$CARPLAY_TURNS_DELAY_MS\") - 8000 is used"
         CPT_TEXT="on=1 delay=$CPT_DELAY"
     fi
 }
@@ -580,12 +611,90 @@ full_height_ok() {
     [ "$1" -ge 16 ] && [ "$1" -le 480 ]
 }
 
+# ---- the settings, line by line (version 16) ----
+# A line of ./config is used only when it is one setting of this feature in plain characters: NAME=VALUE, no blank next to
+# the "=", a value with blanks in quotes, after it nothing but a comment. Any other line is left out, and feature-apply.sh
+# says which and why (cf_said): a Cyrillic letter that looks like a Latin one, a curly quote, a blank too many. Before, the
+# whole file went to the shell: it took such a line for a command ("not found", the setting stayed as it was), and one
+# quote too few stopped this script altogether - no map at all.
+# These lines, down to "the end of the settings", are the same in feature-apply.sh and cluster-run.sh.
+CF_NAMES="CONFIG_VERSION|PICTURE|SRC_FULL|FULL_HEIGHT|SRC_WINDOW|ONLY_OFF_SCREEN|HIDE_UNMAPPED|TURNS|START_PAUSE|CLUSTER_PICTURE|CARPLAY|CARPLAY_PICTURE|CARPLAY_CLUSTER_FPS|CARPLAY_MAIN_FPS|CARPLAY_CLUSTER_WINDOW|CARPLAY_CLUSTER_TCP_KB|CARPLAY_CLUSTER_CATCHUP_MS|CARPLAY_TURNS|CARPLAY_TURNS_DELAY_MS|EXTRA"
+CF_LINE="^ *($CF_NAMES)=([A-Za-z0-9_.,:/+%@=-]|\"[]-_a-~ !#%-[]*\"|'[ -&(-~]*')* *;?( +(#.*)?)?\$"
+CF_MARK=$(printf '\357\273\277')           # what some editors put in front of a text
+cf_lines() { tr -d '\r\000\377\376' < "$D/config" | LC_ALL=C sed "1s/^$CF_MARK//; y/\t/ /"; }      # it may have been edited on Windows
+cf_take() { [ -r "$D/config" ] && eval "$(cf_lines | LC_ALL=C grep -E "$CF_LINE")"; }
+# X,Y,WIDTH,HEIGHT as the display program takes it - it refuses anything else and never starts: inside 800x480,
+# at least 16x16, X and WIDTH multiples of 8, Y and HEIGHT even
+part_ok() {
+    case "$1" in *[!0-9,]*|*,*,*,*,*) return 1 ;; *,*,*,*) ;; *) return 1 ;; esac
+    po_ifs=$IFS; IFS=,
+    # shellcheck disable=SC2086
+    set -- $1
+    IFS=$po_ifs
+    [ $# = 4 ] || return 1
+    for po_n in "$@"; do        # no zero in front: the shells do not agree on what such a number is
+        case "$po_n" in 0|[1-9]|[1-9][0-9]|[1-9][0-9][0-9]) ;; *) return 1 ;; esac
+    done
+    [ $(($1 % 8)) = 0 ] && [ $(($3 % 8)) = 0 ] && [ $(($2 % 2)) = 0 ] && [ $(($4 % 2)) = 0 ] &&
+        [ "$3" -ge 16 ] && [ "$4" -ge 16 ] && [ $(($1 + $3)) -le 800 ] && [ $(($2 + $4)) -le 480 ]
+}
+# ---- the end of the settings ----
+cf_said() {     # every line that is left out: its number, what is wrong with it, its text - "<?>" stands for what is no plain character
+    [ -r "$D/config" ] || return 0
+    cs_all=$(cf_lines | LC_ALL=C grep -n -v -E "$CF_LINE|^ *(#.*)?\$" | LC_ALL=C sed 's/[^ -~]\{1,\}/<?>/g')
+    [ -n "$cs_all" ] || return 0
+    cs_k=0
+    while IFS= read -r cs_l; do
+        cs_n=${cs_l%%:*}; cs_l=${cs_l#*:}
+        case "$cs_n:$cs_l" in 1:"{\\rtf"*) cfail "$D/config is no plain text (RTF, from a word processor), its settings are not used - save it as plain text"; return 0 ;; esac
+        cs_k=$((cs_k + 1)); [ "$cs_k" -le 5 ] || continue
+        case "$cs_l" in
+            *=*"<?>"*|*"<?>"*=*) cs_w="the character at <?> is no plain one (a Cyrillic letter, a curly quote or a special blank may look the same) - type it again" ;;
+            *=*)
+                cs_w="it must be NAME=VALUE, a value with blanks in quotes: NAME=\"...\""
+                cs_a=${cs_l%%=*}; while :; do case "$cs_a" in " "*) cs_a=${cs_a# } ;; *) break ;; esac; done      # the name, and ...
+                cs_v=${cs_l#*=}                                                                                 # ... the value
+                cs_q=$cs_v; cs_o=0; while :; do case "$cs_q" in *\"*) cs_q=${cs_q#*\"}; cs_o=$((1 - cs_o)) ;; *) break ;; esac; done     # 1: an odd number of quotes
+                case "|$CF_NAMES|$cs_v" in
+                    *"|$cs_a|"*"| "*) cs_w="no blank after the \"=\"" ;;
+                    *"|$cs_a|"*) [ "$cs_o" = 0 ] || cs_w="a quote is missing" ;;
+                    *) case "$cs_a" in *" ") cs_w="no blank before the \"=\"" ;; ?*) cs_w="there is no such setting in feature 06" ;; esac ;;
+                esac ;;
+            *) cs_w="it is no setting NAME=VALUE (a remark begins with #)" ;;
+        esac
+        cs_s=$(printf '%.60s' "$cs_l"); [ "$cs_s" = "$cs_l" ] || cs_s="$cs_s..."
+        cfail "line $cs_n of $D/config is not used - $cs_w: $cs_s"
+    done <<CS_END
+$cs_all
+CS_END
+    [ "$cs_k" -le 5 ] || cfail "more lines of $D/config that are not used: $((cs_k - 5))"
+}
+cf_values() {   # values that would not do, and what is taken instead (cluster-run.sh takes the same); TURNS and those of CarPlay are looked at below
+    if [ -n "$SRC_FULL" ] && ! part_ok "$SRC_FULL"; then
+        cfail "SRC_FULL in $D/config must be X,Y,WIDTH,HEIGHT inside 800x480, X and WIDTH multiples of 8, Y and HEIGHT even (it is \"$SRC_FULL\") - 0,62,800,354 is used"
+        SRC_FULL=0,62,800,354
+    fi
+    if [ -n "$SRC_WINDOW" ] && ! part_ok "$SRC_WINDOW"; then
+        cfail "SRC_WINDOW in $D/config must be X,Y,WIDTH,HEIGHT inside 800x480, X and WIDTH multiples of 8, Y and HEIGHT even (it is \"$SRC_WINDOW\") - 120,80,560,342 is used"
+        SRC_WINDOW=120,80,560,342
+    fi
+    full_height_ok "$FULL_HEIGHT" || cfail "FULL_HEIGHT in $D/config must be an even number 16...480 (it is \"$FULL_HEIGHT\") - 354 is used"
+    case "$CLUSTER_PICTURE" in 0|1|2) ;; *) cfail "CLUSTER_PICTURE in $D/config must be 0, 1 or 2 (it is \"$CLUSTER_PICTURE\") - 1 is used"; CLUSTER_PICTURE=1 ;; esac
+    case "$HIDE_UNMAPPED" in 0|1) ;; *) cfail "HIDE_UNMAPPED in $D/config must be 0 or 1 (it is \"$HIDE_UNMAPPED\") - 1 is used"; HIDE_UNMAPPED=1 ;; esac
+    case "$ONLY_OFF_SCREEN" in 0|1) ;; *) cfail "ONLY_OFF_SCREEN in $D/config must be 0 or 1 (it is \"$ONLY_OFF_SCREEN\") - 0 is used"; ONLY_OFF_SCREEN=0 ;; esac
+    case "$START_PAUSE" in ''|*[!0-9]*) cfail "START_PAUSE in $D/config must be a number of seconds (it is \"$START_PAUSE\") - 10 is used" ;; esac
+}
+
 PICTURE=""; SRC_FULL=0,62,800,354; SRC_WINDOW=120,80,560,342; ONLY_OFF_SCREEN=0; HIDE_UNMAPPED=1; EXTRA=""; CLUSTER_PICTURE=1; TURNS=17
-CARPLAY=1; CARPLAY_PICTURE=""; FULL_HEIGHT=354
+CARPLAY=1; CARPLAY_PICTURE=""; FULL_HEIGHT=354; START_PAUSE=10
 CARPLAY_CLUSTER_FPS=15; CARPLAY_MAIN_FPS=25       # version 7; a config of an older package has no such lines
 CARPLAY_CLUSTER_WINDOW=2; CARPLAY_CLUSTER_TCP_KB=32; CARPLAY_CLUSTER_CATCHUP_MS=700   # version 9, as those
 CARPLAY_TURNS=1; CARPLAY_TURNS_DELAY_MS=8000      # version 10, as those
-[ -r "$D/config" ] && eval "$(tr -d '\r' < "$D/config")"     # it may have been edited on Windows
+cf_take
+if [ ! -e "$D/DISABLED" ]; then       # switched off: nothing in the config is used
+    [ "$EARLY" = 1 ] || cf_said       # early in the start only after the words are written: nothing waits for it
+    cf_values
+fi
 
 if [ "$1" = "--status" ]; then
     say "state: $([ -e "$D/DISABLED" ] && echo "DISABLED (switched off)" || echo "on")$([ "$CLUSTER_PICTURE" = 0 ] && echo "; CLUSTER_PICTURE=0 - the link alone: no decoder, no display program, no navigation hook")$([ "$CLUSTER_PICTURE" = 2 ] && echo "; CLUSTER_PICTURE=2 - decoded but not drawn: no display program, no navigation hook")"
@@ -711,9 +820,10 @@ if [ "$EARLY" = 1 ]; then       # nacu06-early.service: the words for our librar
         runtime_on
         ek=0; for k in $KEYS; do [ -s "$T/$k" ] && ek=$((ek + 1)); done
         say "  Android Auto (our link in its service), $MODE: \"$(cat "$MODE" 2>/dev/null)\"; $VIDEO: \"$(cat "$VIDEO" 2>/dev/null)\"; our keys: $ek of 3"
+        cf_said
     fi
     say "done, second $(uptime_s)"
-    [ "$FAILS" = 0 ]; exit
+    leave
 fi
 
 if [ -e "$D/DISABLED" ]; then
@@ -799,4 +909,4 @@ if [ "$changed" = 1 ]; then
     sync
     systemctl daemon-reload 2>/dev/null
 fi
-[ "$FAILS" = 0 ]
+leave

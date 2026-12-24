@@ -1,6 +1,6 @@
 # What this fork changes
 
-This file describes everything this fork has on top of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained) **v1.6** and the newer 03 (3.17) and 06 (version 15) from its `main` branch (commit `bee584f`): what was done, why, how it works, and what is and is not proven.
+This file describes everything this fork has on top of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained) **v1.6** and the newer 03 (3.18) and 06 (version 16) from its `main` branch (commit `243e08b`): what was done, why, how it works, and what is and is not proven.
 
 - [At a glance](#at-a-glance)
 - [What moved into upstream v1.6](#what-moved-into-upstream-v16)
@@ -219,6 +219,7 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 | 02, wireless CarPlay after a drop: 11 cases with stand-ins for the NAC's services (the phone stays, only a laptop is left, the phone returns later, an adapter is unplugged, from wireless to the cable, Bluetooth refused or switched off late, the kept log), old and new version side by side | restarts only for the phone of the session, Bluetooth is on again after it, no address in the log |
 | The full round again after these changes: every feature alone, 03, 05 and 11 in 18 orders, all together over v1.5, v1.6 and two older states of this fork and back to v1.6, 8 kills while writing, full disk, dropped connection, second run | passed; going back to v1.6 leaves one line in v1.6's own `check-clean.sh`, on the emulated unit also with v1.6 alone |
 | After the merge of upstream `bee584f` (03 version 3.17, 06 version 15): 03, 05, 06 and 11 alone, 3 mixed orders of 03, 05 and 11, all features together, over v1.5, v1.6 and the state before the merge, back to v1.6, `CARPLAY_WIDTH` 1920 and 1912 back and forth | passed, with the same line in v1.6's own `check-clean.sh` |
+| After the merge of upstream `243e08b` (03 version 3.18, 06 version 16): 03 and 06 alone, one mixed order of 03, 05 and 11, all features together, over v1.6 and over the state before the merge; upstream's `CARPLAY_BWB_OFF` on, off and removed together with 02; the two 508 settings of 06; a line in the config of 06 that cannot be used | everything installs, survives a repeated boot and removes to the stock files. 02's and 03's libraries share the preload list of the CarPlay service. A bad line is named, the other settings stay. Emulated unit only, not tested in the car |
 | 09: switch off and on, reinstall, a damaged copy | the copy is removed, made again or repaired as expected; 4 bytes differ from the factory library |
 | 09 on the bench, a car with only themes 1 and 2 coded | the running interface gives the menu 8 themes; with the old version 2 |
 | 09 on the car's NAC: the functions of the changed settings library, run apart from the interface with 5 sets of cluster themes | a theme the cluster has goes to both, any other to the NAC only; the cluster gets its first theme |
@@ -243,7 +244,7 @@ Coming from an earlier state of this fork, with 10, 11 or 12 installed: install 
 
 ## Every changed file
 
-Compared with upstream (commit `bee584f`):
+Compared with upstream (commit `243e08b`):
 
 | Files | Change |
 |---|---|
