@@ -78,10 +78,11 @@ This feature was number **13** in this fork until 24.12, while 11 and 12 were ta
 
 ## Feature 02: wireless CarPlay after a drop
 
-The watcher for CarPlay (`wireless-cp-run.sh`, version 8) restarts the CarPlay service when a session has dropped and does not come back. It did so too often, and its log was lost with every restart of the NAC. Now:
+The watcher for CarPlay (`wireless-cp-run.sh`, version 9) restarts the CarPlay service when a session has dropped and does not come back. It did so too often, and its log was lost with every restart of the NAC. Now:
 
 - A session over the cable (an iPhone or a wireless adapter in the USB socket) is not counted. Before, unplugging an adapter with a laptop in the hotspot led to three restarts of the CarPlay service.
 - A phone that went from the hotspot to the cable is looked for again when the cable is out, if it is still in the hotspot.
+- An iPhone or an adapter plugged into the USB port has `CP_USB_WAIT` (45) seconds to start CarPlay over the cable, and nothing is restarted in that time (version 9). Before, a drop on the hotspot counted on until the session over the cable ran, so the restart could cut it off as it started. The same holds for the restart at the start of the hotspot. Checked with a mock of the watcher only, not in the car.
 - After a drop it restarts the service only if the phone that had the session is still in the hotspot, or an iPhone talks to the NAC over Bluetooth. Before, any device in the hotspot was enough.
 - In the car the NAC refused to switch Bluetooth off in both recorded wireless sessions. The answer of the NAC is now in the log (addresses masked), and the watcher asks up to 3 times, 10 seconds apart. If the NAC switches Bluetooth off later than it answers, the watcher notices and switches it on again after the session.
 - The logs of both watchers are copied to `/var/temp/nacu02-wireless.log`, which survives a restart. The log of the start before is `nacu02-wireless.log.1`. `CP_KEEP_LOG=0` in the `config` switches the copy off. Removing 02 deletes both files.

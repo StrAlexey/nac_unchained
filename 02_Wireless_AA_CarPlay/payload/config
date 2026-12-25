@@ -102,6 +102,10 @@ CARPLAY=1
 #CP_RECONNECT_MAX=3
 #CP_BT_GRACE=10
 #CP_FIRST_WAIT=60
+# An iPhone or an adapter plugged into the USB port has CP_USB_WAIT seconds to
+# start CarPlay over the cable by itself: nothing is restarted in that time, as
+# a restart would cut it off (watcher version 9; 0: restarts as in version 8).
+#CP_USB_WAIT=45
 # Version 8 (24.12): a session over the cable (an iPhone or a wireless adapter)
 # does not count here, and a drop is answered only while the phone that had the
 # session is in the hotspot or on Bluetooth - not for a laptop.
