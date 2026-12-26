@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 12 Hotspot at the start - hotspot-run.sh (version 1, 25.12; up to
+# NAC UNCHAINED - 11 Hotspot at the start - hotspot-run.sh (version 2, 26.12: number 11, it was 12; up to
 # 24.12 this was a part of feature 02)
 # Started by nacu-hotspot.service with every start of the NAC. It switches the NAC's
 # own Wi-Fi hotspot on once and ends:
@@ -15,10 +15,10 @@
 #    HOTSPOT_CLIENT=0: then nothing is done;
 #  - then the call the NAC's menu makes (ApEnable), up to 3 times;
 #  - HOTSPOT_MAX seconds after the Wi-Fi was ready it stops trying.
-# The empty file /tmp/nacu12-done says that it is settled for this start of the NAC: a
+# The empty file /tmp/nacu11-done says that it is settled for this start of the NAC: a
 # hotspot switched off in the menu later stays off until the next start.
 # No setting of the NAC is written and no name, password or address is read.
-# Log: /tmp/nacu12-hotspot.log
+# Log: /tmp/nacu11-hotspot.log
 # NACU_ROOT / NACU_TMP / NACU_STEP / NACU_LOOKS: only for the mock test.
 # ============================================================================
 D=$(cd "$(dirname "$0")" && pwd)
@@ -36,8 +36,8 @@ case "$HOTSPOT_AGAIN" in ''|*[!0-9]*|0) HOTSPOT_AGAIN=20 ;; esac
 case "$HOTSPOT_WAIT" in ''|*[!0-9]*|0) HOTSPOT_WAIT=60 ;; esac
 case "$HOTSPOT_MAX" in ''|*[!0-9]*|0) HOTSPOT_MAX=180 ;; esac
 
-LOG=$T/nacu12-hotspot.log
-MARK=$T/nacu12-done                     # the hotspot of this start of the NAC is settled: never twice
+LOG=$T/nacu11-hotspot.log
+MARK=$T/nacu11-done                     # the hotspot of this start of the NAC is settled: never twice
 WIFI_DEST=com.contiautomotive.WIFI.MgrService
 WIFI_OBJ=/com/contiautomotive/WIFI/WIFIObject
 CLIENT_IF=unifi0                        # the NAC's own client of a home network

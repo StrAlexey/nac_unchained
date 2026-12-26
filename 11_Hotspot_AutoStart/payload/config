@@ -1,4 +1,4 @@
-# NAC UNCHAINED - 12 Hotspot at the start - settings (version 1). After a change
+# NAC UNCHAINED - 11 Hotspot at the start - settings (version 1). After a change
 # reboot the NAC. Remove the "#" in front of a line to change its value.
 CONFIG_VERSION=1
 

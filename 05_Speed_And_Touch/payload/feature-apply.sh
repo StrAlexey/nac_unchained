@@ -45,9 +45,9 @@
 #             low precision) -> 8 = a touch screen of high precision: the map
 #             follows the finger. By iharkh (feature 11 of pull request 10).
 #             Done, checked and undone the same way as the byte above. Feature
-#             03 changes three other places of the same library, feature 11
-#             one: each looks only at the 32 bytes around its own places (the
-#             byte of 11 lies in ours: known with and without it).
+#             03 changes three other places of the same library, 11-carplay-60fps
+#             (this fork until 26.12) one: each looks only at the 32 bytes around
+#             its own places (that byte lies in ours: known with and without it).
 # Independence: no stock or other feature's file is replaced; the frame-rate
 # script gets one line, the Android Auto and the CarPlay library one byte each,
 # changed in place (whole-file emergency copies, made once from the files as
@@ -96,7 +96,7 @@ if [ "$(wc -c < "$CPAL" 2>/dev/null | tr -d ' ')" = 1374060 ]; then
     CPAL_SIZE=1374060
     CPAL_OFF=387440                         # 0x5e970
     CPAL_WIN=387428
-    # feature 11 (CarPlay 60 FPS) changes a byte of its own inside these 32, 0x5e978: 30 -> 60. With exactly that byte
+    # 11-carplay-60fps (in this fork until 26.12) changes a byte of its own inside these 32, 0x5e978: 30 -> 60. With exactly that byte
     # there the place is as well known, and only our byte is changed, in either direction
     if [ "$(dd if="$CPAL" bs=1 skip=387448 count=1 2>/dev/null | md5sum)" = "$(printf '\074' | md5sum)" ]; then
         CPAL_WIN_STOCK=b09e3d11df4e556f3a32deb0a69489fa

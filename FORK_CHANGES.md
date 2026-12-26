@@ -4,10 +4,9 @@ This file describes everything this fork has on top of [Omelnyk55/nac_unchained]
 
 - [At a glance](#at-a-glance)
 - [What moved into upstream v1.6](#what-moved-into-upstream-v16)
-- [Feature 11: CarPlay at 60 pictures per second](#feature-11-carplay-at-60-pictures-per-second)
-- [Feature 05: works together with 11](#feature-05-works-together-with-11)
+- [Dropped: CarPlay at 60 pictures per second](#dropped-carplay-at-60-pictures-per-second)
 - [Feature 02: wireless CarPlay after a drop](#feature-02-wireless-carplay-after-a-drop)
-- [Feature 12: the hotspot comes up by itself](#feature-12-the-hotspot-comes-up-by-itself)
+- [Feature 11: the hotspot comes up by itself](#feature-11-the-hotspot-comes-up-by-itself)
 - [Feature 06: settings for a Peugeot 508](#feature-06-settings-for-a-peugeot-508)
 - [Feature 09: all 8 themes without telecoding](#feature-09-all-8-themes-without-telecoding)
 - [All installers: the reboot](#all-installers-the-reboot)
@@ -23,12 +22,11 @@ This file describes everything this fork has on top of [Omelnyk55/nac_unchained]
 
 | Change | Why |
 |---|---|
-| Feature 11: CarPlay asks for 60 pictures per second | the factory value is 30; upstream has this only for Android Auto |
-| 05 knows its place in the CarPlay library also with the byte of 11 | without this the two features could not be installed together on 44.06.44.22 |
-| Feature 12 switches the NAC's hotspot on after every start | it had to be done by hand in the menu before each drive |
+| Feature 11 switches the NAC's hotspot on after every start | it had to be done by hand in the menu before each drive |
 | 02 restarts CarPlay only for the phone that lost its session, and keeps its log over a restart | a laptop in the hotspot or an unplugged adapter was enough for a restart |
 | 02 keeps CarPlay for the device that has it; the others in the hotspot get the Wi-Fi only | the hotspot is also there for a laptop or a second phone |
 | 02 shows the track and cover of wireless CarPlay in the Music app and on the instrument cluster (44.06.44.22) | without a cable the NAC never asked the iPhone for them |
+| 02 lets CarPlay wait longer for a silent iPhone, and does not give up looking for it after a drop | the Wi-Fi chip stands still for 10 seconds, about as long as the NAC waited before it ended the session |
 | 02 leaves the hotspot alone while CarPlay runs, and brings it back also when the NAC returned as a client of a home network | less traffic on the same Wi-Fi chip; the hotspot stayed off after such a restart of the chip |
 | 06 has ready settings for a Peugeot 508, also for Waze | the car marker was hidden behind the odometer or not in the middle |
 | 09 shows all 8 themes in the menu (44.06.44.22) | most cars have 1 to 3 themes coded, so the new ones were not in the menu |
@@ -36,7 +34,7 @@ This file describes everything this fork has on top of [Omelnyk55/nac_unchained]
 | The boot hook reports failures and keeps the newer half of its log | it always said "success", and emptied the log when it grew |
 | Removal restores the factory file times; every `check-clean.sh` has a real exit code | so a program, not only a person, can tell that nothing is left |
 
-Apart from 11, 12 and these changes in 02, 06 and 09, the features do in the car exactly what they do in upstream.
+Apart from 11 and these changes in 02, 06 and 09, the features do in the car exactly what they do in upstream.
 
 ## What moved into upstream v1.6
 
@@ -53,35 +51,17 @@ Upstream's 10 also has `AA_TRACK_TEXT`, which this fork never had: Android Auto 
 
 **Old copies on a NAC are replaced automatically.** The installer of 10 removes the old 10 and 12 (upstream does this). The installer of 05 in this fork removes the old 11 in the same way: its own undo puts the factory byte back, then 05 writes its own.
 
-## Feature 11: CarPlay at 60 pictures per second
+## Dropped: CarPlay at 60 pictures per second
 
-Firmware **44.06.44.22 only**. One instruction in `/usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0`, at `0x5e978`: `mov r8, #30` → `mov r8, #60`.
+Until 26.12.2026 this fork had a feature 11 (before 24.12: 13) that asked the iPhone for 60 pictures per second instead of 30, on 44.06.44.22. It is gone, and its number belongs to the hotspot at the start now.
 
-**Why.** CarPlay asks the phone for at most 30 pictures per second, while the 49 Hz screen can show up to 49. Use it with feature 05: without `FULL_FRAME_RATE` the screen still shows only every second refresh.
+**Why.** No gain was ever measured. Upstream's author writes that CarPlay does not give more than 30, about 25 in his tests. Feature 06 tells the iPhone 25 for the main screen anyway (`CARPLAY_MAIN_FPS`), which overrides the 60.
 
-**How it patches.** The way is the one of feature 03, because a wrong byte in a system library is the main danger here:
-
-1. The place is recognised by the size of the file and the MD5 of the 32 bytes around it. If it is not the known one, the installer refuses before writing anything.
-2. An emergency copy of the whole file goes to `/opt/nac-unchained/backup/11-carplay-60fps`.
-3. The byte is written into a copy next to the file, the copy is checked, and `mv` swaps it in. The system never sees a half-written library.
-4. Removal writes back only our own byte. Anything unknown at that place is left alone and reported.
-5. At every boot the feature checks itself and writes nothing if everything is in place.
-
-**Switch it off** without removing it: `CP_60FPS=0` in `/opt/nac-unchained/features/11-carplay-60fps/config`, or a file `DISABLED` in that folder; then run its `feature-apply.sh` and reboot.
-
-This feature was number **13** in this fork until 24.12, while 11 and 12 were taken by the features of pull request 10. A unit that still has 13 is moved over by installing 11: the installer undoes 13 and takes its place (the switch in its `config` is not carried over). Removing 11 removes an old 13 too, and `uninstall-all.sh` lists it as 11. If upstream adds its own feature 11 or 12, ours will need other numbers.
-
-## Feature 05: works together with 11
-
-**Problem.** On 44.06.44.22 three features patch the same library: 03 (three places), 05 (`0x5e970`, the map) and 11 (`0x5e978`). 05 recognises its place by 32 bytes, and the byte of 11 lies inside them. With 11 installed first, upstream's 05 reports "not the known stock bytes" and does not make the map draggable. With 11 installed after it, 05 can no longer remove its own byte.
-
-**Solution.** If the byte at `0x5e978` is exactly the one 11 writes, 05 compares with the MD5 of the same 32 bytes including that byte. Any other difference still makes the place unknown. `check-clean.sh` of 05 knows it too. The 32 bytes that 11 checks start after the byte of 05, so 11 needed no change for it.
-
-03, 05 and 11 can now be installed and removed in any order.
+**A NAC that still has it:** installing 11 from here undoes it first and puts the factory byte back. Without the hotspot: `sh uninstall-all.sh 11` does only that. 05 keeps knowing its own place in the CarPlay library with that byte too, so the two can still be removed in any order.
 
 ## Feature 02: wireless CarPlay after a drop
 
-The watcher for CarPlay (`wireless-cp-run.sh`, version 11) restarts the CarPlay service when a session has dropped and does not come back. It did so too often, and its log was lost with every restart of the NAC. Now:
+The watcher for CarPlay (`wireless-cp-run.sh`, version 12) restarts the CarPlay service when a session has dropped and does not come back. It did so too often, and its log was lost with every restart of the NAC. Now:
 
 - A session over the cable (an iPhone or a wireless adapter in the USB socket) is not counted. Before, unplugging an adapter with a laptop in the hotspot led to three restarts of the CarPlay service.
 - A phone that went from the hotspot to the cable is looked for again when the cable is out, if it is still in the hotspot.
@@ -93,7 +73,23 @@ The watcher for CarPlay (`wireless-cp-run.sh`, version 11) restarts the CarPlay 
 - The log also notes, once a minute, when the Wi-Fi chip stood still.
 - The logs of both watchers are copied to `/var/temp/nacu02-wireless.log`, which survives a restart. The log of the start before is `nacu02-wireless.log.1`. `CP_KEEP_LOG=0` in the `config` switches the copy off. Removing 02 deletes both files. Up to version 9 the copy was never written on a NAC: the watcher used `cksum`, which the NAC does not have.
 
-**What the drops are.** In the car (26.12) the kernel log shows the Wi-Fi chip standing still for 10 seconds at a time. The iPhone often closes its session meanwhile. The pause is in the driver of the NAC, which this fork does not touch, so the freezes themselves are not cured. 02 can only put less on the chip and bring CarPlay back sooner.
+**What the drops are.** In the car (26.12) the kernel log shows the Wi-Fi chip standing still for 10 seconds at a time. Sessions often ended meanwhile. The pause is in the driver of the NAC, which this fork does not touch, so the freezes themselves are not cured. 02 can only put less on the chip, wait longer (next section) and bring CarPlay back sooner.
+
+### A longer wait for a silent iPhone (`libnacu02ka.so`)
+
+- **What the NAC does.** Its CarPlay service asks a silent iPhone after 1 second and then every 3 seconds, and ends the session after 3 questions without an answer: 9 to 12 seconds. A pause of the chip lasts 10 seconds, so it was a matter of luck. In three recorded pauses the screen left CarPlay before the chip was back, so the NAC had given up, not the iPhone.
+- **What changes.** 6 questions instead of 3: 18 to 21 seconds. The picture stands still during the pause and may go on after it.
+- **How.** A small library in the CarPlay service changes this one number on its way to the system. Nothing in the NAC's files or in its code in memory is patched. Any other setting passes unchanged.
+- **The price.** An iPhone that really left is noticed about 9 seconds later. A pause longer than about 18 seconds still ends the session, and so does an iPhone that gives up by itself.
+- `/tmp/nacu02-cplink.log` notes who ended each session: the NAC, the iPhone, or no answer for too long. It goes into the kept log too.
+- `CP_STALL_WAIT=0` in the `config`, then `feature-apply.sh` and a reboot: as the factory has it.
+
+### The way back after a drop (watcher version 12)
+
+- **It does not give up any more.** After 3 restarts without a session the watcher left CarPlay alone for good, even if the iPhone came back later. Now it goes on with one restart every 60 seconds, 10 at most, while the phone is there (`CP_SLOW`, `CP_SLOW_MAX`). An iPhone that comes back on Bluetooth starts the quick restarts afresh. `CP_SLOW=0`: as before.
+- **Bluetooth is on again at once** after a wireless CarPlay session, not after 4 seconds, and the end of a session is acted on in the same second. If the NAC refuses to switch it on, it is asked again for 10 minutes instead of 3 times.
+- **Less for the chip in the worst moment.** After a drop its state is asked at most every 10 seconds, not at every look.
+- **The mark of an Android Auto phone** is taken away while CarPlay has the hotspot (`wireless-aa-run.sh`, version 15). In version 14 the mark of a phone that had left could stay and hold up the restart that brings CarPlay back.
 
 ### Several devices in the hotspot (watcher version 10)
 
@@ -113,12 +109,12 @@ Over a cable the NAC's `ipod-player` asks the iPhone for title, artist, album an
 - No factory file is changed. It works with the CarPlay library and `ipod-player` of 44.06.44.22 only (compared by checksum); on other firmware it stays off and the rest of 02 works as before.
 - The logs hold states only, no titles.
 
-### Less traffic, and the hotspot back (`wireless-aa-run.sh`, version 14)
+### Less traffic, and the hotspot back (from `wireless-aa-run.sh` version 14)
 
 - While CarPlay runs or its place is kept, the hotspot is not asked for its devices every 2 seconds, and no phone in it is asked for Android Auto. The CarPlay watcher asks the chip for its state once a minute instead of every 5 seconds.
 - The NAC restarts its Wi-Fi chip by itself when it hangs. If it then came back as a client of a home network, 02 left the hotspot off. Now it switches the client off and the hotspot on again. `AP_RETURN_CLIENT=0`: as before.
 
-## Feature 12: the hotspot comes up by itself
+## Feature 11: the hotspot comes up by itself
 
 **Why.** Wireless Android Auto and CarPlay need the NAC's own hotspot. Feature 02 only brought it back after the NAC had restarted its Wi-Fi chip, not after a normal start.
 
@@ -128,11 +124,11 @@ Over a cable the NAC's `ipod-player` asks the iPhone for title, artist, album an
 - **Never together with the Wi-Fi client.** Both at once broke the Wi-Fi module on upstream's bench. If the NAC's client of a home network is on, it is switched off first, and the hotspot follows once the client has been down for about 3 seconds. The client is switched off through connman (`Powered`), as the menu does. The Wi-Fi manager's own `Disable` does not work for this: after it the manager accepts `ApEnable` but starts no hotspot (seen in a car).
 - **The Wi-Fi service must be on.** With Wi-Fi off (state 26 of the Wi-Fi manager, or the manager not running at all) the hotspot does not start. The script then calls `Enable` first, waits for state 25 and goes on as above. The screen may show for a moment that a connection was lost.
 - **The NAC then no longer joins a home network by itself** after a start. `HOTSPOT_CLIENT=0` in the `config` brings the old rule back: with the client on the hotspot stays off.
-- It gives up after 180 seconds and writes the reason to `/tmp/nacu12-hotspot.log`.
+- It gives up after 180 seconds and writes the reason to `/tmp/nacu11-hotspot.log`.
 
-**From 02 to 12.** On 24.12 this was a part of 02 in this fork (`AP_AUTOSTART`). It is a feature of its own now, so that everyone can choose. The way it works did not change. Updating 02 alone takes it away: install 12 to keep it. 12 works without 02 too, and 02 without 12 behaves as in upstream: the hotspot is switched on in the menu.
+**From 02 to 12 to 11.** On 24.12 this was a part of 02 in this fork (`AP_AUTOSTART`). It is a feature of its own now, so that everyone can choose. The way it works did not change. Updating 02 alone takes it away: install 11 to keep it. 11 works without 02 too, and 02 without 11 behaves as in upstream: the hotspot is switched on in the menu. On 25.12 it was number 12, since 26.12 it is 11: the installer keeps the settings of the old 12, removes it and takes its place, also when the old one was switched off.
 
-**Switch it off:** remove 12, or put a file `DISABLED` in its folder and run its `feature-apply.sh`.
+**Switch it off:** remove 11, or put a file `DISABLED` in its folder and run its `feature-apply.sh`.
 
 ## Feature 06: settings for a Peugeot 508
 
@@ -203,7 +199,7 @@ That is why the output now appears at the end and not line by line. The logs are
 
 ## Removal: factory file times and exit codes
 
-- **03, 05, 11:** when the shared library is byte for byte an emergency copy again, it also gets that copy's modification time. The three look at each other's emergency copies, because only the feature installed first has the factory file.
+- **03, 05** (and the dropped 11): when the shared library is byte for byte an emergency copy again, it also gets that copy's modification time. The three look at each other's emergency copies, because only the feature installed first has the factory file.
 - **02, 04, 05, 06, 07, 08:** `check-clean.sh` ends with 1 when it found something (`LEFT` lines) and with 0 when the unit is clean. Before, it could end with 0 in both cases. The other features already did this.
 - **05:** `check-clean.sh` no longer calls a missing `/dev/input` (a copy of the firmware, not a running unit) a leftover.
 - **Framework:** its removal also deletes the temporary `*.new` files that an install killed in the middle can leave.
@@ -216,6 +212,8 @@ That is why the output now appears at the end and not line by line. The logs are
 - **03:** the message about CarPlay full screen, and a comment in `config`, say that `AA_CFG=0` switches the side panels off too.
 
 ## What was checked, and what was not
+
+**Numbers in the tables below:** until 26.12.2026, "11" (before 24.12: 13) is the dropped CarPlay at 60 pictures per second, and "12" is the hotspot at the start, which is 11 now.
 
 Checked on a PC, with the scripts running under the unit's own shell on the real files of firmware **44.06.44.22**:
 
@@ -231,11 +229,11 @@ Checked on a PC, with the scripts running under the unit's own shell on the real
 A bench was used too: the firmware's own system and interface start on a PC, with a pretend phone, pretend car data and a pretend camera. Features 01, 02, 03, 05–11 were installed there, and 15 steps were walked: media, climate, driving functions, phone, settings, menu, CarPlay with maps and music, rear camera, back to CarPlay. The same walk was done after removing everything.
 
 - No crash, and the main interface process never restarted, in both walks.
-- With the features CarPlay fills the screen and the phone is offered 60 pictures per second; after removal both are as from the factory (narrow, 30).
+- With the features CarPlay fills the screen; after removal it is as from the factory (narrow).
 - Title, artist, album and cover reached the data prepared for the cluster. After removal the text did not.
 - The boot service ends well; with a deliberately broken feature it reports the failure and the start goes on.
 
-The checks above ran while feature 11 still had the number 13. After the renaming, on the emulated unit: 11 alone, 03, 05 and 11 in four orders, the move from 13 to 11, removing an old 13 without moving first, and 05, 10 and 11 installed over the old 10–13 in three orders: all ended with the factory files after removal. The bench was not run again.
+On the emulated unit, 24.12: 11 alone, 03, 05 and 11 in four orders, the move from 13 to 11, removing an old 13 without moving first, and 05, 10 and 11 installed over the old 10–13 in three orders: all ended with the factory files after removal. The bench was not run again.
 
 The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 
@@ -253,6 +251,10 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 | 02, the track without a cable (26.12): both libraries with a pretend iPhone (greeting, link, three packets of 65535 bytes, end of the session, without the switch file); 02 installed, `CP_TRACK=0`, a foreign `ipod-player`, removed | every byte arrives, the old title is cleared, nothing is sent without the watcher; the emulated unit is as before after removal |
 | 02 with the track, on the emulated unit (26.12): 01–03 and 05–12 together in both orders, over the 02 of the state before, 02 alone; the boot hook run again; removed | everything installs, a repeated boot changes nothing, the libraries of 02 and 06 share the preload list of the CarPlay service, factory files after removal |
 | The same in the car (Peugeot 508, 44.06.44.22, with 10 installed, 26.12) | title and cover on the cluster and in the Music app, confirmed by the owner. A first version started several players at once (`grep -x` does not work in the NAC's shell); the NAC showed device errors and the Music app stood still until the player was started again. Corrected |
+| 02, the longer wait (26.12): the NAC's own CarPlay library with and without `libnacu02ka.so` on a PC, 12 connections each, all packets lost for a time | 10 seconds: 12 of 12 ended without it, none with it; 15 seconds: none with it; 24 seconds: all, after about 19. Other settings pass unchanged. The log tells the four ends of a session apart |
+| 02, watcher version 12 and `wireless-aa-run.sh` version 15 (26.12): 9 cases with stand-ins, partly side by side with the version before | the restart after a drop comes 7 seconds after it instead of 12, with 2 questions to the chip instead of 9; after 3 failed restarts it goes on, before it stopped for good; the mark of an Android Auto phone goes when CarPlay runs |
+| 02 with both, on the emulated unit (26.12): all features together in both orders, over the 02 of the state before, 02 alone; `CP_STALL_WAIT=0` and back; installed twice; removed | everything installs, a repeated boot changes nothing, the three libraries of 02 and the one of 06 share the preload list of the CarPlay service, factory files after removal |
+| The hotspot as 11 and 60 pictures per second gone (26.12): all features in both orders; over the state before with both old features; the old 12 switched off with a setting of its own; the old 11, 12 or 13 alone; an old one that cannot be undone. Emulated unit | the old features go, the setting is kept, the byte is 30 again, a repeated boot changes nothing, factory files after removal (over the first version of 13 only the time of one library differs); if the undo fails, nothing is installed |
 | The full round again after these changes: every feature alone, 03, 05 and 11 in 18 orders, all together over v1.5, v1.6 and two older states of this fork and back to v1.6, 8 kills while writing, full disk, dropped connection, second run | passed; going back to v1.6 leaves one line in v1.6's own `check-clean.sh`, on the emulated unit also with v1.6 alone |
 | After the merge of upstream `bee584f` (03 version 3.17, 06 version 15): 03, 05, 06 and 11 alone, 3 mixed orders of 03, 05 and 11, all features together, over v1.5, v1.6 and the state before the merge, back to v1.6, `CARPLAY_WIDTH` 1920 and 1912 back and forth | passed, with the same line in v1.6's own `check-clean.sh` |
 | After the merge of upstream `243e08b` (03 version 3.18, 06 version 16): 03 and 06 alone, one mixed order of 03, 05 and 11, all features together, over v1.6 and over the state before the merge; upstream's `CARPLAY_BWB_OFF` on, off and removed together with 02; the two 508 settings of 06; a line in the config of 06 that cannot be used | everything installs, survives a repeated boot and removes to the stock files. 02's and 03's libraries share the preload list of the CarPlay service. A bad line is named, the other settings stay. Emulated unit only, not tested in the car |
@@ -264,11 +266,12 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 
 **Not checked:**
 
-- **The hotspot at the start and 09 ran in one car** (Peugeot 508, NAC 44.06.44.22, 24.12.2026). The hotspot, still as a part of 02, came on by itself 64 seconds after a restart in which the NAC had joined a network. The way with Wi-Fi off from the start was only tested in this form against a stand-in for the Wi-Fi manager, and a cold start was not tried. As feature 12 it has not run in a car. 09: the owner confirmed the themes on the screen.
+- **The hotspot at the start and 09 ran in one car** (Peugeot 508, NAC 44.06.44.22, 24.12.2026). The hotspot, still as a part of 02, came on by itself 64 seconds after a restart in which the NAC had joined a network. The way with Wi-Fi off from the start was only tested in this form against a stand-in for the Wi-Fi manager, and a cold start was not tried. As a feature of its own (still number 12) it came on in the same car on 26.12, 70 seconds after a restart, again with the client on. Under the number 11 it has not run in a car. 09: the owner confirmed the themes on the screen.
 - **02 in the car.** A second iPhone in the hotspot and the return of the hotspot after a restart of the chip have not been seen in a car yet. The shorter way back after a drop was seen three times: 18 seconds after a drop of its own, 12 and 18 seconds after restarts of the CarPlay service made for a test (24 and 62 seconds with version 9). Whether the chip stands still less often with less traffic is not known: it also ran for 9 minutes without a pause with the old version. Why the NAC refuses to switch Bluetooth off is not known.
+- **The longer wait and watcher version 12 have not run in a car yet.** That the NAC's own limit is what ended the sessions there is likely, not proven: the new log is to show it. How long an iPhone itself puts up with silence is not known; it was more than 10 seconds.
 - **The track without a cable** has not been tried after a restart of the NAC, together with an iPhone on the cable, or without feature 10. The Wi-Fi chip stood still with it and without it; whether covers make that more frequent has not been measured over a longer drive.
 - **The new bases of 06 have not run in a car.** The 508 numbers are owners' reports, and `sw=680` is an estimate. Whether the instrument cluster changes its colours for a theme that is not coded is not known.
-- **The merged version as a whole has not been checked in a car.** 11 is installed and switched on in that car, but its effect was not measured. The walk over the screens on the bench has not been repeated since the last change to 02.
+- **The merged version as a whole has not been checked in a car.** The walk over the screens on the bench has not been repeated since the last change to 02.
 - **Other firmware.** The scripts of this fork were run only on the files of 44.06.44.22. For 44.07.33.32, 44.07.05.22 and 44.02.16.52 the patches are upstream's, unchanged.
 - A real iPhone, an Android Auto phone, a real instrument cluster, sound. On the bench the track text was handed over past the media player.
 - A real loss of power while writing. Killing a script is not the same.
@@ -277,7 +280,7 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 
 Follow [Updating from an older version](README.md#updating-from-an-older-version): reinstall **every** feature you have from this folder. Your settings are kept.
 
-Coming from an earlier state of this fork, with 10, 11 or 12 installed: install **05 and 10**. They remove the old features and take their place. With 13 (60 FPS) installed: install **11**, which takes its place. If your 02 switched the hotspot on by itself: install **12** too. Your switches in the `config` of the old 10, 11 and 12 are not carried over.
+Coming from an earlier state of this fork, with 10, 11 or 12 installed: install **05 and 10**. They remove the old features and take their place. If your 02 switched the hotspot on by itself, or you had the hotspot as 12: install **11**. It also removes CarPlay at 60 pictures per second (11 or 13), which is no longer here; `sh uninstall-all.sh 11` removes that without installing anything. Your switches in the `config` of the old 10, 11 and 12 are not carried over.
 
 ## Every changed file
 
@@ -285,19 +288,20 @@ Compared with upstream (commit `243e08b`):
 
 | Files | Change |
 |---|---|
-| `11_CarPlay_60FPS/`, `12_Hotspot_AutoStart/` | new features |
+| `11_Hotspot_AutoStart/` | new feature |
 | `_framework/hold.sh` | new: hang-up protection and the lock |
 | `_framework/boot-apply.sh`, `_framework/nac-unchained.service` | exit code, log, `ExecStart=-` |
 | `_framework/uninstall-framework.sh` | also deletes leftover `*.new` files |
 | `install-all.sh`, `uninstall-all.sh` | hang-up protection, one lock for the whole run, a line with the result |
-| `install-all.sh`, `uninstall-all.sh` | an old 13 counts as 11, an old 12 (`12-carplay-cover`) as part of 10 |
-| `install.sh`, `uninstall.sh` of 01–10 | hang-up protection and the lock; 05 also replaces an old 11 |
-| `check-clean.sh` of 02, 04, 05, 06, 07, 08 | exit code; 05 also knows the byte of 11 and accepts a missing `/dev/input` |
+| `install-all.sh`, `uninstall-all.sh` | the numbers of old features: `12-hotspot-autostart`, `11-carplay-60fps` and `13-carplay-60fps` are removed with 11, `12-carplay-cover` is part of 10 |
+| `install.sh`, `uninstall.sh` of 01–10 | hang-up protection and the lock; 05 also replaces an old `11-carplay-drag` |
+| `check-clean.sh` of 02, 04, 05, 06, 07, 08 | exit code; 05 also knows the byte of the dropped 60 pictures per second and accepts a missing `/dev/input` |
 | `payload/feature-apply.sh` of 02, 03, 05, 06, 08, 09 | see the sections above |
 | `02_Wireless_AA_CarPlay/payload/wireless-cp-run.sh` | CarPlay after a drop, whose CarPlay it is, Bluetooth, the kept log, starts `track-run.sh` |
+| `02_Wireless_AA_CarPlay/bin/libnacu02ka.so` | new: the longer wait for a silent iPhone |
 | `02_Wireless_AA_CarPlay/payload/track-run.sh`, `bin/libnacu02trk.so`, `bin/libnacu02trkp.so` | new: the track without a cable |
-| `02_Wireless_AA_CarPlay/payload/wireless-aa-run.sh` | nothing asked while CarPlay runs, the hotspot back also with the client on |
-| `02_Wireless_AA_CarPlay/payload/config`, `README.md`, `install.sh`, `uninstall.sh` | `CP_KEEP_LOG`, `CP_OWNER`, `CP_HOLD`, `CP_TRACK`, `CP_TRACK_COVER`, `AP_RETURN_CLIENT`, the kept log |
+| `02_Wireless_AA_CarPlay/payload/wireless-aa-run.sh` | nothing asked and no mark kept while CarPlay runs, the hotspot back also with the client on |
+| `02_Wireless_AA_CarPlay/payload/config`, `README.md`, `install.sh`, `uninstall.sh` | `CP_KEEP_LOG`, `CP_OWNER`, `CP_HOLD`, `CP_TRACK`, `CP_TRACK_COVER`, `CP_STALL_WAIT`, `CP_SLOW`, `CP_SLOW_MAX`, `AP_RETURN_CLIENT`, the kept log |
 | `06_AA_Proxy_Cluster_Map/bases/base-508.config`, `base-508-waze.config` | new bases |
 | `06_AA_Proxy_Cluster_Map/install.sh`, `about.txt`, `README.md` | answers 3 and 4, documentation |
 | `09_Themes_Menus/payload/allthemes.sh`, `payload/config` | new: all 8 themes |

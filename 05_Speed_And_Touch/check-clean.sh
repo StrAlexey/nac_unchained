@@ -63,7 +63,7 @@ md5()  { md5sum "$1" 2>/dev/null | cut -c1-32; }
 cp_place() {   # cp_place <file>: stock | ours | other - our 32 bytes of the CarPlay library (where they are: by its size)
     case "$(wc -c < "$1" 2>/dev/null | tr -d ' ')" in 1374068) w=387436 ;; 1374060) w=387428 ;; *) echo other; return ;; esac
     case "$(dd if="$1" bs=1 skip="$w" count=32 2>/dev/null | md5sum | cut -c1-32)" in
-        # the second one of each: with the byte of feature 11 (60 FPS), which lies in these 32 bytes
+        # the second one of each: with the byte of 11-carplay-60fps (in this fork until 26.12), which lies in these 32 bytes
         fd8318eb0574cf2dfae86f98fa9c369b|b09e3d11df4e556f3a32deb0a69489fa) echo stock ;;
         2bd6cc33245c01c0e7974662e9df26eb|d336d5f7aecb1db7d3defb2fe96cb449) echo ours ;;
         *) echo other ;;

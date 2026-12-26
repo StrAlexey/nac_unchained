@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 12 Hotspot at the start - feature-apply.sh (version 1, 25.12)
+# NAC UNCHAINED - 11 Hotspot at the start - feature-apply.sh (version 2, 26.12: number 11, it was 12)
 # Idempotent. Run by install.sh and at every boot by nac-unchained.service.
 #     sh feature-apply.sh            apply / undo
 #     sh feature-apply.sh --status   only report, change nothing
@@ -13,7 +13,7 @@
 # NACU_ROOT is only for tests on a PC (empty on the NAC).
 # ============================================================================
 R=${NACU_ROOT:-}
-ID=12-hotspot-autostart
+ID=11-hotspot-autostart
 D=$R/opt/nac-unchained/features/$ID
 UNIT=nacu-hotspot.service
 DST=$R/etc/systemd/system/$UNIT
@@ -29,8 +29,8 @@ if [ "$1" = "--status" ]; then
     say "state: $([ "$OFF" = 1 ] && echo "DISABLED (switched off)" || echo on)"
     say "  unit $DST: $(there "$DST" && echo present || echo absent), enabled: $(there "$WANTS" && echo yes || echo no)"
     if [ -z "$R" ]; then
-        l12=$(tail -n 1 /tmp/nacu12-hotspot.log 2>/dev/null)
-        say "  since this start of the NAC: ${l12:-it has not run}"
+        l11=$(tail -n 1 /tmp/nacu11-hotspot.log 2>/dev/null)
+        say "  since this start of the NAC: ${l11:-it has not run}"
     fi
     exit 0
 fi
@@ -46,9 +46,9 @@ elif [ ! -f "$D/hotspot-run.sh" ] || [ ! -f "$D/$UNIT" ]; then
 else
     if ! cmp -s "$D/$UNIT" "$DST"; then      # whole or not at all: a new file next to it, compared, then swapped in
         rw
-        if cp "$D/$UNIT" "$DST.nacu12-new" 2>/dev/null && cmp -s "$D/$UNIT" "$DST.nacu12-new" && chmod 644 "$DST.nacu12-new" && mv -f "$DST.nacu12-new" "$DST"
+        if cp "$D/$UNIT" "$DST.nacu11-new" 2>/dev/null && cmp -s "$D/$UNIT" "$DST.nacu11-new" && chmod 644 "$DST.nacu11-new" && mv -f "$DST.nacu11-new" "$DST"
         then say "installed $DST"
-        else rm -f "$DST.nacu12-new"; fail "cannot install $DST"; fi
+        else rm -f "$DST.nacu11-new"; fail "cannot install $DST"; fi
     fi
     if [ -e "$DST" ] && ! there "$WANTS"; then
         rw
