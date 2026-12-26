@@ -35,9 +35,12 @@ PORT=5277
 # and only with the NAC's client of a home network off; then it waits up to
 # AP_RETURN_WAIT seconds for it. Both at most AP_RETURN_MAX times while the
 # watcher runs; AP_RETURN_STEP: seconds between two looks. A hotspot switched
-# off in the menu stays off. AP_RETURN=0: no keeper at all.
+# off in the menu stays off. AP_RETURN=0: no keeper at all. Version 14: if the
+# NAC came back with its client of a home network on instead, that is switched
+# off for the hotspot (AP_RETURN_CLIENT=0: then nothing is done).
 #AP_RETURN=1
 #AP_RETURN_SERVICES=1
+#AP_RETURN_CLIENT=1
 #AP_RETURN_STEP=5
 #AP_RETURN_WINDOW=90
 #AP_RETURN_SETTLE=20
@@ -100,7 +103,7 @@ CARPLAY=1
 #CP_RECONNECT=1
 #CP_RECONNECT_WAIT=10
 #CP_RECONNECT_MAX=3
-#CP_BT_GRACE=10
+#CP_BT_GRACE=3
 #CP_FIRST_WAIT=60
 # An iPhone or an adapter plugged into the USB port has CP_USB_WAIT seconds to
 # start CarPlay over the cable by itself: nothing is restarted in that time, as
@@ -114,3 +117,18 @@ CARPLAY=1
 # they can still be read after a restart of the NAC. States and counts only, no
 # names or addresses. 0: no copy.
 #CP_KEEP_LOG=1
+# Several devices in the hotspot (watcher version 10, 26.12): CarPlay stays with
+# the one that has it - an iPhone or an adapter on the cable, else the phone whose
+# wireless session runs; the others get the Wi-Fi only. After a drop its place is
+# kept CP_HOLD seconds for it. CP_OWNER=0: any phone may take CarPlay.
+#CP_OWNER=1
+#CP_HOLD=60
+# The track of a wireless CarPlay session - title, artist, album, cover - in the
+# Music app and on the instrument cluster, as with an iPhone on a cable (watcher
+# version 11, 26.12; only firmware 44.06.44.22, elsewhere it stays off by itself;
+# on the cluster together with feature 10). When the session drops the old track
+# goes from both. CP_TRACK_COVER=0: no cover (less traffic for the Wi-Fi chip).
+# CP_TRACK=0: nothing of it. After a change of CP_TRACK: feature-apply.sh (see
+# CARPLAY above) and a reboot; of CP_TRACK_COVER: a restart of nacu-wireless-cp.
+#CP_TRACK=1
+#CP_TRACK_COVER=1

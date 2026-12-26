@@ -27,6 +27,9 @@ This file describes everything this fork has on top of [Omelnyk55/nac_unchained]
 | 05 knows its place in the CarPlay library also with the byte of 11 | without this the two features could not be installed together on 44.06.44.22 |
 | Feature 12 switches the NAC's hotspot on after every start | it had to be done by hand in the menu before each drive |
 | 02 restarts CarPlay only for the phone that lost its session, and keeps its log over a restart | a laptop in the hotspot or an unplugged adapter was enough for a restart |
+| 02 keeps CarPlay for the device that has it; the others in the hotspot get the Wi-Fi only | the hotspot is also there for a laptop or a second phone |
+| 02 shows the track and cover of wireless CarPlay in the Music app and on the instrument cluster (44.06.44.22) | without a cable the NAC never asked the iPhone for them |
+| 02 leaves the hotspot alone while CarPlay runs, and brings it back also when the NAC returned as a client of a home network | less traffic on the same Wi-Fi chip; the hotspot stayed off after such a restart of the chip |
 | 06 has ready settings for a Peugeot 508, also for Waze | the car marker was hidden behind the odometer or not in the middle |
 | 09 shows all 8 themes in the menu (44.06.44.22) | most cars have 1 to 3 themes coded, so the new ones were not in the menu |
 | Installers finish even if telnet or SSH drops, and only one runs at a time | a dropped link could stop an install half-way |
@@ -78,16 +81,42 @@ This feature was number **13** in this fork until 24.12, while 11 and 12 were ta
 
 ## Feature 02: wireless CarPlay after a drop
 
-The watcher for CarPlay (`wireless-cp-run.sh`, version 9) restarts the CarPlay service when a session has dropped and does not come back. It did so too often, and its log was lost with every restart of the NAC. Now:
+The watcher for CarPlay (`wireless-cp-run.sh`, version 11) restarts the CarPlay service when a session has dropped and does not come back. It did so too often, and its log was lost with every restart of the NAC. Now:
 
 - A session over the cable (an iPhone or a wireless adapter in the USB socket) is not counted. Before, unplugging an adapter with a laptop in the hotspot led to three restarts of the CarPlay service.
 - A phone that went from the hotspot to the cable is looked for again when the cable is out, if it is still in the hotspot.
-- An iPhone or an adapter plugged into the USB port has `CP_USB_WAIT` (45) seconds to start CarPlay over the cable, and nothing is restarted in that time (version 9). Before, a drop on the hotspot counted on until the session over the cable ran, so the restart could cut it off as it started. The same holds for the restart at the start of the hotspot. Checked with a mock of the watcher only, not in the car.
+- An iPhone or an adapter plugged into the USB port has `CP_USB_WAIT` (45) seconds to start CarPlay over the cable, and nothing is restarted in that time (version 9). Before, a drop on the hotspot counted on until the session over the cable ran, so the restart could cut it off as it started. The same holds for the restart at the start of the hotspot.
 - After a drop it restarts the service only if the phone that had the session is still in the hotspot, or an iPhone talks to the NAC over Bluetooth. Before, any device in the hotspot was enough.
 - In the car the NAC refused to switch Bluetooth off in both recorded wireless sessions. The answer of the NAC is now in the log (addresses masked), and the watcher asks up to 3 times, 10 seconds apart. If the NAC switches Bluetooth off later than it answers, the watcher notices and switches it on again after the session.
-- The logs of both watchers are copied to `/var/temp/nacu02-wireless.log`, which survives a restart. The log of the start before is `nacu02-wireless.log.1`. `CP_KEEP_LOG=0` in the `config` switches the copy off. Removing 02 deletes both files.
+- The way back after a drop is shorter (version 10). In the car the iPhone never came back by itself, but 5–16 seconds after each restart made while it talked to the NAC over Bluetooth. From the cable to the hotspot it took 62 seconds: the first restart came before the iPhone was on Bluetooth, the second one waited 30 seconds after the first. Now a restart is allowed 10 seconds after the one before if the iPhone came back on Bluetooth in between, `CP_BT_GRACE` is 3 seconds instead of 10, once the iPhone is on Bluetooth only that wait counts, and the watcher looks every 2 seconds after a drop.
+- Bluetooth that was on before the session, was already off as the session started and is still off 20 seconds after it is switched on again. Bluetooth that you switched off yourself stays off (version 10).
+- The log also notes, once a minute, when the Wi-Fi chip stood still.
+- The logs of both watchers are copied to `/var/temp/nacu02-wireless.log`, which survives a restart. The log of the start before is `nacu02-wireless.log.1`. `CP_KEEP_LOG=0` in the `config` switches the copy off. Removing 02 deletes both files. Up to version 9 the copy was never written on a NAC: the watcher used `cksum`, which the NAC does not have.
 
-This does not explain the drop seen on a drive on 24.12, of which there is no log.
+**What the drops are.** In the car (26.12) the kernel log shows the Wi-Fi chip standing still for 10 seconds at a time. The iPhone often closes its session meanwhile. The pause is in the driver of the NAC, which this fork does not touch, so the freezes themselves are not cured. 02 can only put less on the chip and bring CarPlay back sooner.
+
+### Several devices in the hotspot (watcher version 10)
+
+- **CarPlay stays with the device that has it.** While a session runs over the cable (an iPhone or an adapter), no phone in the hotspot gets to the CarPlay receiver. While a phone has a wireless session, only that phone does. The others keep the Wi-Fi.
+- **Its place is kept for 60 seconds after a drop** (`CP_HOLD`), also if the phone comes back with another address. Then any phone may take CarPlay.
+- It is one firewall rule of ours for new connections to port 7000 on the hotspot. It goes when the session is over, the hotspot is off, the watcher stops or 02 is removed. `CP_OWNER=0` in the `config` switches this off.
+
+### The track and cover without a cable (watcher version 11)
+
+Over a cable the NAC's `ipod-player` asks the iPhone for title, artist, album and cover. In a wireless session that talk ends together with Bluetooth, so the Music app and the instrument cluster stayed empty. The iPhone offers the same talk inside the wireless CarPlay session, but the factory programs do not use it.
+
+- `libnacu02trk.so` in the CarPlay service joins that channel to a terminal. It first greets the iPhone; nothing else happens until the iPhone answers.
+- `track-run.sh` then starts a second copy of the factory `ipod-player` on the terminal, with `libnacu02trkp.so` for that copy only. The media service finds it like any phone. The CarPlay watcher starts and stops the script.
+- When the session drops, an empty track is sent first, so no old title stays on the screens.
+- The watcher does not take this player for an iPhone on the cable.
+- `CP_TRACK=0` in the `config` switches it off, `CP_TRACK_COVER=0` leaves out the cover only.
+- No factory file is changed. It works with the CarPlay library and `ipod-player` of 44.06.44.22 only (compared by checksum); on other firmware it stays off and the rest of 02 works as before.
+- The logs hold states only, no titles.
+
+### Less traffic, and the hotspot back (`wireless-aa-run.sh`, version 14)
+
+- While CarPlay runs or its place is kept, the hotspot is not asked for its devices every 2 seconds, and no phone in it is asked for Android Auto. The CarPlay watcher asks the chip for its state once a minute instead of every 5 seconds.
+- The NAC restarts its Wi-Fi chip by itself when it hangs. If it then came back as a client of a home network, 02 left the hotspot off. Now it switches the client off and the hotspot on again. `AP_RETURN_CLIENT=0`: as before.
 
 ## Feature 12: the hotspot comes up by itself
 
@@ -218,6 +247,12 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 | 12 alone (install, boot hook, a damaged unit, switched off and on, removal, also of a damaged installation), 02 alone, all features in both orders, over the state with the hotspot in 02 and over the old 10–13 | passed, factory files after removal |
 | 06: answers 1, 3 and 4 | the right base becomes the `config` |
 | 02, wireless CarPlay after a drop: 11 cases with stand-ins for the NAC's services (the phone stays, only a laptop is left, the phone returns later, an adapter is unplugged, from wireless to the cable, Bluetooth refused or switched off late, the kept log), old and new version side by side | restarts only for the phone of the session, Bluetooth is on again after it, no address in the log |
+| 02, watcher version 10 (26.12): 14 cases with stand-ins in two shells (a second phone during a session and after a drop, another address, an adapter, wireless to cable and back, a rule left behind, the hotspot going down, Bluetooth off by the NAC or by the user, the settings at 0) | the rule is there exactly while it should be, restarts as intended |
+| 02, `wireless-aa-run.sh` version 14 (26.12): the chip restarted with the client on, with it off, with a client that stays on; CarPlay during the watch | the hotspot is back, never together with the client; nothing is asked while CarPlay runs |
+| 02 in the car (Peugeot 508, 44.06.44.22, 26.12): both watchers replaced during a wireless session | the session went on, the rule for the phone is in place, the log is copied to `/var/temp` |
+| 02, the track without a cable (26.12): both libraries with a pretend iPhone (greeting, link, three packets of 65535 bytes, end of the session, without the switch file); 02 installed, `CP_TRACK=0`, a foreign `ipod-player`, removed | every byte arrives, the old title is cleared, nothing is sent without the watcher; the emulated unit is as before after removal |
+| 02 with the track, on the emulated unit (26.12): 01–03 and 05–12 together in both orders, over the 02 of the state before, 02 alone; the boot hook run again; removed | everything installs, a repeated boot changes nothing, the libraries of 02 and 06 share the preload list of the CarPlay service, factory files after removal |
+| The same in the car (Peugeot 508, 44.06.44.22, with 10 installed, 26.12) | title and cover on the cluster and in the Music app, confirmed by the owner. A first version started several players at once (`grep -x` does not work in the NAC's shell); the NAC showed device errors and the Music app stood still until the player was started again. Corrected |
 | The full round again after these changes: every feature alone, 03, 05 and 11 in 18 orders, all together over v1.5, v1.6 and two older states of this fork and back to v1.6, 8 kills while writing, full disk, dropped connection, second run | passed; going back to v1.6 leaves one line in v1.6's own `check-clean.sh`, on the emulated unit also with v1.6 alone |
 | After the merge of upstream `bee584f` (03 version 3.17, 06 version 15): 03, 05, 06 and 11 alone, 3 mixed orders of 03, 05 and 11, all features together, over v1.5, v1.6 and the state before the merge, back to v1.6, `CARPLAY_WIDTH` 1920 and 1912 back and forth | passed, with the same line in v1.6's own `check-clean.sh` |
 | After the merge of upstream `243e08b` (03 version 3.18, 06 version 16): 03 and 06 alone, one mixed order of 03, 05 and 11, all features together, over v1.6 and over the state before the merge; upstream's `CARPLAY_BWB_OFF` on, off and removed together with 02; the two 508 settings of 06; a line in the config of 06 that cannot be used | everything installs, survives a repeated boot and removes to the stock files. 02's and 03's libraries share the preload list of the CarPlay service. A bad line is named, the other settings stay. Emulated unit only, not tested in the car |
@@ -230,7 +265,8 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 **Not checked:**
 
 - **The hotspot at the start and 09 ran in one car** (Peugeot 508, NAC 44.06.44.22, 24.12.2026). The hotspot, still as a part of 02, came on by itself 64 seconds after a restart in which the NAC had joined a network. The way with Wi-Fi off from the start was only tested in this form against a stand-in for the Wi-Fi manager, and a cold start was not tried. As feature 12 it has not run in a car. 09: the owner confirmed the themes on the screen.
-- **The changes of 02 for CarPlay after a drop have not run in a car.** They ran only against stand-ins. What the NAC does when the phone is put on the cable during a wireless session has not been tried. Why the NAC refuses to switch Bluetooth off is not known.
+- **02 in the car.** A second iPhone in the hotspot and the return of the hotspot after a restart of the chip have not been seen in a car yet. The shorter way back after a drop was seen three times: 18 seconds after a drop of its own, 12 and 18 seconds after restarts of the CarPlay service made for a test (24 and 62 seconds with version 9). Whether the chip stands still less often with less traffic is not known: it also ran for 9 minutes without a pause with the old version. Why the NAC refuses to switch Bluetooth off is not known.
+- **The track without a cable** has not been tried after a restart of the NAC, together with an iPhone on the cable, or without feature 10. The Wi-Fi chip stood still with it and without it; whether covers make that more frequent has not been measured over a longer drive.
 - **The new bases of 06 have not run in a car.** The 508 numbers are owners' reports, and `sw=680` is an estimate. Whether the instrument cluster changes its colours for a theme that is not coded is not known.
 - **The merged version as a whole has not been checked in a car.** 11 is installed and switched on in that car, but its effect was not measured. The walk over the screens on the bench has not been repeated since the last change to 02.
 - **Other firmware.** The scripts of this fork were run only on the files of 44.06.44.22. For 44.07.33.32, 44.07.05.22 and 44.02.16.52 the patches are upstream's, unchanged.
@@ -258,8 +294,10 @@ Compared with upstream (commit `243e08b`):
 | `install.sh`, `uninstall.sh` of 01–10 | hang-up protection and the lock; 05 also replaces an old 11 |
 | `check-clean.sh` of 02, 04, 05, 06, 07, 08 | exit code; 05 also knows the byte of 11 and accepts a missing `/dev/input` |
 | `payload/feature-apply.sh` of 02, 03, 05, 06, 08, 09 | see the sections above |
-| `02_Wireless_AA_CarPlay/payload/wireless-cp-run.sh` | CarPlay after a drop, Bluetooth, the kept log |
-| `02_Wireless_AA_CarPlay/payload/config`, `README.md`, `uninstall.sh` | `CP_KEEP_LOG`, the kept log |
+| `02_Wireless_AA_CarPlay/payload/wireless-cp-run.sh` | CarPlay after a drop, whose CarPlay it is, Bluetooth, the kept log, starts `track-run.sh` |
+| `02_Wireless_AA_CarPlay/payload/track-run.sh`, `bin/libnacu02trk.so`, `bin/libnacu02trkp.so` | new: the track without a cable |
+| `02_Wireless_AA_CarPlay/payload/wireless-aa-run.sh` | nothing asked while CarPlay runs, the hotspot back also with the client on |
+| `02_Wireless_AA_CarPlay/payload/config`, `README.md`, `install.sh`, `uninstall.sh` | `CP_KEEP_LOG`, `CP_OWNER`, `CP_HOLD`, `CP_TRACK`, `CP_TRACK_COVER`, `AP_RETURN_CLIENT`, the kept log |
 | `06_AA_Proxy_Cluster_Map/bases/base-508.config`, `base-508-waze.config` | new bases |
 | `06_AA_Proxy_Cluster_Map/install.sh`, `about.txt`, `README.md` | answers 3 and 4, documentation |
 | `09_Themes_Menus/payload/allthemes.sh`, `payload/config` | new: all 8 themes |

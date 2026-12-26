@@ -1,6 +1,7 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 02 Wireless Android Auto - installer (version 3, 22.12: every
+# NAC UNCHAINED - 02 Wireless Android Auto - installer (version 4, 26.12: the
+# files for the track of a wireless CarPlay session; version 3, 22.12: every
 # file is copied whole or not at all, compared; version 2, 22.11: an
 # update over a running 02 puts new files in place and restarts the watcher;
 # version 1, 21.11)
@@ -65,6 +66,7 @@ copy_bin() {    # copy_bin NAME: a program or a library of bin/ -> the feature f
 [ -f "$HERE/bin/libnacu02wl.so" ] || die "bin/libnacu02wl.so missing"
 [ -f "$HERE/bin/libnacu02cpw.so" ] && [ -f "$HERE/bin/libnacu02dipo.so" ] || die "bin/libnacu02cpw.so or bin/libnacu02dipo.so missing (wireless CarPlay)"
 [ -f "$HERE/payload/wireless-cp-run.sh" ] && [ -f "$HERE/payload/nacu-wireless-cp.service" ] || die "payload/wireless-cp-run.sh or payload/nacu-wireless-cp.service missing"
+[ -f "$HERE/payload/track-run.sh" ] && [ -f "$HERE/bin/libnacu02trk.so" ] && [ -f "$HERE/bin/libnacu02trkp.so" ] || die "payload/track-run.sh, bin/libnacu02trk.so or bin/libnacu02trkp.so missing (the track of wireless CarPlay)"
 [ -f "$ROOT/_framework/install-framework.sh" ] && [ -f "$ROOT/_framework/preload-sync.sh" ] ||
     die "_framework/ (with preload-sync.sh) not found - copy the whole NAC_UNCHAINED folder"
 [ -f "$R/usr/bin/conn_AndroidAutoProjection.out" ] && [ -f "$R/etc/systemd/system/oip-pi-androidauto.service" ] ||
@@ -101,12 +103,13 @@ for f in "$HERE"/payload/*; do
     copy_in "$f" "$n"
 done
 copy_bin libnacu02wl.so
-for n in libnacu02cpw.so libnacu02dipo.so; do     # wireless CarPlay: the media service and the CarPlay service load them
+for n in libnacu02cpw.so libnacu02dipo.so libnacu02trk.so libnacu02trkp.so; do     # wireless CarPlay: the media service and the CarPlay service load them
     copy_bin "$n"
 done
 # the Android Auto service must read and map the transport
 chmod 755 "$FEAT" "$FEAT/feature-apply.sh" "$FEAT/wireless-aa-run.sh" "$FEAT/libnacu02wl.so" \
-    "$FEAT/wireless-cp-run.sh" "$FEAT/libnacu02cpw.so" "$FEAT/libnacu02dipo.so"
+    "$FEAT/wireless-cp-run.sh" "$FEAT/libnacu02cpw.so" "$FEAT/libnacu02dipo.so" \
+    "$FEAT/track-run.sh" "$FEAT/libnacu02trk.so" "$FEAT/libnacu02trkp.so"
 rm -f "$FEAT/DISABLED"
 say "feature files copied to $FEAT"
 

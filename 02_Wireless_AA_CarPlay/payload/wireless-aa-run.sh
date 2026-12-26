@@ -1,6 +1,13 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 02 Wireless Android Auto - wireless-aa-run.sh (version 13,
+# NAC UNCHAINED - 02 Wireless Android Auto - wireless-aa-run.sh (version 14,
+# 26.12 (a Peugeot 508): while CarPlay runs, or its place is kept
+# (/tmp/nacu02-cp-busy, or a connection to its receiver), the hotspot is not
+# asked for its devices and no phone is dialled - every 2 s and every 30 s for
+# each device before, over the same Wi-Fi chip as the picture. And the hotspot
+# keeper switches the NAC's client of a home network off when the NAC came back
+# from its restart of the chip with it instead of the hotspot - before, it gave
+# up then (AP_RETURN_CLIENT=0: as before). Version 13,
 # 11.12: while a phone that answered our transport is in the NAC's hotspot,
 # /tmp/nacu02-aa-phone says so, and the CarPlay watcher restarts nothing then
 # (bench 11.12: it took the phone for the iPhone come back and restarted the
@@ -230,6 +237,7 @@ AP_RETURN_WINDOW=90                     # the hotspot on at most so long before 
 AP_RETURN_SETTLE=20                     # seconds after the new Wi-Fi manager appeared before the keeper asks anything
 AP_RETURN_NACWAIT=60                    # ... and after the NAC's client interface is there again (version 10): the NAC's own turn
 AP_RETURN_WAIT=60                       # seconds the hotspot gets to come up after the call
+AP_RETURN_CLIENT=1                      # 1: the NAC's client of a home network is switched off for the hotspot to come back (version 14); 0: with it on nothing is done
 AP_RETURN_MAX=3                         # at most so many returns (and starts of the services) while the watcher runs
 BT_OFF=1                                # 1: Bluetooth off while a wireless session of ours runs (version 11)
 BT_ON_DELAY=3                           # seconds after the end of that session before Bluetooth is switched on again
@@ -240,6 +248,7 @@ case "$PORT" in ''|*[!0-9]*) PORT=5277 ;; esac
 case "$STARTUP_SETTLE" in ''|*[!0-9]*) STARTUP_SETTLE=3 ;; esac
 case "$STARTUP_MAX" in ''|*[!0-9]*) STARTUP_MAX=180 ;; esac
 [ "$AP_RETURN" = 0 ] || AP_RETURN=1
+[ "$AP_RETURN_CLIENT" = 0 ] || AP_RETURN_CLIENT=1
 [ "$AP_RETURN_SERVICES" = 0 ] || AP_RETURN_SERVICES=1
 case "$AP_RETURN_STEP" in ''|*[!0-9]*|0) AP_RETURN_STEP=5 ;; esac
 case "$AP_RETURN_WINDOW" in ''|*[!0-9]*) AP_RETURN_WINDOW=90 ;; esac
@@ -258,6 +267,7 @@ READY=$T/nacu02-wl.ready                # the pid of the service whose transport
 DROP=$T/nacu02-drop                     # "NUMBER": the phone of that request has left the hotspot (read by prototype 7)
 BTMARK=$T/nacu02-bt-off                 # there while Bluetooth is off because the watcher switched it off (version 11)
 AAPHONE=$T/nacu02-aa-phone              # there while a phone that took our connection is in the hotspot (version 13; read by the CarPlay watcher)
+CPBUSY=$T/nacu02-cp-busy                # there while CarPlay runs or its place is kept (written by the CarPlay watcher, version 14)
 DEST=com.contiautomotive.AAPService
 BT_DEST=com.contiautomotive.Bluetooth.MgrService
 BT_OBJ=/com/contiautomotive/Bluetooth/BtObject
@@ -320,6 +330,10 @@ cstate() {      # URL -> the connection state (1 or 2 = starting / running, 4 = 
 }
 busy_other() {  # does the service have a phone that is not ours (one on a cable)?
     call "$DEST.ServiceControl.getCEDeviceList" | grep 'string "AAP_DEVICE_' | grep -q -v "/dev/bus/usb/009/"
+}
+cp_busy() {     # (version 14) 0 = CarPlay runs (a connection to its receiver, TCP 7000, not on the loopback) or its place is kept
+    [ -e "$CPBUSY" ] && return 0
+    awk '$1 != "sl" && $4 == "01" { n = split($2, a, ":"); if (a[n] == "1B58" && a[1] != "0100007F" && a[1] !~ /0100007F$/ && a[1] != "00000000000000000000000001000000") f = 1 } END { exit !f }' "$R/proc/net/tcp" "$R/proc/net/tcp6" 2>/dev/null
 }
 stations() {    # the addresses of the devices in the NAC's hotspot, one a line (nothing when it is off)
     dbus-send --system --print-reply --reply-timeout=3000 --dest=$WIFI_DEST $WIFI_OBJ \
@@ -550,6 +564,14 @@ keeper_off() {  # the hotspot is to come back, and it is off (k_v 31) or there i
         log "!! hotspot keeper: the hotspot was switched on again $k_done times while this watcher runs - left alone now ($k_m)"
         k_pend=0; return
     fi
+    if [ "$k_c" = 0 ] && [ "$AP_RETURN_CLIENT" = 1 ] && [ "$k_cn" -lt 3 ]; then
+        # (version 14) the hotspot was on just before, so it is wanted: the client off first, with the
+        # switch the menu uses (connman); the hotspot follows at a later look, once the client is down
+        k_cn=$((k_cn + 1))
+        k_o=$(dbus-send --system --print-reply --reply-timeout=20000 --dest=net.connman /net/connman/technology/wifi net.connman.Technology.SetProperty string:Powered variant:boolean:false 2>&1)
+        log "hotspot keeper: the NAC came back with its client of a home network on - switched off for the hotspot (time $k_cn of at most 3; $CLIENT_IF $(keeper_client && echo "still up: $(echo "$k_o" | head -n 1 | cut -c1-90)" || echo down))"
+        return
+    fi
     if [ "$k_c" = 0 ]; then
         log "hotspot keeper: the NAC's client of a home network is on ($CLIENT_IF up, flags $k_cf) - the hotspot is not switched on: never both at once"
         k_pend=0; return
@@ -572,14 +594,14 @@ keeper_off() {  # the hotspot is to come back, and it is off (k_v 31) or there i
 ap_keeper() {   # the keeper's own loop: runs in the background as long as the watcher
     k_parent=$$                                # (in a background subshell $$ is still the watcher's pid)
     k_old=""; k_alive=""; k_on=""; k_pend=0; k_new=0; k_ask=""; k_post=""; k_done=0; k_said=""; k_n=0
-    k_ifs=""; k_spend=0; k_sdone=0; k_sthis=0; k_ssaid=""     # (version 10)
+    k_cn=0; k_ifs=""; k_spend=0; k_sdone=0; k_sthis=0; k_ssaid=""     # (version 10)
     while :; do
         k_n=$((k_n + 1)); k_v=""
         k_t=$(now); case "$k_t" in ''|*[!0-9]*) k_t=0 ;; esac
         if keeper_wm; then
             if [ -n "$k_old" ] && [ "$k_wm" != "$k_old" ]; then
                 # another Wi-Fi manager: the Wi-Fi service was restarted
-                k_ask=""; k_post=""; k_said=""; k_ifs=""; k_new=$k_t
+                k_ask=""; k_post=""; k_said=""; k_ifs=""; k_cn=0; k_new=$k_t
                 if [ "$AP_RETURN_SERVICES" = 1 ]; then k_spend=1; k_ssaid=""; fi
                 if [ "$k_pend" = 1 ]; then
                     log "hotspot keeper: the Wi-Fi service was restarted once more (another new Wi-Fi manager) - the hotspot is still to come back; the wait starts again"
@@ -936,10 +958,12 @@ while :; do
         fi
         if ! nac_started; then
             :                                   # the NAC is still starting: nobody is asked anything
+        elif cp_busy; then                      # (version 14) CarPlay runs: the hotspot and the phones in it are left alone
+            [ "$said" = carplay ] || { log "CarPlay runs - the devices in the hotspot are not asked for Android Auto until it has ended"; said=carplay; }
         elif busy_other; then
             [ "$said" = cable ] || { log "the service has another phone (on a cable?) - leaving it alone"; said=cable; }
         elif [ "$(now)" -ge "$hold" ]; then
-            [ "$said" = cable ] && said=""
+            [ "$said" = "" ] || said=""
             ST=$(stations | tr '\n' ' ')
             n=0; for ip in $ST; do n=$((n + 1)); done
             NEW=""

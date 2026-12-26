@@ -1,6 +1,7 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 02 Wireless Android Auto / CarPlay - check-clean.sh (version 6, 14.12:
+# NAC UNCHAINED - 02 Wireless Android Auto / CarPlay - check-clean.sh (version 7, 26.12:
+# also the two libraries for the track of a wireless CarPlay session; version 6, 14.12:
 # also the four firewall rules of the CarPlay watcher for the hotspot; version 5, 04.12:
 # wireless CarPlay is part of the feature - its parts of the shared LD_PRELOAD lists of the
 # media and CarPlay services, its watcher unit; version 4, 26.11;
@@ -74,6 +75,7 @@ absent $SYSD/nacu-wireless-cp.service "our unit: the CarPlay watcher"
 absent $SYSD/multi-user.target.wants/nacu-wireless-cp.service "the link that starts it"
 absent $SYSD/multi-user.target.wants/nacu-wireless-aa.service "the link that starts it"
 absent /opt/nac-unchained/features/02-wireless-aa "the feature folder"
+absent /var/lib/mms/nacu_track.db "what the media service kept of our player for the track"
 absent /run/systemd/system/oip-pi-androidauto.service.d/zz-nacu02-wl.conf "a test drop-in of wl-try.sh (gone with a reboot or wl-try.sh stop)"
 absent /run/systemd/system/oip-pi-androidauto.service.d/zz-nacu02-usbrec.conf "a test drop-in of usbrec.sh (gone with a reboot or usbrec.sh stop)"
 absent /run/systemd/system/bluetooth.service.d/zz-nacu02-aabt.conf "a test drop-in of aabt-try.sh (gone with a reboot or aabt-try.sh stop)"
@@ -139,7 +141,7 @@ m=""
 for q in /proc/[0-9]*; do
     case "$(cat "$q/comm" 2>/dev/null)" in ipod-player|mms) m="$m ${q##*/}" ;; esac
 done
-ml=$(for q in $m; do grep -o 'libnacu02cpw\.so' "/proc/$q/maps" 2>/dev/null; done | sort -u | tr '\n' ' ')
+ml=$(for q in $m; do grep -o -E 'libnacu02(cpw|trkp)\.so' "/proc/$q/maps" 2>/dev/null; done | sort -u | tr '\n' ' ')
 if [ -z "$ml" ]; then ok "the media service and ipod-player have no library of 02 (wireless CarPlay)"
 else left "the media service or ipod-player still has: $ml- gone after the reboot"; fi
 d=""
@@ -149,7 +151,7 @@ done
 if [ -z "$d" ]; then
     info "the CarPlay service does not run now - its libraries not checked"
 else
-    dl=$(for q in $d; do grep -o 'libnacu02dipo\.so' "/proc/$q/maps" 2>/dev/null; done | sort -u | tr '\n' ' ')
+    dl=$(for q in $d; do grep -o -E 'libnacu02(dipo|trk)\.so' "/proc/$q/maps" 2>/dev/null; done | sort -u | tr '\n' ' ')
     if [ -z "$dl" ]; then ok "the CarPlay service (pid$d) has no library of 02 (wireless CarPlay)"
     else left "the CarPlay service (pid$d) still has: $dl- gone after the reboot"; fi
 fi
@@ -159,6 +161,10 @@ for c in OUTPUT INPUT; do
 done
 if [ "$n" = 0 ]; then ok "no firewall rule of ours (port $PORT on unifi1)"
 else left "$n firewall chain(s) still have our rule for port $PORT on unifi1 - gone after the reboot"; fi
+# (26.12) its rule that keeps CarPlay for the device that has it
+if iptables -w -S INPUT 2>/dev/null | grep -q -e "-i unifi1 .*--dport 7000 .*-j \(REJECT\|DROP\)"; then
+    left "a firewall rule of the CarPlay watcher (port 7000 on unifi1) - gone with a reboot"
+else ok "no firewall rule of 02 for port 7000 on unifi1"; fi
 # (version 6) the CarPlay watcher's four, for the hotspot (iptables -S shows them with "-m tcp" / "-m udp")
 n=0
 for c in INPUT OUTPUT; do
