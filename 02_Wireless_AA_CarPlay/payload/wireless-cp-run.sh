@@ -195,10 +195,24 @@
 #    cluster. track-run.sh runs next to this watcher (CP_TRACK=1) and is looked after here; its
 #    copy of ipod-player (-u nacu_track) is not taken for a device on the cable.
 #
+# Version 12 (the same car, 26.12): the way back after a drop.
+#  - after CP_RECONNECT_MAX restarts in a row with no session the watcher does not give up: one more
+#    every CP_SLOW seconds, at most CP_SLOW_MAX, while the phone of the session is in the hotspot or
+#    an iPhone talks over Bluetooth. The iPhone back on Bluetooth: the quick ones afresh (at most once
+#    in 120 s). Before, "left alone" was for good, though the iPhone was there. CP_SLOW=0: as before;
+#  - Bluetooth is on again at once after a session (BT_ON_DELAY was 3 s here and in effect 4; it still
+#    is for Android Auto), the end of a session is acted on in the same second, and the looks after it
+#    are 2 s apart also when Bluetooth had been switched off. A manager that refused 3 times is asked
+#    once a minute, 10 times, before it is left;
+#  - after a drop the chip is asked for its mode (iwconfig) at most every 10 s, not at every look (up to
+#    25 times a minute before); whether the hotspot has its address is still looked at every time;
+#  - libnacu02ka.so (CP_STALL_WAIT=1) notes in /tmp/nacu02-cplink.log who ended a session; the end of it
+#    goes into the kept copy of the logs.
+#
 # Settings (./config, read at start): CP_TRACK=1 (version 11); CP_OWNER=1, CP_HOLD=60 (version 10); CP_KEEP_LOG=1, CP_MDNSD_RESTART=1, CP_RESTART_MAX=2,
 # CP_RESTART_GAP=30, CP_STEP=5, CP_RECONNECT=1, CP_RECONNECT_WAIT=10,
-# CP_RECONNECT_MAX=3, CP_BT_GRACE=3, CP_FIRST_WAIT=60 (0: no restart for a
-# first session); BT_OFF=1, BT_ON_DELAY=3 (version 5; shared with the Android
+# CP_RECONNECT_MAX=3, CP_SLOW=60, CP_SLOW_MAX=10 (version 12), CP_BT_GRACE=3, CP_FIRST_WAIT=60 (0: no restart for a
+# first session); BT_OFF=1, BT_ON_DELAY=0 (version 5, 0 from version 12; shared with the Android
 # Auto watcher).
 # Log: /tmp/nacu02-wireless-cp.log (states and counts only; kept under 64 KB).
 #     sh wireless-cp-run.sh           run (the service does this)
@@ -217,6 +231,7 @@ WIFI=$T/nacu02-cpw.wifi
 LOG=$T/nacu02-wireless-cp.log
 LOG_MAX=65536
 AALOG=$T/nacu02-wireless-aa.log
+LKLOG=$T/nacu02-cplink.log              # who ended the sessions (libnacu02ka.so, version 12)
 KEEPDIR=${NACU_KEEP:-$R/var/temp}
 KEEP=$KEEPDIR/nacu02-wireless.log       # the copy that outlives a restart of the NAC (version 8)
 MDNSD_UNIT=mdnsd.service
@@ -232,11 +247,13 @@ CP_STEP=5
 CP_RECONNECT=1
 CP_RECONNECT_WAIT=10
 CP_RECONNECT_MAX=3
+CP_SLOW=60
+CP_SLOW_MAX=10
 CP_BT_GRACE=3
 CP_FIRST_WAIT=60
 CP_USB_WAIT=45
 BT_OFF=1
-BT_ON_DELAY=3
+BT_ON_DELAY=0
 CP_KEEP_LOG=1
 CP_OWNER=1
 CP_HOLD=60
@@ -247,6 +264,8 @@ case "$CP_RESTART_GAP" in ''|*[!0-9]*) CP_RESTART_GAP=30 ;; esac
 case "$CP_STEP" in ''|*[!0-9]*|0) CP_STEP=5 ;; esac
 case "$CP_RECONNECT_WAIT" in ''|*[!0-9]*) CP_RECONNECT_WAIT=10 ;; esac
 case "$CP_RECONNECT_MAX" in ''|*[!0-9]*) CP_RECONNECT_MAX=3 ;; esac
+case "$CP_SLOW" in ''|*[!0-9]*) CP_SLOW=60 ;; esac
+case "$CP_SLOW_MAX" in ''|*[!0-9]*) CP_SLOW_MAX=10 ;; esac
 case "$CP_BT_GRACE" in ''|*[!0-9]*) CP_BT_GRACE=3 ;; esac
 case "$CP_FIRST_WAIT" in ''|*[!0-9]*) CP_FIRST_WAIT=60 ;; esac
 case "$CP_USB_WAIT" in ''|*[!0-9]*) CP_USB_WAIT=45 ;; esac
@@ -256,7 +275,8 @@ case "$CP_USB_WAIT" in ''|*[!0-9]*) CP_USB_WAIT=45 ;; esac
 [ "$CP_TRACK" = 0 ] || CP_TRACK=1
 case "$CP_HOLD" in ''|*[!0-9]*) CP_HOLD=60 ;; esac
 CPBUSY=$T/nacu02-cp-busy        # CarPlay runs, or its place is kept (version 10; read by the Android Auto watcher)
-case "$BT_ON_DELAY" in ''|*[!0-9]*) BT_ON_DELAY=3 ;; esac
+case "$BT_ON_DELAY" in ''|*[!0-9]*) BT_ON_DELAY=0 ;; esac
+BT_WHEN="$BT_ON_DELAY s"; [ "$BT_ON_DELAY" = 0 ] && BT_WHEN="at once"
 NBMARK=$T/nacu02-cp-bt-off      # Bluetooth is off because this watcher switched it off (version 5)
 AAPHONE=$T/nacu02-aa-phone      # an Android Auto phone of ours is in the hotspot (the Android Auto watcher's, version 6)
 NB_DEST=com.contiautomotive.Bluetooth.MgrService
@@ -389,12 +409,13 @@ keep_log() {    # copy both logs if there is something new; K_NOW=1: now, else a
     kl_t=$(mono)
     [ "$K_NOW" = 1 ] || [ -z "$K_AT" ] || [ $((kl_t - K_AT)) -ge 60 ] || return 0
     K_NOW=0
-    kl_s=$(cat "$LOG" "$AALOG" 2>/dev/null | $K_SUM)
+    kl_s=$(cat "$LOG" "$AALOG" "$LKLOG" 2>/dev/null | $K_SUM)
     [ "$kl_s" = "$K_SIZE" ] && return 0
     K_AT=$kl_t
     { echo "start of the NAC: $(keep_boot)"; echo "copied $(date -u '+%Y-%m-%d %H:%M:%S'), second $kl_t of this start"
       echo "== wireless CarPlay"; tail -n 300 "$LOG"; echo "== wireless Android Auto and the hotspot"
-      [ ! -f "$AALOG" ] || tail -n 200 "$AALOG"; } 2>/dev/null > "$KEEP.new"
+      [ ! -f "$AALOG" ] || tail -n 200 "$AALOG"
+      [ ! -f "$LKLOG" ] || { echo "== who ended the CarPlay sessions"; tail -n 60 "$LKLOG"; }; } 2>/dev/null > "$KEEP.new"
     if [ "$?" = 0 ] && mv -f "$KEEP.new" "$KEEP" 2>/dev/null; then K_SIZE=$kl_s; else rm -f "$KEEP.new" 2>/dev/null; fi      # (no room: the copy before stays)
 }
 ST_AT=""; ST_LAST=""; ST_ALL=0
@@ -563,7 +584,7 @@ nb_start() {    # a session of ours has started: the NAC's Bluetooth off, if it 
     *"boolean true"*) ;;
     *"boolean false"*)
         if [ "$NB_ASKED" != 0 ]; then    # (version 8) we asked for it: the manager did it after its answer
-            NB_MINE=1; mono > "$NBMARK"; log "Bluetooth is off now, after we had asked for it (on again $BT_ON_DELAY s after the session)"; return 0
+            NB_MINE=1; mono > "$NBMARK"; log "Bluetooth is off now, after we had asked for it (on again $BT_WHEN after the session)"; return 0
         fi
         if [ "$NB_TALK" != "" ] && [ $(( $(mono) - NB_TALK )) -le 60 ]; then      # (version 10) it was on just before: not the user's choice
             NB_BACK=1; log "Bluetooth is off already, but the iPhone talked over it just before - switched on after the session if it stays off"; return 0
@@ -575,7 +596,7 @@ nb_start() {    # a session of ours has started: the NAC's Bluetooth off, if it 
     NB_ASKED=$((NB_ASKED + 1))
     ns_r=$(nb_call Disable)
     case "$ns_r" in
-    *"method return"*) NB_MINE=1; mono > "$NBMARK"; log "Bluetooth switched off for the wireless CarPlay session (on again $BT_ON_DELAY s after its end)" ;;
+    *"method return"*) NB_MINE=1; mono > "$NBMARK"; log "Bluetooth switched off for the wireless CarPlay session (on again $BT_WHEN after its end)" ;;
     *)  if [ "$NB_ASKED" -lt 3 ]; then
             NB_OFF_AT=$(( $(mono) + 10 )); log "the Bluetooth manager did not switch Bluetooth off - asked again in 10 s; its answer: $(nb_said "$ns_r")"
         else
@@ -599,9 +620,13 @@ nb_tick() {     # Bluetooth on again once it is due; 3 tries, 10 s apart
     [ "$(mono)" -ge "$NB_ON_AT" ] || return 0
     nb_on "$NB_WHY" && return 0
     NB_TRIES=$((NB_TRIES + 1))
-    if [ "$NB_TRIES" -ge 3 ]; then
+    if [ "$NB_TRIES" -eq 3 ]; then
+        NB_ON_AT=$(( $(mono) + 60 )); log "!! the Bluetooth manager did not switch Bluetooth on in 3 tries - asked again once a minute, 10 times"
+    elif [ "$NB_TRIES" -gt 3 ] && [ "$NB_TRIES" -lt 13 ]; then
+        NB_ON_AT=$(( $(mono) + 60 ))
+    elif [ "$NB_TRIES" -ge 13 ]; then
         NB_ON_AT=""; NB_MINE=0; rm -f "$NBMARK"
-        log "!! the Bluetooth manager did not switch Bluetooth on in 3 tries - it stays off: switch it on in the NAC's menu (or with bt-bench.sh --enable; a restart of the NAC does it too)"
+        log "!! the Bluetooth manager did not switch Bluetooth on in $NB_TRIES tries - it stays off: switch it on in the NAC's menu (or with bt-bench.sh --enable; a restart of the NAC does it too)"
     else
         NB_ON_AT=$(( $(mono) + 10 )); log "the Bluetooth manager did not switch Bluetooth on - asked again in 10 s"
     fi
@@ -641,25 +666,29 @@ nb_look() {     # TALK: is a session of ours running? (TALK 1: the iPhone's Blue
         NB_OURS=0; nb_late
         [ "$NB_BACK" = 0 ] || NB_BACK_AT=$(( $(mono) + 20 ))
         if [ "$3" != 0 ]; then nb_due "an iPhone is on a cable" 0
+        elif [ "$BT_ON_DELAY" = 0 ]; then nb_due "the wireless CarPlay session has ended" 0      # (version 12)
         else nb_due "$BT_ON_DELAY s after the end of the wireless CarPlay session" $((BT_ON_DELAY + 1)); fi
         nb_tick
     fi
 }
 pause() {       # to the next look: CP_STEP seconds; while Bluetooth is off for a session of ours (or due on), the receiver every second
+    # (version 10) after a drop every 2 s; (version 12) not any more once only the slow restarts are left
+    pa_s=$CP_STEP; [ "$up" = 1 ] && [ "$lost_at" != 0 ] && [ "$rc_n" -lt "$CP_RECONNECT_MAX" ] && [ "$pa_s" -gt 2 ] && pa_s=2
     if [ "$NB_MINE" = 1 ] || [ -n "$NB_ON_AT" ]; then
         pk=1
-        while [ "$pk" -lt "$CP_STEP" ] && [ "$STOP" = 0 ]; do
+        while [ "$pk" -lt "$pa_s" ] && [ "$STOP" = 0 ]; do
             [ -n "$NACU_CP_NOSLEEP" ] || sleep 1
             NB_SUB=$pk
             [ -n "$NACU_CP_EACH_SUB" ] && "$NACU_CP_EACH_SUB" "$n" "$pk"
+            pa_o=$NB_OURS
             [ "$up" = 1 ] && nb_look "$bt"
             nb_tick
+            if [ "$pa_o" = 1 ] && [ "$NB_OURS" = 0 ]; then NB_SUB=0; return 0; fi      # (version 12) the session is over: the whole look at once
             pk=$((pk + 1))
         done
         [ -n "$NACU_CP_NOSLEEP" ] || sleep 1
         NB_SUB=0
     else
-        pa_s=$CP_STEP; [ "$up" = 1 ] && [ "$lost_at" != 0 ] && [ "$pa_s" -gt 2 ] && pa_s=2      # (version 10) after a drop
         [ -n "$NACU_CP_NOSLEEP" ] || sleep "$pa_s"
     fi
 }
@@ -679,10 +708,10 @@ STOP=0
 trap 'STOP=1' TERM INT
 trap '' HUP
 keep_start
-log "started (version 11): mdnsd restart at the hotspot start and for its group $([ "$CP_MDNSD_RESTART" = 1 ] && echo "on, at most $CP_RESTART_MAX" || echo off); after a dropped session $([ "$CP_RECONNECT" = 1 ] && echo "on, after $CP_RECONNECT_WAIT s, at most $CP_RECONNECT_MAX in a row with no session after them, not within $CP_BT_GRACE s after the iPhone is back on Bluetooth" || echo off); for a first session $([ "$CP_FIRST_WAIT" != 0 ] && echo "after $CP_FIRST_WAIT s, once" || echo off); restarts at least $CP_RESTART_GAP s apart; a look every $CP_STEP s"
-log "Bluetooth: $([ "$BT_OFF" = 1 ] && echo "off while a wireless CarPlay session of ours runs, on again $BT_ON_DELAY s after its end (an iPhone on a cable changes nothing)" || echo "left alone (BT_OFF=0 in the config)")"
+log "started (version 12): mdnsd restart at the hotspot start and for its group $([ "$CP_MDNSD_RESTART" = 1 ] && echo "on, at most $CP_RESTART_MAX" || echo off); after a dropped session $([ "$CP_RECONNECT" = 1 ] && echo "on, after $CP_RECONNECT_WAIT s, at most $CP_RECONNECT_MAX in a row with no session after them$([ "$CP_SLOW" = 0 ] || echo " and then one every $CP_SLOW s, at most $CP_SLOW_MAX"), not within $CP_BT_GRACE s after the iPhone is back on Bluetooth" || echo off); for a first session $([ "$CP_FIRST_WAIT" != 0 ] && echo "after $CP_FIRST_WAIT s, once" || echo off); restarts at least $CP_RESTART_GAP s apart; a look every $CP_STEP s"
+log "Bluetooth: $([ "$BT_OFF" = 1 ] && echo "off while a wireless CarPlay session of ours runs, on again $BT_WHEN after its end (an iPhone on a cable changes nothing)" || echo "left alone (BT_OFF=0 in the config)")"
 log "several devices: $([ "$CP_OWNER" = 1 ] && echo "CarPlay stays with the one that has it, its place is kept $CP_HOLD s after a drop" || echo "any phone may take CarPlay (CP_OWNER=0 in the config)")"
-up=0; n=0; bt=0; lost_at=0; sess=0; ap_n=0
+up=0; n=0; bt=0; lost_at=0; sess=0; ap_t=0; rc_n=0
 rm -f "$CPBUSY"; ow_clear        # left by a watcher that did not stop cleanly
 if [ -e "$NBMARK" ]; then NB_MINE=1; nb_due "a watcher that did not stop cleanly had switched it off" 0; nb_tick; fi
 while [ "$STOP" = 0 ]; do
@@ -690,13 +719,15 @@ while [ "$STOP" = 0 ]; do
     [ -n "$NACU_CP_EACH" ] && "$NACU_CP_EACH" "$n"
     nb_tick
     track_tick
-    # (version 10) iwconfig asks the chip itself: once in 12 looks only while a session runs here
-    ap_n=$((ap_n + 1)); lk_t=$(mono)
-    if [ "$up" = 1 ] && [ "$sess" = 1 ] && [ "$ap_n" -lt 12 ]; then ap_m=Master; else ap_n=0; ap_m=$(ap_mode); fi
+    # (version 10) iwconfig asks the chip itself: once a minute only while a session runs here;
+    # (version 12) after a drop at most every 10 s, the first time 10 s after it
+    lk_t=$(mono)
+    if [ "$up" = 1 ] && { { [ "$sess" = 1 ] && [ $((lk_t - ap_t)) -lt 60 ]; } || { [ "$lost_at" != 0 ] && [ $((lk_t - ap_t)) -lt 10 ]; }; }; then ap_m=Master
+    else ap_m=$(ap_mode); ap_t=$(mono); fi
     if [ "$ap_m" = Master ] && unifi1_ipv4; then
         if [ "$up" = 0 ]; then
             up=1; have=0; restarts=0; last=0; said_busy=0; said_max=0; said_fail=0; fresh=0
-            sess=0; ever=0; drops=0; lost_at=0; rc_n=0; said_nodev=0; first_at=0; first_done=0; bt=0
+            sess=0; ever=0; drops=0; lost_at=0; rc_n=0; rc_s=0; said_slow=0; gave=0; again_at=0; said_nodev=0; first_at=0; first_done=0; bt=0
             bt_at=0; said_grace=0; aa=0; PEER=""; cable=0; usb=0; usb_at=0; said_usb=0; hold=0
             log "the hotspot is up"
         fi
@@ -748,7 +779,7 @@ while [ "$STOP" = 0 ]; do
             cable=0; log "the CarPlay session over the cable has ended"
             if [ "$sess" = 0 ] && [ -n "$PEER" ]; then
                 # a phone went from the hotspot to the cable and the cable is out now: back to the hotspot, as after a drop
-                K_NOW=1; lost_at=$now; said_nodev=0; said_grace=0; rc_n=0
+                K_NOW=1; lost_at=$now; said_nodev=0; said_grace=0; rc_n=0; rc_s=0; said_slow=0; gave=0
                 log "before it a phone had a wireless session in this hotspot - looked for again if it does not come back within $CP_RECONNECT_WAIT s"
             fi
         fi
@@ -757,18 +788,24 @@ while [ "$STOP" = 0 ]; do
                 sess=1; ever=1; said_busy=0
                 if [ "$lost_at" != 0 ]; then log "the CarPlay receiver has a connection again, $((now - lost_at)) s after the drop"
                 else log "the CarPlay receiver has a connection (a session starts or runs)"; fi
-                lost_at=0; said_nodev=0; said_grace=0; rc_n=0    # (version 4) the restarts in a row start afresh
+                lost_at=0; said_nodev=0; said_grace=0; rc_n=0; rc_s=0; said_slow=0; gave=0    # (version 4) the restarts in a row start afresh
             fi
         elif [ "$sess" = 1 ] && [ "$o" != 0 ]; then
             sess=0; log "the wireless CarPlay session has ended, one over the cable runs - no drop"
         elif [ "$sess" = 1 ]; then
-            K_NOW=1; sess=0; drops=$((drops + 1)); lost_at=$now; said_nodev=0; said_grace=0
+            K_NOW=1; sess=0; drops=$((drops + 1)); lost_at=$now; ap_t=$now; said_nodev=0; said_grace=0
             log "the CarPlay receiver has lost its connection (drop $drops in this hotspot; devices in the hotspot $(devices), the Bluetooth talk $(yesno "$bt"))$([ "$CP_RECONNECT" = 1 ] && echo " - mdnsd is restarted if no new one comes within $CP_RECONNECT_WAIT s")"
         elif [ "$bt_gone" = 1 ] && [ "$o" = 0 ]; then
             # (version 3) the Bluetooth talk ends when a session starts: with no connection seen, a
             # session came and went between two looks - or the iPhone left
             ever=1; drops=$((drops + 1)); lost_at=$now; said_nodev=0; said_grace=0
             log "the Bluetooth talk of the iPhone ended with no CarPlay session seen: a session shorter than the looks that dropped, or the iPhone left (drop $drops in this hotspot; devices in the hotspot $(devices))$([ "$CP_RECONNECT" = 1 ] && echo " - mdnsd is restarted if no session comes within $CP_RECONNECT_WAIT s")"
+        fi
+        # (version 12) the quick restarts are used up and an iPhone comes back on Bluetooth: they start afresh
+        if [ "$bt" = 1 ] && [ "$bt_at" = "$now" ] && [ "$c" = 0 ] && { [ "$gave" = 1 ] || { [ "$lost_at" != 0 ] && [ "$rc_n" -ge "$CP_RECONNECT_MAX" ]; }; } &&
+            [ "$CP_SLOW" != 0 ] && { [ "$again_at" = 0 ] || [ $((now - again_at)) -ge 120 ]; }; then
+            again_at=$now; lost_at=$now; rc_n=0; rc_s=0; said_slow=0; gave=0; said_nodev=0; said_grace=0
+            log "the iPhone is back on Bluetooth - looked for again as after a drop"
         fi
         # (version 5) the NAC's Bluetooth: off while a session of ours runs
         nb_look "$b"
@@ -806,12 +843,15 @@ while [ "$STOP" = 0 ]; do
         fi
         # 4. a dropped session that did not come back
         if [ "$CP_RECONNECT" = 1 ] && [ "$c" = 0 ] && [ "$lost_at" != 0 ] && { [ "$bt" = 1 ] || [ $((now - lost_at)) -ge "$CP_RECONNECT_WAIT" ]; }; then
-            if [ "$rc_n" -ge "$CP_RECONNECT_MAX" ]; then
+            if [ "$rc_n" -ge "$CP_RECONNECT_MAX" ] && { [ "$CP_SLOW" = 0 ] || [ "$rc_s" -ge "$CP_SLOW_MAX" ]; }; then
                 # (version 4) only once the last restart has had its time
                 if gap_ok; then
-                    log "!! no CarPlay session again after $rc_n restart(s) in a row since the last session - left alone until a session comes back"
-                    lost_at=0
+                    log "!! no CarPlay session again after $((rc_n + rc_s)) restart(s) in a row since the last session - left alone until a session comes back$([ "$CP_SLOW" = 0 ] || echo " or an iPhone comes back on Bluetooth")"
+                    lost_at=0; gave=1
                 fi
+            elif [ "$rc_n" -ge "$CP_RECONNECT_MAX" ] && [ $((now - last)) -lt "$CP_SLOW" ]; then
+                # (version 12) not given up: a restart every CP_SLOW seconds from now on
+                if [ "$said_slow" = 0 ] && gap_ok; then said_slow=1; log "no CarPlay session again after $rc_n restart(s) in a row - from now on one every $CP_SLOW s, at most $CP_SLOW_MAX, while the phone is there"; fi
             elif [ "$(devices)" = 0 ]; then
                 [ "$said_nodev" = 1 ] || { said_nodev=1; log "no device in the hotspot after the drop - nothing restarted while there is none"; }
             elif [ "$bt" = 0 ] && ! phone_here; then
@@ -824,8 +864,9 @@ while [ "$STOP" = 0 ]; do
             elif [ "$hold" = 1 ]; then      # (version 9)
                 [ "$said_usb" = 1 ] || { said_usb=1; log "the phone (or an adapter) is on the cable - it has $CP_USB_WAIT s to start CarPlay there, nothing is restarted in that time"; }
             elif gap_bt; then
-                rc_n=$((rc_n + 1))
-                mdnsd_restart "because no CarPlay session came back $((now - lost_at)) s after the drop (devices in the hotspot $(devices), the Bluetooth talk $(yesno "$bt"); restart $rc_n of at most $CP_RECONNECT_MAX in a row with no session) - the CarPlay service looks for the iPhone again"
+                if [ "$rc_n" -ge "$CP_RECONNECT_MAX" ]; then rc_s=$((rc_s + 1)); rc_w="slow restart $rc_s of at most $CP_SLOW_MAX"
+                else rc_n=$((rc_n + 1)); rc_w="restart $rc_n of at most $CP_RECONNECT_MAX in a row with no session"; fi
+                mdnsd_restart "because no CarPlay session came back $((now - lost_at)) s after the drop (devices in the hotspot $(devices), the Bluetooth talk $(yesno "$bt"); $rc_w) - the CarPlay service looks for the iPhone again"
             fi
         fi
         # 5. no first session though the iPhone is there

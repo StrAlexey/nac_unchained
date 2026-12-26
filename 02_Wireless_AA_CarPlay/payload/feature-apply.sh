@@ -1,6 +1,8 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 02 Wireless Android Auto / CarPlay - feature-apply.sh (version 8, 26.12:
+# NAC UNCHAINED - 02 Wireless Android Auto / CarPlay - feature-apply.sh (version 9, 26.12:
+# CP_STALL_WAIT=1 in the config: libnacu02ka.so in the CarPlay service, which then waits longer
+# for an iPhone that does not answer; version 8, 26.12:
 # the track of a wireless CarPlay session, CP_TRACK=1 in the config: one more library of ours
 # for the CarPlay service, libnacu02trk.so, on firmware 44.06.44.22; version 7, 23.12:
 # the CarPlay service of firmware 44.07.05.22 and 44.02.16.52 is known too;
@@ -77,6 +79,7 @@ CPUNIT=nacu-wireless-cp.service
 CPUNIT_DST=$SYSD/$CPUNIT
 CPUNIT_WANTS=$WANTSDIR/$CPUNIT
 TRKLIB=/opt/nac-unchained/features/$ID/libnacu02trk.so      # the track of a wireless session, in the CarPlay service (version 8)
+KALIB=/opt/nac-unchained/features/$ID/libnacu02ka.so        # the longer wait for a silent iPhone, in the CarPlay service (version 9)
 DIPO_EXE=$R/usr/bin/conn_DigitalIPodOut
 # the CarPlay service of firmware 44.07.33.32, 44.06.44.22, 44.07.05.22 and 44.02.16.52, in this order (only prelink differs: every function
 # and every place libnacu02dipo.so checks are the same) - libnacu02dipo.so knows only these
@@ -85,6 +88,7 @@ CPW_SWITCH=$R/tmp/nacu02-cpw.conf
 DIPO_SWITCH=$R/tmp/nacu02-dipo.conf
 CARPLAY=1
 CP_TRACK=1
+CP_STALL_WAIT=1
 changed=0; FAILS=0
 
 say() { echo "$ID: $*"; }
@@ -129,8 +133,10 @@ track_here() { # can this NAC give the track of a wireless session? (version 8)
 }
 cp_on() {      # the parts, the switch files and the watcher of wireless CarPlay
     one_part "$PART_MMS" "$CPWLIB"
-    if track_here; then one_part "$PART_DIPO" "$(printf '%s\n%s' "$DIPOLIB" "$TRKLIB")"
-    else one_part "$PART_DIPO" "$DIPOLIB"; fi
+    co_l=$DIPOLIB
+    if track_here; then co_l=$(printf '%s\n%s' "$co_l" "$TRKLIB"); fi
+    if [ "$CP_STALL_WAIT" != 0 ] && [ -f "$D/libnacu02ka.so" ]; then co_l=$(printf '%s\n%s' "$co_l" "$KALIB"); fi
+    one_part "$PART_DIPO" "$co_l"
     [ -f "$CPW_SWITCH" ] || printf '# NAC UNCHAINED 02 - wireless CarPlay: our library in the media service\non=1\n' > "$CPW_SWITCH" 2>/dev/null
     [ -f "$DIPO_SWITCH" ] || printf '# NAC UNCHAINED 02 - wireless CarPlay: our library in the CarPlay service\non=1\ndev=cea_iap_comm\n' > "$DIPO_SWITCH" 2>/dev/null
 }
@@ -195,6 +201,7 @@ if [ "$1" = "--status" ]; then
     say "    parts $(present "$PART_MMS") / $(present "$PART_DIPO"); watcher unit $(present "$CPUNIT_DST"), enabled: $(present "$CPUNIT_WANTS"); switch files $(present "$CPW_SWITCH") / $(present "$DIPO_SWITCH")"
     say "    program files $(present "$D/libnacu02cpw.so") / $(present "$D/libnacu02dipo.so") / $(present "$D/wireless-cp-run.sh")"
     say "    the track over the hotspot: $(if [ "$CP_TRACK" = 0 ]; then echo "switched off (CP_TRACK=0)"; elif track_here; then echo "on"; else echo "not on this NAC (files missing or another firmware)"; fi)"
+    say "    the longer wait for a silent iPhone: $(if [ "$CP_STALL_WAIT" = 0 ]; then echo "switched off (CP_STALL_WAIT=0)"; elif [ -f "$D/libnacu02ka.so" ]; then echo "on"; else echo "libnacu02ka.so is missing"; fi)"
     if [ -z "$R" ]; then
         p=""
         for q in /proc/[0-9]*; do [ "$(cat "$q/comm" 2>/dev/null)" = conn_AndroidAut ] && { p=${q##*/}; break; }; done

@@ -1,6 +1,7 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 02 Wireless Android Auto / CarPlay - check-clean.sh (version 7, 26.12:
+# NAC UNCHAINED - 02 Wireless Android Auto / CarPlay - check-clean.sh (version 8, 26.12:
+# also libnacu02ka.so, the longer wait for a silent iPhone; version 7, 26.12:
 # also the two libraries for the track of a wireless CarPlay session; version 6, 14.12:
 # also the four firewall rules of the CarPlay watcher for the hotspot; version 5, 04.12:
 # wireless CarPlay is part of the feature - its parts of the shared LD_PRELOAD lists of the
@@ -151,7 +152,7 @@ done
 if [ -z "$d" ]; then
     info "the CarPlay service does not run now - its libraries not checked"
 else
-    dl=$(for q in $d; do grep -o -E 'libnacu02(dipo|trk)\.so' "/proc/$q/maps" 2>/dev/null; done | sort -u | tr '\n' ' ')
+    dl=$(for q in $d; do grep -o -E 'libnacu02(dipo|trk|ka)\.so' "/proc/$q/maps" 2>/dev/null; done | sort -u | tr '\n' ' ')
     if [ -z "$dl" ]; then ok "the CarPlay service (pid$d) has no library of 02 (wireless CarPlay)"
     else left "the CarPlay service (pid$d) still has: $dl- gone after the reboot"; fi
 fi

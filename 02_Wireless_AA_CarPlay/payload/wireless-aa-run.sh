@@ -1,6 +1,10 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 02 Wireless Android Auto - wireless-aa-run.sh (version 14,
+# NAC UNCHAINED - 02 Wireless Android Auto - wireless-aa-run.sh (version 15,
+# 26.12: the mark of an Android Auto phone is taken away while CarPlay runs or
+# its place is kept. Version 14 did not look at the hotspot then, so the mark of
+# a phone long gone stayed and held up the restart that brings CarPlay back;
+# version 14,
 # 26.12 (a Peugeot 508): while CarPlay runs, or its place is kept
 # (/tmp/nacu02-cp-busy, or a connection to its receiver), the hotspot is not
 # asked for its devices and no phone is dialled - every 2 s and every 30 s for
@@ -959,6 +963,8 @@ while :; do
         if ! nac_started; then
             :                                   # the NAC is still starting: nobody is asked anything
         elif cp_busy; then                      # (version 14) CarPlay runs: the hotspot and the phones in it are left alone
+            # (version 15) nobody is dialled now, so no Android Auto can be starting: nothing for the CarPlay watcher to wait for
+            if [ -e "$AAPHONE" ]; then AAIP=""; rm -f "$AAPHONE" && log "CarPlay has the hotspot - the mark of the Android Auto phone is taken away until it takes our connection again"; fi
             [ "$said" = carplay ] || { log "CarPlay runs - the devices in the hotspot are not asked for Android Auto until it has ended"; said=carplay; }
         elif busy_other; then
             [ "$said" = cable ] || { log "the service has another phone (on a cable?) - leaving it alone"; said=cable; }

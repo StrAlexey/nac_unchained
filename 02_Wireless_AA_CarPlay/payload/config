@@ -66,6 +66,9 @@ PORT=5277
 # switches Bluetooth on again; a session that still runs gets it switched off
 # again at the next look.
 # BT_OFF=0: Bluetooth is left alone.
+# After a wireless CarPlay session it is switched on again at once (CarPlay
+# watcher version 12): the iPhone finds its way back over Bluetooth. BT_ON_DELAY
+# set here counts for both.
 #BT_OFF=1
 #BT_ON_DELAY=3
 
@@ -103,6 +106,12 @@ CARPLAY=1
 #CP_RECONNECT=1
 #CP_RECONNECT_WAIT=10
 #CP_RECONNECT_MAX=3
+# After those CP_RECONNECT_MAX quick ones it goes on with one restart every CP_SLOW
+# seconds, at most CP_SLOW_MAX, while the phone is there; an iPhone that comes back
+# on Bluetooth starts the quick ones afresh (version 12). CP_SLOW=0: left alone
+# after the quick ones, as before.
+#CP_SLOW=60
+#CP_SLOW_MAX=10
 #CP_BT_GRACE=3
 #CP_FIRST_WAIT=60
 # An iPhone or an adapter plugged into the USB port has CP_USB_WAIT seconds to
@@ -132,3 +141,11 @@ CARPLAY=1
 # CARPLAY above) and a reboot; of CP_TRACK_COVER: a restart of nacu-wireless-cp.
 #CP_TRACK=1
 #CP_TRACK_COVER=1
+# The Wi-Fi chip of the NAC sometimes stands still for 10 seconds. The CarPlay
+# service of the NAC gives a silent iPhone 9-12 seconds and then ends the session.
+# CP_STALL_WAIT=1 (also when this line is missing): it waits 18-21 seconds, so the
+# picture stands still and may go on. The price: an iPhone that really left is
+# noticed about 9 seconds later. Who ended a session is noted in
+# /tmp/nacu02-cplink.log. CP_STALL_WAIT=0: as the factory has it. After a change:
+# feature-apply.sh (see CARPLAY above) and a reboot.
+#CP_STALL_WAIT=1
