@@ -4,9 +4,8 @@ This file describes everything this fork has on top of [Omelnyk55/nac_unchained]
 
 - [At a glance](#at-a-glance)
 - [What moved into upstream v1.6](#what-moved-into-upstream-v16)
-- [Dropped: CarPlay at 60 pictures per second](#dropped-carplay-at-60-pictures-per-second)
+- [Dropped: the hotspot at the start, CarPlay at 60 pictures per second](#dropped-the-hotspot-at-the-start-carplay-at-60-pictures-per-second)
 - [Feature 02: wireless CarPlay after a drop](#feature-02-wireless-carplay-after-a-drop)
-- [Feature 11: the hotspot comes up by itself](#feature-11-the-hotspot-comes-up-by-itself)
 - [Feature 06: settings for a Peugeot 508](#feature-06-settings-for-a-peugeot-508)
 - [Feature 09: all 8 themes without telecoding](#feature-09-all-8-themes-without-telecoding)
 - [All installers: the reboot](#all-installers-the-reboot)
@@ -22,7 +21,6 @@ This file describes everything this fork has on top of [Omelnyk55/nac_unchained]
 
 | Change | Why |
 |---|---|
-| Feature 11 switches the NAC's hotspot on after every start | it had to be done by hand in the menu before each drive |
 | 02 restarts CarPlay only for the phone that lost its session, and keeps its log over a restart | a laptop in the hotspot or an unplugged adapter was enough for a restart |
 | 02 keeps CarPlay for the device that has it; the others in the hotspot get the Wi-Fi only | the hotspot is also there for a laptop or a second phone |
 | 02 shows the track and cover of wireless CarPlay in the Music app and on the instrument cluster (44.06.44.22) | without a cable the NAC never asked the iPhone for them |
@@ -34,7 +32,7 @@ This file describes everything this fork has on top of [Omelnyk55/nac_unchained]
 | The boot hook reports failures and keeps the newer half of its log | it always said "success", and emptied the log when it grew |
 | Removal restores the factory file times; every `check-clean.sh` has a real exit code | so a program, not only a person, can tell that nothing is left |
 
-Apart from 11 and these changes in 02, 06 and 09, the features do in the car exactly what they do in upstream.
+Apart from these changes in 02, 06 and 09, the features do in the car exactly what they do in upstream.
 
 ## What moved into upstream v1.6
 
@@ -51,13 +49,16 @@ Upstream's 10 also has `AA_TRACK_TEXT`, which this fork never had: Android Auto 
 
 **Old copies on a NAC are replaced automatically.** The installer of 10 removes the old 10 and 12 (upstream does this). The installer of 05 in this fork removes the old 11 in the same way: its own undo puts the factory byte back, then 05 writes its own.
 
-## Dropped: CarPlay at 60 pictures per second
+## Dropped: the hotspot at the start, CarPlay at 60 pictures per second
 
-Until 26.12.2026 this fork had a feature 11 (before 24.12: 13) that asked the iPhone for 60 pictures per second instead of 30, on 44.06.44.22. It is gone, and its number belongs to the hotspot at the start now.
+This fork has no features 11, 12 and 13 any more. Until 26.12.2026 it had two of its own under these numbers.
 
-**Why.** No gain was ever measured. Upstream's author writes that CarPlay does not give more than 30, about 25 in his tests. Feature 06 tells the iPhone 25 for the main screen anyway (`CARPLAY_MAIN_FPS`), which overrides the 60.
+| Was | Why it is gone |
+|---|---|
+| **The hotspot at the start** (12, for some hours 11): switched the NAC's hotspot on after every start | the NAC remembers a hotspot that was switched on in its menu, and brings it up by itself after a start. In the menu the switch alone starts nothing: after it, OK has to be pressed twice |
+| **CarPlay at 60 pictures per second** (13, then 11): asked the iPhone for 60 instead of 30 | no gain was ever measured. Upstream's author writes that CarPlay does not give more than 30, about 25 in his tests. Feature 06 tells the iPhone 25 for the main screen anyway (`CARPLAY_MAIN_FPS`), which overrides the 60 |
 
-**A NAC that still has it:** installing 11 from here undoes it first and puts the factory byte back. Without the hotspot: `sh uninstall-all.sh 11` does only that. 05 keeps knowing its own place in the CarPlay library with that byte too, so the two can still be removed in any order.
+**A NAC that still has them:** `sh uninstall-all.sh 11 12 13` removes what is there of them. The folders are not in this copy, so each is undone by the script it brought along: the service of the hotspot goes, the CarPlay library gets its factory byte back. If a feature cannot be undone it stays, marked `DISABLED`, and the next start tries again. After that switch the hotspot on in the NAC's menu once. 05 keeps knowing its own place in the CarPlay library with the byte of the 60 too, so the two can be removed in any order.
 
 ## Feature 02: wireless CarPlay after a drop
 
@@ -113,22 +114,6 @@ Over a cable the NAC's `ipod-player` asks the iPhone for title, artist, album an
 
 - While CarPlay runs or its place is kept, the hotspot is not asked for its devices every 2 seconds, and no phone in it is asked for Android Auto. The CarPlay watcher asks the chip for its state once a minute instead of every 5 seconds.
 - The NAC restarts its Wi-Fi chip by itself when it hangs. If it then came back as a client of a home network, 02 left the hotspot off. Now it switches the client off and the hotspot on again. `AP_RETURN_CLIENT=0`: as before.
-
-## Feature 11: the hotspot comes up by itself
-
-**Why.** Wireless Android Auto and CarPlay need the NAC's own hotspot. Feature 02 only brought it back after the NAC had restarted its Wi-Fi chip, not after a normal start.
-
-**How it works.** A service (`nacu-hotspot.service`) does this once with every start and ends. It does not wait for a fixed time or for the end of the whole start-up (about 80 seconds). It begins when the NAC's Wi-Fi manager reports that it is on (state 25). With Wi-Fi off that manager is not even started, so then it begins when the NAC's Internet application has run for 10 seconds. The end of the start-up (`/run/luc_startup_finished`) is only the fallback. When the hotspot has been off for 10 seconds, it makes the call the NAC's menu makes (`ApEnable`). If there is no hotspot 20 seconds later, it calls again, 3 times at most.
-
-- **Once for each start.** A hotspot you switch off in the menu stays off until the next start.
-- **Never together with the Wi-Fi client.** Both at once broke the Wi-Fi module on upstream's bench. If the NAC's client of a home network is on, it is switched off first, and the hotspot follows once the client has been down for about 3 seconds. The client is switched off through connman (`Powered`), as the menu does. The Wi-Fi manager's own `Disable` does not work for this: after it the manager accepts `ApEnable` but starts no hotspot (seen in a car).
-- **The Wi-Fi service must be on.** With Wi-Fi off (state 26 of the Wi-Fi manager, or the manager not running at all) the hotspot does not start. The script then calls `Enable` first, waits for state 25 and goes on as above. The screen may show for a moment that a connection was lost.
-- **The NAC then no longer joins a home network by itself** after a start. `HOTSPOT_CLIENT=0` in the `config` brings the old rule back: with the client on the hotspot stays off.
-- It gives up after 180 seconds and writes the reason to `/tmp/nacu11-hotspot.log`.
-
-**From 02 to 12 to 11.** On 24.12 this was a part of 02 in this fork (`AP_AUTOSTART`). It is a feature of its own now, so that everyone can choose. The way it works did not change. Updating 02 alone takes it away: install 11 to keep it. 11 works without 02 too, and 02 without 11 behaves as in upstream: the hotspot is switched on in the menu. On 25.12 it was number 12, since 26.12 it is 11: the installer keeps the settings of the old 12, removes it and takes its place, also when the old one was switched off.
-
-**Switch it off:** remove 11, or put a file `DISABLED` in its folder and run its `feature-apply.sh`.
 
 ## Feature 06: settings for a Peugeot 508
 
@@ -213,7 +198,7 @@ That is why the output now appears at the end and not line by line. The logs are
 
 ## What was checked, and what was not
 
-**Numbers in the tables below:** until 26.12.2026, "11" (before 24.12: 13) is the dropped CarPlay at 60 pictures per second, and "12" is the hotspot at the start, which is 11 now.
+**Numbers in the tables below:** "11" (before 24.12: 13) is the dropped CarPlay at 60 pictures per second, "12" the dropped hotspot at the start. Neither is part of this fork any more; the checks of 11, 12 and 13 are kept as a record.
 
 Checked on a PC, with the scripts running under the unit's own shell on the real files of firmware **44.06.44.22**:
 
@@ -258,6 +243,7 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 | The full round again after these changes: every feature alone, 03, 05 and 11 in 18 orders, all together over v1.5, v1.6 and two older states of this fork and back to v1.6, 8 kills while writing, full disk, dropped connection, second run | passed; going back to v1.6 leaves one line in v1.6's own `check-clean.sh`, on the emulated unit also with v1.6 alone |
 | After the merge of upstream `bee584f` (03 version 3.17, 06 version 15): 03, 05, 06 and 11 alone, 3 mixed orders of 03, 05 and 11, all features together, over v1.5, v1.6 and the state before the merge, back to v1.6, `CARPLAY_WIDTH` 1920 and 1912 back and forth | passed, with the same line in v1.6's own `check-clean.sh` |
 | After the merge of upstream `243e08b` (03 version 3.18, 06 version 16): 03 and 06 alone, one mixed order of 03, 05 and 11, all features together, over v1.6 and over the state before the merge; upstream's `CARPLAY_BWB_OFF` on, off and removed together with 02; the two 508 settings of 06; a line in the config of 06 that cannot be used | everything installs, survives a repeated boot and removes to the stock files. 02's and 03's libraries share the preload list of the CarPlay service. A bad line is named, the other settings stay. Emulated unit only, not tested in the car |
+| 11 to 13 gone (26.12): `uninstall-all.sh` with no folder for them, over the state before with both (the hotspot switched off, and with all other features), over the hotspot as 11, both alone, through the dialog, an old one that cannot be undone, numbers that are not installed. Emulated unit | the old ones go by their own undo, the byte is 30 again, the others stay, a repeated boot changes nothing, factory files after removal; one that cannot be undone stays, is reported, and the exit code is 1 |
 | 09: switch off and on, reinstall, a damaged copy | the copy is removed, made again or repaired as expected; 4 bytes differ from the factory library |
 | 09 on the bench, a car with only themes 1 and 2 coded | the running interface gives the menu 8 themes; with the old version 2 |
 | 09 on the car's NAC: the functions of the changed settings library, run apart from the interface with 5 sets of cluster themes | a theme the cluster has goes to both, any other to the NAC only; the cluster gets its first theme |
@@ -266,7 +252,8 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 
 **Not checked:**
 
-- **The hotspot at the start and 09 ran in one car** (Peugeot 508, NAC 44.06.44.22, 24.12.2026). The hotspot, still as a part of 02, came on by itself 64 seconds after a restart in which the NAC had joined a network. The way with Wi-Fi off from the start was only tested in this form against a stand-in for the Wi-Fi manager, and a cold start was not tried. As a feature of its own (still number 12) it came on in the same car on 26.12, 70 seconds after a restart, again with the client on. Under the number 11 it has not run in a car. 09: the owner confirmed the themes on the screen.
+- **09 ran in one car** (Peugeot 508, NAC 44.06.44.22, 24.12.2026): the owner confirmed the themes on the screen.
+- **The hotspot after a start:** that the NAC brings it up by itself is the owner's observation in one car (Peugeot 508, 44.06.44.22). It has not been recorded in a log yet.
 - **02 in the car.** A second iPhone in the hotspot and the return of the hotspot after a restart of the chip have not been seen in a car yet. The shorter way back after a drop was seen three times: 18 seconds after a drop of its own, 12 and 18 seconds after restarts of the CarPlay service made for a test (24 and 62 seconds with version 9). Whether the chip stands still less often with less traffic is not known: it also ran for 9 minutes without a pause with the old version. Why the NAC refuses to switch Bluetooth off is not known.
 - **The longer wait and watcher version 12 have not run in a car yet.** That the NAC's own limit is what ended the sessions there is likely, not proven: the new log is to show it. How long an iPhone itself puts up with silence is not known; it was more than 10 seconds.
 - **The track without a cable** has not been tried after a restart of the NAC, together with an iPhone on the cable, or without feature 10. The Wi-Fi chip stood still with it and without it; whether covers make that more frequent has not been measured over a longer drive.
@@ -280,7 +267,7 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 
 Follow [Updating from an older version](README.md#updating-from-an-older-version): reinstall **every** feature you have from this folder. Your settings are kept.
 
-Coming from an earlier state of this fork, with 10, 11 or 12 installed: install **05 and 10**. They remove the old features and take their place. If your 02 switched the hotspot on by itself, or you had the hotspot as 12: install **11**. It also removes CarPlay at 60 pictures per second (11 or 13), which is no longer here; `sh uninstall-all.sh 11` removes that without installing anything. Your switches in the `config` of the old 10, 11 and 12 are not carried over.
+Coming from an earlier state of this fork: `sh uninstall-all.sh` lists what is installed. Remove `12-hotspot-autostart`, `11-hotspot-autostart`, `11-carplay-60fps` and `13-carplay-60fps` there (`sh uninstall-all.sh 11 12 13`); they are not part of this version. The older `10-carplay-cluster-info`, `11-carplay-drag` and `12-carplay-cover` go by themselves when you install **05 and 10**: do that first, then the removal. Your switches in the `config` of the old ones are not carried over. If your 02 switched the hotspot on by itself (24.12), switch it on in the NAC's menu once.
 
 ## Every changed file
 
@@ -288,12 +275,11 @@ Compared with upstream (commit `243e08b`):
 
 | Files | Change |
 |---|---|
-| `11_Hotspot_AutoStart/` | new feature |
 | `_framework/hold.sh` | new: hang-up protection and the lock |
 | `_framework/boot-apply.sh`, `_framework/nac-unchained.service` | exit code, log, `ExecStart=-` |
 | `_framework/uninstall-framework.sh` | also deletes leftover `*.new` files |
 | `install-all.sh`, `uninstall-all.sh` | hang-up protection, one lock for the whole run, a line with the result |
-| `install-all.sh`, `uninstall-all.sh` | the numbers of old features: `12-hotspot-autostart`, `11-carplay-60fps` and `13-carplay-60fps` are removed with 11, `12-carplay-cover` is part of 10 |
+| `uninstall-all.sh` | removes an installed feature that this copy has no folder for, by its own undo; `12-carplay-cover` counts as part of 10 |
 | `install.sh`, `uninstall.sh` of 01–10 | hang-up protection and the lock; 05 also replaces an old `11-carplay-drag` |
 | `check-clean.sh` of 02, 04, 05, 06, 07, 08 | exit code; 05 also knows the byte of the dropped 60 pictures per second and accepts a missing `/dev/input` |
 | `payload/feature-apply.sh` of 02, 03, 05, 06, 08, 09 | see the sections above |

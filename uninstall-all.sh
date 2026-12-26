@@ -12,6 +12,8 @@
 # The uninstallers are told not to ask for a reboot and get no input at all, so
 # none of them can stop the next one; ONE reboot question comes at the end.
 # The names come from about.txt in the feature folders next to this script.
+# An installed feature that this copy of the project no longer has (11 to 13 of
+# this fork) is removed by the undo it brought along: its own feature-apply.sh.
 # Exit code: 0 when every uninstaller that ran succeeded (also when nothing was
 # chosen), 1 otherwise.
 # NACU_ROOT is only for tests on a PC (empty on the NAC); there the reboot
@@ -65,7 +67,7 @@ show_list() {
         [ -n "$sl_i" ] && printf '      %s\n' "$sl_i"
         sl_d=$(folder_of "$sl_n")
         if [ -z "$sl_d" ] || [ ! -f "${sl_d}uninstall.sh" ]; then
-            printf '      !! no uninstall.sh for it in this copy of the project\n'
+            printf '      not part of this version any more: its own undo removes it\n'
         fi
     done
     echo
@@ -96,9 +98,29 @@ choose() {     # asks for the numbers -> SEL (in the order of the list); 1 = not
     done
 }
 
-# the numbers of the installed features, in order (older names: 12-hotspot-autostart is 11 now, 13-carplay-60fps
-# is no longer in this fork, 12-carplay-cover is part of 10: the uninstallers of 11 and 10 take them too)
-ALL=$(ls "$BASE/features" 2>/dev/null | sed 's/^12-hotspot-autostart$/11-hotspot-autostart/; s/^13-carplay-60fps$/11-carplay-60fps/; s/^12-carplay-cover$/10-carplay-cover/' | grep '^[0-9][0-9]-' | cut -c1-2 | sort -u | tr '\n' ' ')
+# the features NN-... that this copy has no folder for: undone with what they brought along, each by itself.
+# One that cannot be undone stays, marked DISABLED: the boot hook tries again at every start.
+remove_gone() {
+    rg_rc=0
+    [ -n "$R" ] || mount -o remount,rw / 2>/dev/null
+    for rg_d in "$BASE/features/$1"-*/; do
+        [ -d "$rg_d" ] || continue
+        rg_n=$(basename "$rg_d")
+        if [ -f "${rg_d}feature-apply.sh" ] && touch "${rg_d}DISABLED" && sh "${rg_d}feature-apply.sh" &&
+           rm -rf "${BASE:?}/features/${rg_n:?}" && [ ! -e "$BASE/features/$rg_n" ]; then
+            say "$rg_n removed: it is not part of this version any more"
+        else
+            say "!! $rg_n could not be undone - see the lines above"; rg_rc=1
+        fi
+    done
+    systemctl daemon-reload 2>/dev/null
+    sync
+    [ ! -f "$HERE/_framework/uninstall-framework.sh" ] || sh "$HERE/_framework/uninstall-framework.sh" || rg_rc=1
+    return $rg_rc
+}
+
+# the numbers of the installed features, in order (12-carplay-cover is part of 10: its uninstaller takes it too)
+ALL=$(ls "$BASE/features" 2>/dev/null | sed 's/^12-carplay-cover$/10-carplay-cover/' | grep '^[0-9][0-9]-' | cut -c1-2 | sort -u | tr '\n' ' ')
 
 if [ $# -eq 0 ]; then
     if [ -z "$ALL" ]; then
@@ -135,7 +157,16 @@ rm -f "${NACU_TMP:-/tmp}"/nacu-*-uninstall.log "${NACU_TMP:-/tmp}/nacu-uninstall
 rc=0; DONE=""; FAILED=""; CHECKS=""
 for n in "$@"; do
     d=$(folder_of "$n")
-    if [ -z "$d" ] || [ ! -f "${d}uninstall.sh" ]; then
+    if [ -z "$d" ] && [ -n "$(installed_id "$n")" ]; then
+        echo
+        say "===== removing $(installed_id "$n")"
+        if remove_gone "$n"; then DONE="$DONE $n"; else FAILED="$FAILED $n"; rc=1; fi
+        continue
+    fi
+    if [ -z "$d" ]; then
+        say "feature $n: not installed, and not part of this version - nothing to remove"; continue
+    fi
+    if [ ! -f "${d}uninstall.sh" ]; then
         say "feature $n: no uninstall.sh in this copy"; rc=1; continue
     fi
     b=$(basename "$d")

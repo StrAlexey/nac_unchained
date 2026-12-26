@@ -8,7 +8,6 @@ The features are installed on the NAC's working file system and survive reboots.
 
 This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained), in step with its v1.6. It adds:
 
-- feature **11**: the NAC's hotspot comes on by itself after every start;
 - **02**: wireless CarPlay gets through more pauses of the Wi-Fi chip and comes back after a drop, belongs to one device, and shows the track and cover (44.06.44.22);
 - **06** has settings for a Peugeot 508 and Waze, **09** shows all 8 themes without telecoding (44.06.44.22);
 - installers that finish even if the connection drops, and do not run two at a time.
@@ -39,8 +38,7 @@ You do not have to uninstall anything first, and your settings are kept. If you 
 ## What's new
 
 - **This fork, on top of v1.6** (details: [FORK_CHANGES.md](FORK_CHANGES.md))
-  - **11 (new):** the NAC's hotspot comes up by itself after every start; the NAC's own Wi-Fi client is switched off for it. It was number 12 in this fork for two days; the installer takes over.
-  - **Dropped:** CarPlay at 60 pictures per second (11, before 13). No gain was ever measured. Installing 11 removes it from the NAC.
+  - **Dropped:** the hotspot at the start (11, before 12): the NAC remembers a hotspot switched on in its menu and brings it up by itself. CarPlay at 60 pictures per second (11, before 13): no gain was ever measured. If you have one of them: `sh uninstall-all.sh 11 12 13` removes what is there of them.
   - **02, wireless CarPlay:**
     - The NAC waits 18–21 seconds for a silent iPhone instead of 9–12, so a 10-second pause of the Wi-Fi chip should no longer end the session. Not tried in a car yet.
     - After a drop CarPlay is looked for again until it is back, and the service is restarted only for the phone that had the session.
@@ -101,11 +99,9 @@ You do not have to uninstall anything first, and your settings are kept. If you 
 | 08 | `08_Rear_Camera_Tweaks` | the rear camera on the whole wide screen, sharper, 25 frames per second. Only for VP1 so far (rear camera only!) |
 | 09 | `09_Themes_Menus` | **Peugeot ONLY!** Themes 3 and 5 swapped; new themes 7 SAPPHIRE and 8 CASHMERE (adapted from DS). With firmware 44.06.44.22 the menu shows all 8 themes; with the others, first make sure that you telecoded all 8 ambiances! |
 | 10 | `10_Misc_Stuff` | small things, each with its own switch: CarPlay track and cover on the instrument cluster, a cover that changes with the track, Android Auto track text on old clusters |
-| 11 | `11_Hotspot_AutoStart` | the NAC's own Wi-Fi hotspot comes on by itself after every start |
 
 - **04 and 06 are alternatives:** both put a map on the instrument cluster, so they are never installed together.
 - **06 asks for the cluster type during installation:** CIROCCO or Visteon.
-- **11 is made for 02,** but works without it. The NAC cannot be a hotspot and a client of a home network at once, so 11 switches the client off: the NAC no longer joins your home network by itself. `HOTSPOT_CLIENT=0` in its `config` leaves the client on, and then the hotspot stays off. A hotspot you switch off in the menu stays off until the next start.
 
 ## Requirements
 

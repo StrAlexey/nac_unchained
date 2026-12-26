@@ -6,7 +6,7 @@ Android Auto and CarPlay without a cable, over the NAC's own Wi-Fi hotspot. Inst
 
 This feature works, but with trade-offs. Read them before installing.
 
-- **The NAC must be a Wi-Fi hotspot.** The phone connects to the NAC's own hotspot. The hotspot is switched on from the NAC's menu; feature 11 does it by itself after every start. The feature does not work while the NAC is connected to another Wi-Fi network as a client.
+- **The NAC must be a Wi-Fi hotspot.** The phone connects to the NAC's own hotspot. The hotspot is switched on in the NAC's menu: turn the switch, then press OK twice; the switch alone starts nothing. The NAC remembers it and brings the hotspot up by itself after the next start. The feature does not work while the NAC is connected to another Wi-Fi network as a client.
 - **Android Auto needs the head unit server on the phone.** Wireless Android Auto works only when the phone runs its head unit server. Enable it in Android Auto's developer settings ("Start head unit server").
 - **Bluetooth is switched off during a wireless session.** Wi-Fi and Bluetooth share one radio chip in the NAC. With Bluetooth on, a wireless Android Auto or CarPlay session lags badly and drops. So the feature switches the NAC's Bluetooth off when a wireless session starts and back on after it ends: at once after CarPlay, about 3 seconds later after Android Auto.
 - **CarPlay belongs to one device.** The one that has it keeps it: an iPhone or an adapter on the cable, or the first phone in the hotspot. Other phones and laptops can use the hotspot meanwhile, but get no CarPlay. After a drop the place is kept for 60 seconds. `CP_OWNER=0` in the `config` switches this off.
