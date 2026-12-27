@@ -6,10 +6,10 @@ The features are installed on the NAC's working file system and survive reboots.
 
 ## What this fork adds
 
-This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained), in step with its v1.6. It adds:
+This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained), in step with its v2.0. It adds:
 
-- **02**: wireless CarPlay gets through more pauses of the Wi-Fi chip and comes back after a drop, belongs to one device, and shows the track and cover (44.06.44.22);
-- **06** has settings for a Peugeot 508 and Waze, **09** shows all 8 themes without telecoding (44.06.44.22);
+- **02**: wireless CarPlay waits for Bluetooth at the start, comes back after a drop, belongs to one device, and shows the track and cover (44.06.44.22);
+- **06** has two more settings for a Peugeot 508, **09** shows all 8 themes without telecoding (44.06.44.22);
 - installers that finish even if the connection drops, and do not run two at a time.
 
 What was changed, why, and what was and was not checked: **[FORK_CHANGES.md](FORK_CHANGES.md)**.
@@ -33,25 +33,51 @@ For example, if you add 10 from v1.6 but keep 06 from v1.5, the CarPlay maneuver
 2. Run `sh install-all.sh` as described in [Installation](#installation). Enter the numbers of **all** features marked `[installed]`, plus any new ones you want.
 3. Reboot.
 
-You do not have to uninstall anything first, and your settings are kept. If you already have 06, just press Enter when it asks about the cluster: 1 or 2 would replace your settings.
+You do not have to uninstall anything first, and your settings are kept. If you already have 06, just press Enter when it asks which base fits the car: any other answer replaces your settings, and the numbers 1 and 2 mean other cars than in v1.6.
+
+**Going back to an older release?** First remove the features with the `uninstall-all.sh` of the release that is installed now. An older one does not know the newer parts and would leave them on the NAC. Removing a feature also deletes its `config`: copy it first if you want to keep your settings.
 
 ## What's new
 
-- **This fork, on top of v1.6** (details: [FORK_CHANGES.md](FORK_CHANGES.md))
-  - **Dropped:** the hotspot at the start (11, before 12): the NAC remembers a hotspot switched on in its menu and brings it up by itself. CarPlay at 60 pictures per second (11, before 13): no gain was ever measured. If you have one of them: `sh uninstall-all.sh 11 12 13` removes what is there of them.
+- **This fork, on top of v2.0** (details: [FORK_CHANGES.md](FORK_CHANGES.md))
+  - **Our changed files are packed too:** `pack-fork.bin` next to the untouched `pack.bin` of v2.0. The installer opens both on the NAC by itself.
   - **02, wireless CarPlay:**
-    - The NAC waits 18–21 seconds for a silent iPhone instead of 9–12, so a 10-second pause of the Wi-Fi chip should no longer end the session. Not tried in a car yet.
+    - CarPlay opens on the hotspot only once the iPhone is on Bluetooth. Before, it sometimes did not come up at the start of the NAC.
     - After a drop CarPlay is looked for again until it is back, and the service is restarted only for the phone that had the session.
     - CarPlay belongs to one device; other phones and laptops in the hotspot get the Wi-Fi only.
     - Title, artist, album and cover in the Music app and on the instrument cluster. Firmware 44.06.44.22 only.
+    - The NAC waits 18–21 seconds for a silent iPhone instead of 9–12. This is a second line behind v2.0's cure for the Wi-Fi freezes.
     - The hotspot also comes back after the NAC restarted its Wi-Fi chip as a client of a home network. The log survives a restart of the NAC.
-  - **06:** `base=508` and `base=508-waze` for a Peugeot 508.
+  - **06:** two more settings for a Peugeot 508, from before v2.0. Try v2.0's `CIROCCO-508` first.
   - **09:** the menu shows all 8 themes, also those not coded in the car. The instrument cluster stays on its first theme when it does not have the chosen one. Firmware 44.06.44.22 only.
   - **All features:** a dropped connection no longer cuts an install or uninstall in the middle, and two of them cannot run at once.
   - **03, 05:** after removal the restored factory library also has its factory time, in any order of removal.
   - **02, 04, 05, 06, 07, 08:** `check-clean.sh` ends with exit code 1 when something is left.
-  - **02, 06, 08, 09:** a feature that is not installed no longer says "run install.sh again".
   - **Boot hook:** reports a failure by its exit code and keeps the newer half of a grown log instead of emptying it.
+  - Features 11, 12 and 13 of earlier states of this fork are gone. `sh uninstall-all.sh 11 12 13` removes what is there of them.
+- **v2.0**
+  - **06, the phone's map on the cluster:**
+    - **The CarPlay map is drawn about three times faster.** The picture is the same, the NAC's processor has less to do.
+    - **The maps fit the cluster of each car.** The installer reads their sizes from the NAC. Before, on cars other than the 3008, the small maps had a dark strip or a cut-off car marker ([issue 81](https://github.com/Omelnyk55/nac_unchained/issues/81), [issue 33](https://github.com/Omelnyk55/nac_unchained/issues/33)).
+    - **Ready-made settings for six cars:** 3008 and 5008 before and after the 2020 facelift, 508, C5 Aircross, 2008 and Corsa F. The installer shows the list. **The numbers 1 and 2 mean other settings than in v1.6:** press Enter to keep yours. More: [Settings for your car](06_AA_Proxy_Cluster_Map/README.md#settings-for-your-car).
+    - **New settings, the same for all three maps, for Android Auto and for CarPlay:** `PICTURE` for the margins, `CROP_…` for the part of the map, `SIZE_…` for its place on the cluster. Your old `config` goes on working. Every line with examples: [How the maps are set](06_AA_Proxy_Cluster_Map/README.md#how-the-maps-are-set).
+    - **A second cut while there is a route** (`CROP_FULL_ROUTE`, `CROP_WINDOW_ROUTE`): for added fine-tuning of your cluster map.
+    - A change of the CarPlay margins (`CARPLAY_PICTURE`) needs no reboot any more: run `feature-apply.sh` and connect the iPhone again.
+    - CarPlay maneuvers, the track title and the cover no longer freeze during a phone call (iPhone on a cable, [issue 66](https://github.com/Omelnyk55/nac_unchained/issues/66)).
+  - **02, wireless Android Auto and CarPlay:**
+    - **Freezes of the NAC's Wi-Fi should no longer end the session.** The Wi-Fi sometimes stood still for 10 seconds, and most sessions had ended by then. Now such a freeze ends after about 0.1 seconds.
+    - Now and then the first phone call ended a CarPlay session. Fixed.
+    - After a drop, the next CarPlay session sometimes ended after about 10 seconds ([issue 76](https://github.com/Omelnyk55/nac_unchained/issues/76)). Fixed. If you set `BT_OFF=0` because of this, set it back to `1`.
+  - **03, full screen:** four new switches for special cases, all off by default. How to use them: [Settings of 03](03_True_Fullscreen/README.md#settings).
+    - `AA_LOW_RES=1`: for phones that lag in full-screen Android Auto ([issue 27](https://github.com/Omelnyk55/nac_unchained/issues/27)).
+    - `CARPLAY_LOW_RES=1`: the same for iPhones that lag in CarPlay.
+    - `CARPLAY_WIDTH=1912`: for screens that show CarPlay 8 pixels too far to the right ([issue 12](https://github.com/Omelnyk55/nac_unchained/issues/12)).
+    - `CARPLAY_BWB_OFF=1`: for purple or green blocks over the map in CarPlay ([issue 21](https://github.com/Omelnyk55/nac_unchained/issues/21)). It may help, this is not proven yet.
+  - **03 and 06:** a line in the `config` that cannot be used is now named, and the rest of your settings still works. Before, one missing quote stopped everything: in 06 the map was gone, in 03 no change took effect.
+  - **08:** cars with two cameras, front and rear (VP2), are recognised now. The installer refuses there and changes nothing. Before, half of 08 still switched on: a small picture, no side panels, and on one car the whole screen froze in reverse ([issue 73](https://github.com/Omelnyk55/nac_unchained/issues/73)). If an older 08 is on such a car, remove it: `sh /var/temp/NAC_UNCHAINED/08_Rear_Camera_Tweaks/uninstall.sh`, then `reboot`. Nothing changes on cars with one camera.
+  - **10:** music album covers no longer pile up in the NAC's memory until the next reboot (`COVER_NO_LEAK`, on by default).
+  - Thanks for finding the causes and trying fixes in their own cars: [PierreBebawy](https://github.com/PierreBebawy), [Legioner23](https://github.com/Legioner23) and [romainmrnt](https://github.com/romainmrnt). And to the owners who shared the settings and photos of their cars: issues [22](https://github.com/Omelnyk55/nac_unchained/issues/22), [67](https://github.com/Omelnyk55/nac_unchained/issues/67) and [81](https://github.com/Omelnyk55/nac_unchained/issues/81).
+  - **The files of all features are packed now,** one `pack.bin` in each folder. You install and remove exactly as before: the installer unpacks them on the NAC by itself.
 - **v1.6**
   - **Two more firmware versions,** 44.07.05.22 and 44.02.16.52, for all features. Checked on a PC, not yet on a live NAC.
   - **10 (new):** small improvements for the phone's music, each with its own switch:
@@ -96,16 +122,16 @@ You do not have to uninstall anything first, and your settings are kept. If you 
 | 05 | `05_Speed_And_Touch` | twice the frame rate, instant touch, Android Auto at 60 frames per second, the CarPlay map can be dragged with a finger |
 | 06 | `06_AA_Proxy_Cluster_Map` | AA and Carplay own navigation picture on the instrument cluster. A killer feature: the most sought-after 'Google Maps on the cluster' |
 | 07 | `07_Debloating` | less CPU load: five engineering diagnostics services do not start |
-| 08 | `08_Rear_Camera_Tweaks` | the rear camera on the whole wide screen, sharper, 25 frames per second. Only for VP1 so far (rear camera only!) |
+| 08 | `08_Rear_Camera_Tweaks` | the rear camera on the whole wide screen, sharper, 25 frames per second. Only for cars with one rear camera (VP1). On a car with two cameras, front and rear (VP2), it does not install and leaves the factory picture as it is |
 | 09 | `09_Themes_Menus` | **Peugeot ONLY!** Themes 3 and 5 swapped; new themes 7 SAPPHIRE and 8 CASHMERE (adapted from DS). With firmware 44.06.44.22 the menu shows all 8 themes; with the others, first make sure that you telecoded all 8 ambiances! |
-| 10 | `10_Misc_Stuff` | small things, each with its own switch: CarPlay track and cover on the instrument cluster, a cover that changes with the track, Android Auto track text on old clusters |
+| 10 | `10_Misc_Stuff` | small things, each with its own switch: CarPlay track and cover on the instrument cluster, a cover that changes with the track, Android Auto track text on old clusters, covers that no longer pile up in memory |
 
 - **04 and 06 are alternatives:** both put a map on the instrument cluster, so they are never installed together.
-- **06 asks for the cluster type during installation:** CIROCCO or Visteon.
+- **06 asks for your car during installation:** there are [ready-made settings for six cars](06_AA_Proxy_Cluster_Map/README.md#settings-for-your-car). If yours is not in the list, press Enter.
 
 ## Requirements
 
-- NAC Wave 4 with firmware **44.07.33.32**, **44.07.05.22**, **44.06.44.22** or **44.02.16.52**. New versions will be added in due course.
+- NAC Wave 4 with firmware **44.07.33.32**, **44.07.05.22**, **44.06.44.22** or **44.02.16.52**. New versions will be added in due course. On any other firmware the installers stop and change nothing.
 - A root shell on the NAC. You all know how to get one, so we won't cover it here ;)
 - A way to copy files to the NAC: FTP, a USB stick, etc.
 
@@ -113,7 +139,7 @@ You do not have to uninstall anything first, and your settings are kept. If you 
 
 Already have an older version? Read [Updating](#updating-from-an-older-version) first.
 
-1. Copy the **whole** project folder to the NAC as `/var/temp/NAC_UNCHAINED`. A single feature folder will not install without the `_framework` folder next to it.
+1. Copy the **whole** project folder to the NAC as `/var/temp/NAC_UNCHAINED`. A single feature folder will not install without the `_framework` folder next to it. Over FTP use binary mode: a damaged `pack.bin` is refused. You can change the settings before installing too: `payload/config` in the folder of a feature is a plain text file.
 2. Open a shell on the NAC and go to that folder:
    ```
    cd /var/temp/NAC_UNCHAINED
@@ -169,15 +195,15 @@ sh uninstall-all.sh
 
 ## KNOWN ISSUES
 
-- **02:** CarPlay is *very* laggy and occasionally reboots Wifi chip. Even AA may crash the Wifi, but very seldom in comparison (some progress achieved!).
+- **02:** CarPlay can still be laggy, the NAC's Wi-Fi is 2.4 GHz only. The freezes that rebooted the Wifi chip should be gone in v2.0 (big progress achieved!). If your session still drops, please tell me.
 - **06:** CarPlay still needs some love (hate it) — really laggy stuff (some progress achieved!).
-- **06:** No wireless AA/CP dongles for you (so far)! But some seem to work with AA normally.
+- **06:** No wireless AA/CP dongles for you (so far)! But some seem to work with AA normally. If CarPlay through a dongle is small or does not start, [switch the map from the iPhone off](06_AA_Proxy_Cluster_Map/README.md#12-carplay-through-a-wireless-adapter).
 - **08:** does not show full screen for CityPark.
 
 ## Important
 
 - **LF line endings only.** Scripts, udev rules and systemd units must have LF line endings. `.gitattributes` turns off line-ending conversion in Git. The installers also strip CR on the NAC.
-- **Use at your own risk.** The features were tested on a bench and in a car with firmware 44.07.33.32. With 44.06.44.22, features 02, 03 and 05 to 09 of v1.5 run in a Peugeot 2008 ([owner's report](https://github.com/Omelnyk55/nac_unchained/issues/20)). 44.07.05.22 and 44.02.16.52 were only checked on a PC, on the files of those versions. The installer shows the version it found and asks before it installs. There is no warranty (see the licence).
+- **Use at your own risk.** The features were tested on a bench and in a car with firmware 44.07.33.32. With 44.06.44.22, features 02, 03 and 05 to 09 of v1.5 run in a Peugeot 2008 ([owner's report](https://github.com/Omelnyk55/nac_unchained/issues/20)). With 44.07.05.22, v1.6 runs in a Peugeot 208 ([owner's report](https://github.com/Omelnyk55/nac_unchained/issues/71)). 44.02.16.52 was only checked on a PC, on the files of that version. The installer shows the version it found and asks before it installs. There is no warranty (see the licence).
 - **Do not mix features from different authors!** E.g. if you want to install a fullscreen feature from one author and the cluster map from here — don't. There is no way to predict how they will work together.
 
 ## Licence
@@ -189,7 +215,7 @@ sh uninstall-all.sh
 - installing for payment;
 - use in paid products or services.
 
-Some files in `payload` (QML, theme images) are modified copies of the NAC's factory files. Rights to the factory material belong to their owners and are not covered by this licence.
+Some of the packed files (QML, theme images) are modified copies of the NAC's factory files. Rights to the factory material belong to their owners and are not covered by this licence.
 
 ## Support the project
 

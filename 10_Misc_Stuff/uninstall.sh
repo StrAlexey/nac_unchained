@@ -19,6 +19,19 @@ BASE=$R/opt/nac-unchained
 FEAT=$BASE/features/10-misc-stuff
 ASK=1; [ "$1" = "--no-reboot" ] && ASK=0
 say() { echo "[NAC UNCHAINED/10] $*"; }
+# payload/ of this folder may be packed into pack.bin: it is opened (_framework/open.sh, into the RAM, gone when this
+# script ends) only when a script of the installation is missing and the one of this folder is needed. $SRC is the
+# folder to take it from; when the pack cannot be opened, the lines below say what could not be copied
+SRC=$HERE; SRC_ASKED=0
+open_src() {
+    [ "$SRC_ASKED" = 0 ] || return 0
+    SRC_ASKED=1
+    [ -f "$HERE/pack.bin" ] || return 0
+    [ -f "$ROOT/_framework/open.sh" ] || { say "note: _framework/open.sh not found - copy the whole NAC_UNCHAINED folder"; return 0; }
+    . "$ROOT/_framework/open.sh"
+    nacu_open "$HERE" || say "note: $NACU_OPEN_WHY"
+    return 0
+}
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
 # from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
@@ -29,8 +42,9 @@ mount -o remount,rw /
 # a damaged installation (no feature-apply.sh there): undo with the one from this folder
 # (whole or not at all; without DISABLED it would apply the feature again instead of undoing it)
 if [ ! -f "$FEAT/feature-apply.sh" ]; then
-    mkdir -p "$FEAT" && cp "$HERE/payload/feature-apply.sh" "$FEAT/new" && sed -i 's/\r$//' "$FEAT/new" &&
-        sed 's/\r$//' "$HERE/payload/feature-apply.sh" | cmp -s - "$FEAT/new" && mv -f "$FEAT/new" "$FEAT/feature-apply.sh" ||
+    open_src
+    mkdir -p "$FEAT" && cp "$SRC/payload/feature-apply.sh" "$FEAT/new" && sed -i 's/\r$//' "$FEAT/new" &&
+        sed 's/\r$//' "$SRC/payload/feature-apply.sh" | cmp -s - "$FEAT/new" && mv -f "$FEAT/new" "$FEAT/feature-apply.sh" ||
         { rm -f "${FEAT:?}/new"; rmdir "$FEAT" 2>/dev/null
           say "!! cannot copy feature-apply.sh to $FEAT (no room in /opt?) - nothing was undone, 10 stays as it is."; exit 1; }
 fi

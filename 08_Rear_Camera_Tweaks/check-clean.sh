@@ -46,6 +46,13 @@ absent() {   # absent <path> <what it is>
 bound() { awk -v p="$QPATH" '$5 == p { f = 1 } END { exit !f }' "${1:-/proc/self/mountinfo}" 2>/dev/null; }
 
 [ "$(id -u)" = 0 ] || { echo "run as root"; exit 1; }
+# payload/ of this folder may be packed into pack.bin: then it is opened into a folder in the RAM, which goes when this
+# script ends (_framework/open.sh), and $SRC is that folder. Without pack.bin $SRC is this folder itself
+SRC=$HERE
+if [ -f "$HERE/pack.bin" ] && [ -f "$PKG/_framework/open.sh" ]; then
+    . "$PKG/_framework/open.sh"
+    nacu_open "$HERE" || echo "note: $NACU_OPEN_WHY"
+fi
 {
 echo "NAC UNCHAINED / 08 - traces of feature 08 on this NAC, $(date '+%Y-%m-%d %H:%M:%S') (read-only)"
 echo "== files"
@@ -86,15 +93,15 @@ else
 fi
 STOCKLIST=""; FWL=""; bads=""; nl=0
 for l in $LISTS; do                # the list whose parkaid's five files fit this NAC
-    [ -f "$HERE/payload/${l%%:*}" ] || continue
+    [ -f "$SRC/payload/${l%%:*}" ] || continue
     nl=$((nl + 1))
     bad=""
     while read -r s f; do
         [ -n "$f" ] || continue
         [ "$f" = "$QPATH" ] && continue
         [ "$(md5 "$f")" = "$s" ] || bad="$bad$f "
-    done < "$HERE/payload/${l%%:*}"
-    if [ -z "$bad" ]; then STOCKLIST=$HERE/payload/${l%%:*}; FWL=${l#*:}; break; fi
+    done < "$SRC/payload/${l%%:*}"
+    if [ -z "$bad" ]; then STOCKLIST=$SRC/payload/${l%%:*}; FWL=${l#*:}; break; fi
     bads="$bads ${l#*:}: $bad;"
 done
 if [ "$nl" = 0 ]; then

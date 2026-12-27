@@ -1,6 +1,7 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 02 Wireless Android Auto - uninstaller (version 3, 22.12: an
+# NAC UNCHAINED - 02 Wireless Android Auto - uninstaller (version 4, 25.12: also
+# nacu02-bus, its service and its log; version 3, 22.12: an
 # undo that cannot start - no room in /opt - is said; version 2, 22.11: a
 # framework without preload-sync.sh is put back for the undo; version 1, 21.11)
 # Run as root ON THE NAC:   sh 02_Wireless_AA_CarPlay/uninstall.sh [--no-reboot]
@@ -24,6 +25,19 @@ BASE=$R/opt/nac-unchained
 FEAT=$BASE/features/02-wireless-aa
 ASK=1; [ "$1" = "--no-reboot" ] && ASK=0
 say() { echo "[NAC UNCHAINED/02] $*"; }
+# payload/ of this folder may be packed into pack.bin: it is opened (_framework/open.sh, into the RAM, gone when this
+# script ends) only when a script of the installation is missing and the one of this folder is needed. $SRC is the
+# folder to take it from; when the pack cannot be opened, the lines below say what could not be copied
+SRC=$HERE; SRC_ASKED=0
+open_src() {
+    [ "$SRC_ASKED" = 0 ] || return 0
+    SRC_ASKED=1
+    [ -f "$HERE/pack.bin" ] || return 0
+    [ -f "$ROOT/_framework/open.sh" ] || { say "note: _framework/open.sh not found - copy the whole NAC_UNCHAINED folder"; return 0; }
+    . "$ROOT/_framework/open.sh"
+    nacu_open "$HERE" || say "note: $NACU_OPEN_WHY"
+    return 0
+}
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
 # from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
@@ -34,16 +48,19 @@ mount -o remount,rw /
 # a damaged installation (no feature-apply.sh there): undo with the one from this folder
 # (whole or not at all: a cut one would run here and at every boot)
 if [ ! -f "$FEAT/feature-apply.sh" ]; then
-    mkdir -p "$FEAT" && cp "$HERE/payload/feature-apply.sh" "$FEAT/new" && sed -i 's/\r$//' "$FEAT/new" &&
-        sed 's/\r$//' "$HERE/payload/feature-apply.sh" | cmp -s - "$FEAT/new" && mv -f "$FEAT/new" "$FEAT/feature-apply.sh" ||
+    open_src
+    mkdir -p "$FEAT" && cp "$SRC/payload/feature-apply.sh" "$FEAT/new" && sed -i 's/\r$//' "$FEAT/new" &&
+        sed 's/\r$//' "$SRC/payload/feature-apply.sh" | cmp -s - "$FEAT/new" && mv -f "$FEAT/new" "$FEAT/feature-apply.sh" ||
         { rm -f "${FEAT:?}/new"; rmdir "$FEAT" 2>/dev/null
           say "!! cannot copy feature-apply.sh to $FEAT (no room in /opt?) - nothing was undone, 02 stays as it is."; exit 1; }
 fi
 # these two only take our firewall rules out at once (the rules are in the RAM: a reboot does it too) - without room for
 # them the undo goes on
 for s in wireless-cp-run.sh wireless-aa-run.sh; do
-    if [ -f "$FEAT/$s" ] || [ ! -f "$HERE/payload/$s" ]; then continue; fi
-    cp "$HERE/payload/$s" "$FEAT/new" && sed -i 's/\r$//' "$FEAT/new" && sed 's/\r$//' "$HERE/payload/$s" | cmp -s - "$FEAT/new" &&
+    [ -f "$FEAT/$s" ] && continue
+    open_src
+    [ -f "$SRC/payload/$s" ] || continue
+    cp "$SRC/payload/$s" "$FEAT/new" && sed -i 's/\r$//' "$FEAT/new" && sed 's/\r$//' "$SRC/payload/$s" | cmp -s - "$FEAT/new" &&
         mv -f "$FEAT/new" "$FEAT/$s" || { rm -f "${FEAT:?}/new"; say "note: no room for $s in $FEAT - our firewall rules go with the reboot"; }
 done
 # ... and one whose framework lost preload-sync.sh while the shared list still names our
@@ -72,6 +89,7 @@ rm -f "$R/var/temp/nacu02-wireless.log" "$R/var/temp/nacu02-wireless.log.1" "$R/
 rm -f "$R/tmp/nacu02-wireless-aa.log" "$R/tmp/nacu02-wireless-aa.log.new" "$R/tmp/nacu02-wireless-cp.log" "$R/tmp/nacu02-wireless-cp.log.new"
 rm -f "$R/tmp/nacu02-track.log" "$R/tmp/nacu02-track.log.new" "$R/tmp/nacu02-trk.on" "$R/tmp/nacu02-trkp.log" "$R/tmp/nacu02-trkp.log.old" "$R/tmp/nacu02-cplink.log"
 rm -f "$R/var/lib/mms/nacu_track.db" "$R/var/lib/mms/nacu_track.db-journal"      # what the media service keeps of our player, as of every phone
+rm -f "$R/tmp/nacu02-bus.log"
 say "feature removed"
 # the shared LD_PRELOAD list once more, now surely without anything of 02
 if [ -f "$BASE/preload-sync.sh" ]; then

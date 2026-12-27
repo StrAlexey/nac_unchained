@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 03 True fullscreen - installer (version 3.18)
+# NAC UNCHAINED - 03 True fullscreen - installer (version 3.19)
 # Run as root ON THE NAC, from the copied NAC_UNCHAINED folder:
 #     sh 03_True_Fullscreen/install.sh [--reset] [--no-reboot]
 # Safe to run again; upgrades versions 1 and 2 (their changes are undone) and
@@ -27,8 +27,17 @@ say() { echo "[NAC UNCHAINED/03] $*"; }
 die() { echo "[NAC UNCHAINED/03] ERROR: $*" >&2; exit 1; }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
-[ -f "$HERE/payload/feature-apply.sh" ] || die "payload/ not found next to install.sh"
-[ -s "$HERE/bin/libnacu03cpvpu.so" ] || die "bin/libnacu03cpvpu.so not found next to install.sh - copy the whole NAC_UNCHAINED folder"
+# bin/ and payload/ of this folder may be packed into pack.bin (a file an owner may change or replace lies next to
+# it): then they are opened into a folder in the RAM, which goes when this script ends (_framework/open.sh), and $SRC is
+# that folder. Without pack.bin $SRC is this folder itself
+SRC=$HERE
+if [ -f "$HERE/pack.bin" ]; then
+    [ -f "$ROOT/_framework/open.sh" ] || die "_framework/open.sh not found - copy the whole NAC_UNCHAINED folder"
+    . "$ROOT/_framework/open.sh"
+    nacu_open "$HERE" || die "$NACU_OPEN_WHY. Nothing installed."
+fi
+[ -f "$SRC/payload/feature-apply.sh" ] || die "payload/ not found next to install.sh"
+[ -s "$SRC/bin/libnacu03cpvpu.so" ] || die "bin/libnacu03cpvpu.so not found next to install.sh - copy the whole NAC_UNCHAINED folder"
 [ -f "$ROOT/_framework/install-framework.sh" ] || die "_framework/ not found - copy the whole NAC_UNCHAINED folder"
 [ -f "$R/usr/bin/conn_AndroidAutoProjection.out" ] || die "Android Auto service not found on this NAC"
 
@@ -44,7 +53,7 @@ if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_ho
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
-for f in "$HERE"/payload/*; do
+for f in "$SRC"/payload/*; do
     n=$(basename "$f")
     if [ -f "$FEAT/$n" ] && [ "$RESET" = 0 ]; then
         case "$n" in
@@ -68,12 +77,14 @@ for f in "$HERE"/payload/*; do
 done
 # the library for CARPLAY_BWB_OFF=1, byte for byte (the loop above takes carriage returns out: for texts only)
 to=${FEAT:?}/libnacu03cpvpu.so
-cp "$HERE/bin/libnacu03cpvpu.so" "$to.new" && cmp -s "$HERE/bin/libnacu03cpvpu.so" "$to.new" && chmod 644 "$to.new" && mv -f "$to.new" "$to" ||
+cp "$SRC/bin/libnacu03cpvpu.so" "$to.new" && cmp -s "$SRC/bin/libnacu03cpvpu.so" "$to.new" && chmod 644 "$to.new" && mv -f "$to.new" "$to" ||
     { rm -f "$to.new"; die "cannot copy libnacu03cpvpu.so (no room in /opt?)"; }
 chmod 755 "$FEAT/feature-apply.sh" "$FEAT/projection-watch.sh"
 rm -f "$FEAT/dlt-filter.txt" "$FEAT/dlt-filter-carplay.txt"     # the watcher of versions up to 3.8 read the DLT log
-# a config kept from an older version has no line for a switch that came later: its default stands anyway - the line makes it visible
-config_plus() { awk '{ sub(/\r$/, ""); print }' "$FEAT/config"; echo "# $3"; echo "$1=$2"; }      # (awk ends the last line too)
+# a config kept from an older version has no line for a switch that came later: its default stands anyway - the line makes it visible.
+# It goes in right after CONFIG_VERSION=3, above the lines of the user: the last of two lines counts, and one of theirs with a
+# mistake in it (feature-apply.sh names it) must count as soon as it is put right
+config_plus() { awk -v c="# $3" -v l="$1=$2" '{ sub(/\r$/, ""); print } !d && /^CONFIG_VERSION=3/ { print c; print l; d = 1 }' "$FEAT/config"; }      # (awk ends the last line too)
 add_switch() {   # NAME DEFAULT COMMENT
     grep -q "^[[:space:]]*$1=" "$FEAT/config" && return
     if config_plus "$@" > "$FEAT/config.new" && config_plus "$@" | cmp -s - "$FEAT/config.new" && mv -f "$FEAT/config.new" "$FEAT/config"; then
@@ -94,7 +105,7 @@ systemctl try-restart nacu-projection-watch.service 2>/dev/null   # a running wa
 sync
 sh "$FEAT/feature-apply.sh" --status
 
-if [ "$rc" != 0 ]; then
+if [ "$rc" != 0 ] && [ "$rc" != 3 ]; then     # 3: only something in the config is not used - said at the end
     say "!! NOT INSTALLED COMPLETELY - see the lines with !! above."
     say "!! What failed was left as it was; a reboot does not help it."
     say "!! Where it says \"reboot to apply\" above, that change takes effect only after a reboot."
@@ -104,6 +115,12 @@ fi
 say "done. A REBOOT is needed: the patched programs and panels load at start-up."
 say "after the reboot: connect Android Auto or the iPhone (CarPlay); screenshot: sh 03_True_Fullscreen/shot.sh"
 say "undo: sh 03_True_Fullscreen/uninstall.sh"
+if [ "$rc" = 3 ]; then
+    say "!! 03 is installed and works, but something in your settings is not used - see the lines with !! above."
+    say "!! Put it right in $FEAT/config, run"
+    say "!!   sh $FEAT/feature-apply.sh"
+    say "!! (it says what is still wrong), then reboot."
+fi
 nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/03] Reboot the NAC now? [y/N] "

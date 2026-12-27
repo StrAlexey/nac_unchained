@@ -1,10 +1,10 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 10 Misc Stuff - check-clean.sh (version 2, 23.12.2026)
+# NAC UNCHAINED - 10 Misc Stuff - check-clean.sh (version 3, 24.12.2026)
 # READ-ONLY: does feature 10 leave anything on this NAC? Run as root after
 # uninstall.sh and a reboot (or any time - it only reports):
 #     sh 10_Misc_Stuff/check-clean.sh
-# - the four places in /usr/bin/ExportController, /usr/bin/ExportProtocol and
+# - the five places in /usr/bin/ExportController, /usr/bin/ExportProtocol and
 #   /usr/lib/libiap.so: the stock bytes there (asked from this folder's own
 #   payload/feature-apply.sh --status); the three files against the emergency
 #   copies: the same bytes, mode, owner and time;
@@ -33,11 +33,18 @@ lsl() { ls -ld "$1" 2>/dev/null | awk '{ print $1, $3, $4 }'; }       # permissi
 lst() { ls -ld "$1" 2>/dev/null | awk '{ print $6, $7, $8 }'; }       # date
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || { echo "run as root"; exit 1; }
-[ -f "$HERE/payload/feature-apply.sh" ] || { echo "payload/feature-apply.sh not found next to check-clean.sh - copy the whole NAC_UNCHAINED folder"; exit 1; }
+# payload/ of this folder may be packed into pack.bin: then it is opened into a folder in the RAM, which goes when this
+# script ends (_framework/open.sh), and $SRC is that folder. Without pack.bin $SRC is this folder itself
+SRC=$HERE
+if [ -f "$HERE/pack.bin" ] && [ -f "$PKG/_framework/open.sh" ]; then
+    . "$PKG/_framework/open.sh"
+    nacu_open "$HERE" || echo "note: $NACU_OPEN_WHY"
+fi
+[ -f "$SRC/payload/feature-apply.sh" ] || { echo "payload/feature-apply.sh not found next to check-clean.sh - copy the whole NAC_UNCHAINED folder"; exit 1; }
 {
 echo "NAC UNCHAINED / 10 - traces of feature 10 on this NAC, $(date '+%Y-%m-%d %H:%M:%S') (read-only)"
 echo "== files"
-sed 's/\r$//' "$HERE/payload/feature-apply.sh" > "$OUT.fa"; n=0
+sed 's/\r$//' "$SRC/payload/feature-apply.sh" > "$OUT.fa"; n=0
 while read -r w s t; do
     case "$s" in
         *:) n=$((n + 1))
@@ -51,7 +58,7 @@ done <<EOF
 $(sh "$OUT.fa" --status | grep '^10-misc-stuff:   ')
 EOF
 rm -f "$OUT.fa"
-[ "$n" = 4 ] || left "payload/feature-apply.sh told the state of $n of the 4 places - copy the whole NAC_UNCHAINED folder and run this again"
+[ "$n" = 5 ] || left "payload/feature-apply.sh told the state of $n of the 5 places - copy the whole NAC_UNCHAINED folder and run this again"
 for f in $FILES; do
     b=$BKP/${f##*/}
     [ -f "$b" ] || { info "$f: no emergency copy to compare with ($(lsl "$R$f"))"; continue; }

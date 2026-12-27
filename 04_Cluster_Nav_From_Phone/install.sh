@@ -43,14 +43,23 @@ copy_in() {     # copy_in FILE NAME: FILE of the package -> NAME of the feature 
 }
 copy_bin() {    # copy_bin NAME: a program or a library of bin/ -> the feature folder: whole or not at all
     cb_to=${FEAT:?}/$1
-    cp "$HERE/bin/$1" "$cb_to.new" && cmp -s "$HERE/bin/$1" "$cb_to.new" && mv -f "$cb_to.new" "$cb_to" ||
+    cp "$SRC/bin/$1" "$cb_to.new" && cmp -s "$SRC/bin/$1" "$cb_to.new" && mv -f "$cb_to.new" "$cb_to" ||
         { rm -f "$cb_to.new"; die "cannot copy $1 (no room in /opt?)"; }
 }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
-[ -f "$HERE/payload/feature-apply.sh" ] || die "payload/ not found next to install.sh"
-[ -f "$HERE/bin/nacu-clusternav" ] && [ -f "$HERE/bin/libnacu04aa.so" ] || die "bin/nacu-clusternav or bin/libnacu04aa.so missing"
-[ -f "$HERE/bin/libnacu04nomap.so" ] || die "bin/libnacu04nomap.so missing"
+# bin/ and payload/ of this folder may be packed into pack.bin (a file an owner may change or replace lies next to
+# it): then they are opened into a folder in the RAM, which goes when this script ends (_framework/open.sh), and $SRC is
+# that folder. Without pack.bin $SRC is this folder itself
+SRC=$HERE
+if [ -f "$HERE/pack.bin" ]; then
+    [ -f "$ROOT/_framework/open.sh" ] || die "_framework/open.sh not found - copy the whole NAC_UNCHAINED folder"
+    . "$ROOT/_framework/open.sh"
+    nacu_open "$HERE" || die "$NACU_OPEN_WHY. Nothing installed."
+fi
+[ -f "$SRC/payload/feature-apply.sh" ] || die "payload/ not found next to install.sh"
+[ -f "$SRC/bin/nacu-clusternav" ] && [ -f "$SRC/bin/libnacu04aa.so" ] || die "bin/nacu-clusternav or bin/libnacu04aa.so missing"
+[ -f "$SRC/bin/libnacu04nomap.so" ] || die "bin/libnacu04nomap.so missing"
 [ -f "$ROOT/_framework/install-framework.sh" ] && [ -f "$ROOT/_framework/preload-sync.sh" ] ||
     die "_framework/ (with preload-sync.sh) not found - copy the whole NAC_UNCHAINED folder"
 [ -f "$R/usr/bin/conn_AndroidAutoProjection.out" ] && [ -f "$R/etc/systemd/system/oip-pi-androidauto.service" ] ||
@@ -76,7 +85,7 @@ if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_ho
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
-for f in "$HERE"/payload/*; do
+for f in "$SRC"/payload/*; do
     n=$(basename "$f")
     if [ "$n" = config ] && [ -f "$FEAT/config" ] && [ "$RESET" = 0 ]; then
         if grep -q '^CONFIG_VERSION=1' "$FEAT/config"; then

@@ -1,6 +1,10 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 06 AA Proxy Cluster Map - installer (version 7, 24.12:
+# NAC UNCHAINED - 06 AA Proxy Cluster Map - installer (version 8, 26.12: the
+# sizes of this car's three maps on the cluster, read once from the running
+# navigation and written into the config as numbers; the question about the base
+# shows the bases that are in the folder bases/ now; the settings of the maps
+# have new names, a config of before stays and goes on working; version 7, 24.12:
 # something in the settings that is not used is said at the end and is no failed
 # installation; version 6, 22.12: every
 # file, our keys too, is written whole or not at all, compared; version 5, 21.12: the
@@ -36,19 +40,39 @@
 # is read, copied or written; the keys made here are our own.
 # Safe to run again (update / repair). Keeps your edited config
 # (/opt/nac-unchained/features/06-aa-cluster-map/config) and the keys made at
-# the first installation unless --reset.
-# The base (a ready config of the folder bases/): run from a terminal the
-# installer asks which - 1 = Base-Cirocco (the CIROCCO cluster: the picture in
-# the upper 354 rows of the cluster's frame), 2 = Base-Visteon (a cluster that
-# shows all 480 rows), just Enter = the config that is installed stays (the
-# first time: Base-Cirocco). Without a terminal it does not ask and does as
-# with just Enter (the folder bases/ is needed only when a base is asked for
-# or named). base=NAME (or --base NAME) names the base and nothing is
-# asked: cirocco, visteon, 508, 508-waze, 1...4, or a file name of bases/ without ".config"
-# (base1, base2, base3 - the older looks). install-all.sh asks the question
-# itself and hands the answer over in NACU_FEATURE_ANSWER. A base that is chosen
-# REPLACES the installed config; a config that is none of the package's bases
-# as they are (edited by hand) is kept next to it as config.before-base.
+# the first installation. --reset puts the common settings of payload/config in
+# place of the config (one that was edited is kept, as with a base, see below)
+# and makes new keys.
+# The base (a ready config for one car: the offsets and the cuts of the three
+# maps, their sizes come from the NAC): run from a terminal the installer shows
+# every *.config that is in the folder bases/ and asks which one. The list is
+# that folder and nothing else: a file that is put there is in it, one that is
+# taken away is not. The name is the name of the file, what is said of it stands
+# in the file (its line "# CAR: ..."), the number is its place among the names.
+# The answer is the number or the name; just Enter = the config that is installed
+# stays (the first time: the common settings of payload/config, for a car that is
+# not in the list). Without a terminal it does not ask and does as with just
+# Enter. base=NAME (or --base NAME) names the base and nothing is asked: a number
+# of the list or a name (CIROCCO-3008FL, base-cirocco-3008fl).
+# install-all.sh asks the question itself, with the list of about.txt (ASK_1,
+# ASK_2, ...; the bases as the package has them), and hands the answer over in
+# NACU_FEATURE_ANSWER: a number is that of about.txt then, it means the name that
+# stands there. A base that is chosen REPLACES the installed config; a config that
+# is none of the bases as they are (edited by hand) is kept next to it as
+# config.before-base.
+# A config of a version before 18 (its maps are set by SRC_FULL, FULL_HEIGHT,
+# SRC_WINDOW and EXTRA) stays with just Enter too and goes on working: one that
+# was fitted by hand gives the very picture it gave; one that is a base of ours
+# as we gave it is read as that base is now. A base that is chosen puts the new
+# file in place.
+# The size of the three maps on the cluster is a number of each car (800x354,
+# 366x260 and 366x300 on the 3008, others elsewhere). The NAC's navigation has it
+# in its memory: our display program reads it there (--car-sizes; it only reads).
+# It is kept in the feature folder, car-sizes, and written into the config where
+# SIZE_FULL, SIZE_WINDOW or SIZE_POPUP says auto, with a remark that tells so. A
+# number without that remark, or one that was changed since, is the owner's and
+# stays. When the numbers of the NAC are changed (a calibration telecoded), run
+# this installer again: it puts the new ones in place of those it wrote.
 # Independent of every other NAC UNCHAINED feature - except 04: 04 and 06 both
 # draw on the cluster, so only one of them can be installed (the user's
 # decision, 21.11). Uninstall 04 first.
@@ -86,7 +110,7 @@ copy_in() {     # copy_in FILE NAME: FILE of the package -> NAME of the feature 
 }
 copy_bin() {    # copy_bin NAME: a program or a library of bin/ -> the feature folder: whole or not at all
     cb_to=${FEAT:?}/$1
-    cp "$HERE/bin/$1" "$cb_to.new" && cmp -s "$HERE/bin/$1" "$cb_to.new" && mv -f "$cb_to.new" "$cb_to" ||
+    cp "$SRC/bin/$1" "$cb_to.new" && cmp -s "$SRC/bin/$1" "$cb_to.new" && mv -f "$cb_to.new" "$cb_to" ||
         { rm -f "$cb_to.new"; die "cannot copy $1 (no room in /opt?)"; }
 }
 findcmd() {     # NAME -> its full path; $PATH first, then the NAC's own PATH ("command -v" does not exist in the NAC's shell)
@@ -99,19 +123,87 @@ findcmd() {     # NAME -> its full path; $PATH first, then the NAC's own PATH ("
     IFS=$findcmd_ifs
     return 1
 }
-base_file() {   # NAME as it was typed (1, 2, cirocco, Base-Visteon, base3) -> the file of that base in the package; 1 = there is no such base
-    bf_n=$(printf '%s\n' "$1" | sed 's/[^!-~]//g' | tr 'A-Z' 'a-z')
-    case "$bf_n" in
-        1) bf_n=cirocco ;;
-        2) bf_n=visteon ;;
-        3) bf_n=508 ;;
-        4) bf_n=508-waze ;;
+car_sizes() {   # the sizes of this car's maps on the cluster -> car-sizes in the feature folder; not read: no failure, what is there stays
+    cz_to=${FEAT:?}/car-sizes
+    cz_said=$("$FEAT/nacu06-clustermap" --car-sizes 2>&1); cz_rc=$?
+    case "$cz_rc:$cz_said" in
+        "0:window "*" popup "*" full "*)
+            if echo "$cz_said" > "$cz_to.new" && [ "$(cat "$cz_to.new")" = "$cz_said" ] && chmod 644 "$cz_to.new" && mv -f "$cz_to.new" "$cz_to"; then
+                say "the sizes of this car's maps on the cluster, read from the NAC's navigation: $cz_said"
+                return 0
+            fi
+            rm -f "$cz_to.new"; cz_said="cannot write $cz_to (no room in /opt?)" ;;
     esac
-    case "$bf_n" in ""|*[!a-z0-9-]*) return 1 ;; esac       # letters, digits and "-" only: a name, never a path
-    for bf_f in "$HERE/bases/$bf_n.config" "$HERE/bases/base-$bf_n.config"; do
-        if [ -f "$bf_f" ]; then echo "$bf_f"; return 0; fi
+    say "the sizes of this car's maps on the cluster are not read from the NAC's navigation: $(printf '%s\n' "$cz_said" | head -n 1)"
+    if [ -s "$cz_to" ]; then say "  those of an earlier installation stay: $(cat "$cz_to")"
+    else say "  the maps are made as for the 3008 (800x354, 366x260, 366x300); run install.sh again when the NAC has fully started"; fi
+}
+sizes_auto() {  # CONFIG -> stdout: that config with auto again where sizes_in wrote the number and nobody has changed it since
+    sa_s="s/x/x/"
+    for sa_n in SIZE_FULL SIZE_WINDOW SIZE_POPUP; do
+        sa_v=$(sed -n "s/^$sa_n=.*  # auto: \([0-9]*,[0-9]*\) - .*/\1/p" "$1" | head -n 1)
+        [ -z "$sa_v" ] || sa_s="$sa_s;s/^$sa_n=$sa_v  *# auto: $sa_v - .*/$sa_n=auto/"
     done
-    return 1
+    sed "$sa_s" "$1"
+}
+sizes_in() {    # auto in the sizes of the config -> the numbers it stands for on this NAC, in the display program's own words. Not known
+                # or not written: auto stays, the maps are the same
+    si_f=${FEAT:?}/config
+    [ -s "$FEAT/car-sizes" ] || return 0
+    si_l=$("$FEAT/nacu06-clustermap" --auto --car-file "$FEAT/car-sizes" SIZE_FULL=auto SIZE_WINDOW=auto SIZE_POPUP=auto --layout 2>/dev/null) || return 0
+    si_s="s/x/x/"
+    for si_n in SIZE_FULL SIZE_WINDOW SIZE_POPUP; do
+        si_v=$(printf '%s\n' "$si_l" | sed -n "s/.* -> $si_n=\([0-9]*,[0-9]*\) (auto: .*/\1/p" | head -n 1)
+        case "$si_l" in
+            *"-> $si_n=$si_v (auto: the NAC names it)"*) si_w="this NAC names it" ;;
+            *"-> $si_n=$si_v (auto: as on the 3008 - the NAC names no size "*) si_w="as on the 3008, this NAC names no size" ;;
+            *) continue ;;
+        esac
+        si_s="$si_s;s/^$si_n=auto[[:space:]]*\$/$si_n=$si_v   # auto: $si_v - $si_w/"
+    done
+    sizes_auto "$si_f" | sed "$si_s" > "$si_f.new"
+    if cmp -s "$si_f" "$si_f.new"; then rm -f "$si_f.new"; return 0; fi
+    # whole or not at all: as many lines as before, and with auto in the place of these numbers the very same text
+    if [ -s "$si_f.new" ] && [ "$(wc -l < "$si_f.new")" = "$(wc -l < "$si_f")" ] && [ "$(sizes_auto "$si_f.new")" = "$(sizes_auto "$si_f")" ] &&
+            chmod 644 "$si_f.new" && sync && mv -f "$si_f.new" "$si_f"; then
+        say "the sizes are in $si_f as numbers now: $(sed -n 's/^\(SIZE_[A-Z]*=[0-9,]*\)  *# auto: .*/\1/p' "$si_f" | tr '\n' ' ')"
+    else
+        rm -f "$si_f.new"
+        say "the sizes could not be written into $si_f (no room in /opt?): it stays as it was; auto in it means the same sizes"
+    fi
+}
+base_list() {   # the bases: every *.config that is in the folder bases/ now, in the order of the names, a line for each:
+                # NUMBER|FILE|NAME - what it is. The name is that of the file, what it is stands in the file ("# CAR: ...")
+    bl_i=0
+    for bl_f in "$HERE"/bases/*.config; do
+        [ -f "$bl_f" ] || continue
+        bl_i=$((bl_i + 1)); bl_n=${bl_f##*/}; bl_n=${bl_n%.config}
+        bl_w=$(sed -n 's/\r$//;s/^# CAR: *//p' "$bl_f" | head -n 1)
+        printf '%s|%s|%s%s\n' "$bl_i" "$bl_f" "$(printf '%s\n' "${bl_n#base-}" | tr 'a-z' 'A-Z')" "${bl_w:+ - $bl_w}"
+    done
+}
+plain() {       # WORD -> small letters, without blanks and all that is not ASCII (over telnet a carriage return comes along)
+    printf '%s\n' "$1" | sed 's/[^!-~]//g' | tr 'A-Z' 'a-z'
+}
+base_file() {   # the answer as it was typed, a number of that list or a name (CIROCCO-508, base-cirocco-508) -> the file of
+                # the base; 1 = there is no such base. The number goes before a name that looks like one
+    bf_a=$(plain "$1"); bf_a=${bf_a%.config}; bf_a=${bf_a#base-}; bf_i=0; bf_r=""
+    for bf_f in "$HERE"/bases/*.config; do
+        [ -f "$bf_f" ] || continue
+        bf_i=$((bf_i + 1))
+        if [ "$bf_a" = "$bf_i" ]; then bf_r=$bf_f; break; fi
+        bf_n=$(plain "${bf_f##*/}"); bf_n=${bf_n%.config}
+        if [ "$bf_a" = "${bf_n#base-}" ] && [ -z "$bf_r" ]; then bf_r=$bf_f; fi
+    done
+    [ -n "$bf_a" ] && [ -n "$bf_r" ] && printf '%s\n' "$bf_r"
+}
+show_bases() {  # the list as it is seen: the number, the name, what it is
+    base_list | while IFS='|' read -r sb_n sb_f sb_w; do printf '  %2s = %s\n' "$sb_n" "$sb_w"; done
+}
+no_base() {     # ANSWER [where it comes from]: there is no such base - those that are there, and out
+    echo "[NAC UNCHAINED/06] these bases are there (the number or the name names one):" >&2
+    show_bases >&2
+    die "there is no base \"$1\"${2:+ ($2)} - nothing was changed"
 }
 makekeys() {    # DIR: our own authority and the key for our certificate, with the NAC's openssl command
     mk_d=$1
@@ -146,11 +238,20 @@ makekeys() {    # DIR: our own authority and the key for our certificate, with t
 }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
-[ -f "$HERE/payload/feature-apply.sh" ] && [ -f "$HERE/payload/cluster-run.sh" ] || die "payload/ not found next to install.sh"
+# bin/ and payload/ of this folder may be packed into pack.bin (a file an owner may change or replace lies next to
+# it): then they are opened into a folder in the RAM, which goes when this script ends (_framework/open.sh), and $SRC is
+# that folder. Without pack.bin $SRC is this folder itself
+SRC=$HERE
+if [ -f "$HERE/pack.bin" ]; then
+    [ -f "$ROOT/_framework/open.sh" ] || die "_framework/open.sh not found - copy the whole NAC_UNCHAINED folder"
+    . "$ROOT/_framework/open.sh"
+    nacu_open "$HERE" || die "$NACU_OPEN_WHY. Nothing installed."
+fi
+[ -f "$SRC/payload/feature-apply.sh" ] && [ -f "$SRC/payload/cluster-run.sh" ] || die "payload/ not found next to install.sh"
 for b in $BINS; do
-    [ -f "$HERE/bin/$b" ] || die "bin/$b missing"
+    [ -f "$SRC/bin/$b" ] || die "bin/$b missing"
 done
-[ "$WANT" = 0 ] || die "--base needs a name after it (cirocco or visteon) - nothing was changed"
+[ "$WANT" = 0 ] || die "--base needs a name after it (cirocco-3008 for example) - nothing was changed"
 [ -f "$ROOT/_framework/install-framework.sh" ] && [ -f "$ROOT/_framework/preload-sync.sh" ] ||
     die "_framework/ (with preload-sync.sh) not found - copy the whole NAC_UNCHAINED folder"
 grep -q 'preload-order' "$ROOT/_framework/preload-sync.sh" ||
@@ -195,74 +296,72 @@ fw_confirm 06 "$ROOT" 06 || exit 1
 
 # Which base becomes the config: the one named on the command line; else the answer install-all.sh
 # hands over; else the question here (with a terminal; NACU06_ASK_BASE=1: without one too, for the
-# tests); else none - the installed config stays (the first time: the package's config = Base-Cirocco)
+# tests); else none - the installed config stays (the first time: payload/config, the common settings)
 BASEFILE=""
 if [ "$PICKED" = 1 ]; then
-    BASEFILE=$(base_file "$PICK") ||
-        die "there is no base \"$PICK\" in $HERE/bases (cirocco, visteon, 508, 508-waze, or a file name there without .config) - nothing was changed"
+    BASEFILE=$(base_file "$PICK") || no_base "$PICK"
 elif [ -n "${NACU_FEATURE_ANSWER:-}" ]; then
-    BASEFILE=$(base_file "$NACU_FEATURE_ANSWER") ||
-        die "there is no base \"$NACU_FEATURE_ANSWER\" (the answer handed over in NACU_FEATURE_ANSWER) in $HERE/bases - nothing was changed"
+    ans=$(plain "$NACU_FEATURE_ANSWER")     # a number of the list in about.txt: the name that stands there, whatever is in bases/ now
+    case "$ans" in *[!0-9]*) ;; *) ans=$(sed -n "s/^ASK_$ans=\([!-~]*\).*/\1/p" "$HERE/about.txt" 2>/dev/null | head -n 1) ;; esac
+    BASEFILE=$(base_file "$ans") || no_base "${ans:-$NACU_FEATURE_ANSWER}" "the answer handed over in NACU_FEATURE_ANSWER"
 elif [ -t 0 ] || [ "${NACU06_ASK_BASE:-0}" = 1 ]; then
-    [ -f "$HERE/bases/base-cirocco.config" ] && [ -f "$HERE/bases/base-visteon.config" ] ||
-        die "bases/ (with base-cirocco.config and base-visteon.config) not found next to install.sh - copy the whole folder. Nothing was changed."
+    [ -n "$(base_list)" ] || die "there is no base in $HERE/bases - copy the whole folder. Nothing was changed."
     KEEP=0
-    [ "$RESET" = 0 ] && [ -f "$FEAT/config" ] && grep -q '^CONFIG_VERSION=2' "$FEAT/config" && KEEP=1
+    [ "$RESET" = 0 ] && [ -f "$FEAT/config" ] && grep -q '^CONFIG_VERSION=[23]' "$FEAT/config" && KEEP=1
     echo
-    say "Which instrument cluster does the car have? It decides the look of the picture on it (the base):"
-    say "  1 = CIROCCO - the picture takes the upper 354 rows of the cluster's frame (Base-Cirocco)"
-    say "  2 = Visteon - the picture takes all 480 rows (Base-Visteon)"
-    say "  3 = CIROCCO in a Peugeot 508 - the car marker higher, above the odometer (Base-508)"
-    say "  4 = CIROCCO in a Peugeot 508, with Waze (Base-508-Waze)"
+    say "Which base fits the car? It sets the offsets and the cuts of the maps;"
+    say "the sizes of the maps are read from the NAC itself."
+    show_bases
     if [ "$KEEP" = 1 ]; then
-        say "  just Enter = the settings that are installed now stay ($FEAT/config)"
-        say "  (a number puts that base in place of them)"
+        echo "  just Enter = the settings that are installed now stay"
     else
-        say "  just Enter = 1"
+        echo "  just Enter = the common settings, for a car that is not in this list"
     fi
     while :; do
-        printf '[NAC UNCHAINED/06] 1, 2, 3, 4 or just Enter: '
+        printf '[NAC UNCHAINED/06] The number of the base, or just Enter: '
         ans=""
         if read -r ans || [ -n "$ans" ]; then
             ans=$(printf '%s\n' "$ans" | sed 's/[^!-~]//g')      # over telnet the answer may arrive with a carriage return
         else
             echo                                                 # the end of the input: as just Enter
         fi
-        case "$ans" in
-            "") break ;;
-            [1-4]) BASEFILE=$(base_file "$ans") || die "the base $ans is not in $HERE/bases - nothing was changed"
-                 break ;;
-            *) say "not 1, 2, 3, 4 or just Enter: $ans" ;;
-        esac
+        [ -n "$ans" ] || break
+        if BASEFILE=$(base_file "$ans"); then break; fi
+        BASEFILE=""; say "not a base of this list: $ans"
     done
 fi
 
 # from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
 nacu_show() { :; }
 if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 06-install; fi
+
+# --reset without a base: the common settings, put in place the same way - the owner's own ones are kept
+WHAT="the base ${BASEFILE##*/}"
+if [ -z "$BASEFILE" ] && [ "$RESET" = 1 ] && [ -f "$FEAT/config" ]; then BASEFILE=$SRC/payload/config; WHAT="the common settings"; fi
+
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
-for f in "$HERE"/payload/*; do
+for f in "$SRC"/payload/*; do
     n=$(basename "$f")
     [ "$n" = config ] && [ -n "$BASEFILE" ] && continue      # a base was chosen: it becomes the config, below
-    if [ "$n" = config ] && [ -f "$FEAT/config" ] && [ "$RESET" = 0 ]; then
-        if grep -q '^CONFIG_VERSION=2' "$FEAT/config"; then
-            say "keeping your existing $FEAT/config (use --reset to overwrite)"; continue
+    if [ "$n" = config ] && [ -f "$FEAT/config" ]; then
+        if grep -q '^CONFIG_VERSION=[23]' "$FEAT/config"; then
+            say "keeping your existing $FEAT/config (use --reset for the common settings)"; continue
         fi
         say "your $FEAT/config is from another version - replacing it"
     fi
     copy_in "$f" "$n"
 done
 if [ -n "$BASEFILE" ]; then
-    # the chosen base becomes the config. A config that is none of the package's bases as they are
+    # the chosen base becomes the config. A config that is none of the bases as they are
     # (edited by hand, or of an older package) is kept next to it first
     cp "$BASEFILE" "$FEAT/config.new" && sed -i 's/\r$//' "$FEAT/config.new" && sed 's/\r$//' "$BASEFILE" | cmp -s - "$FEAT/config.new" ||
         { rm -f "${FEAT:?}/config.new"; die "cannot copy ${BASEFILE##*/} (no room in /opt?)"; }
     if [ -f "$FEAT/config" ] && ! cmp -s "$FEAT/config" "$FEAT/config.new"; then
         OURS=0
-        for b in "$HERE"/bases/*.config; do
-            cmp -s "$b" "$FEAT/config" && OURS=1
+        for b in "$HERE"/bases/*.config "$SRC/payload/config"; do      # the numbers this installer wrote for auto are not the owner's
+            sizes_auto "$FEAT/config" | cmp -s - "$b" && OURS=1
         done
         if [ "$OURS" = 0 ]; then
             KEPT=${FEAT:?}/config.before-base
@@ -272,7 +371,7 @@ if [ -n "$BASEFILE" ]; then
         fi
     fi
     mv -f "$FEAT/config.new" "$FEAT/config" || die "cannot write $FEAT/config"
-    say "the settings are now the base ${BASEFILE##*/} of the package ($FEAT/config)"
+    say "the settings are now $WHAT of the package ($FEAT/config)"
 fi
 for b in $BINS; do
     copy_bin "$b"
@@ -288,6 +387,9 @@ chmod 755 "$FEAT" "$FEAT/feature-apply.sh" "$FEAT/cluster-run.sh" "$FEAT/libnacu
 rm -f "$FEAT/nacu06-nomap.conf"
 rm -f "$FEAT/DISABLED"
 say "feature files copied to $FEAT"
+
+car_sizes
+sizes_in
 
 if [ "$RESET" = 1 ] || [ ! -s "$FEAT/keys/nacu06-ca.crt" ] || [ ! -s "$FEAT/keys/nacu06-ca.key" ] || [ ! -s "$FEAT/keys/nacu06-leaf.key" ]; then
     makekeys "$FEAT/keys" || say "!! without our keys Android Auto works as stock, with no cluster picture"

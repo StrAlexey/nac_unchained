@@ -1,63 +1,121 @@
 # NAC UNCHAINED - 06 AA Proxy Cluster Map - settings
-# (shell syntax, read by feature-apply.sh and cluster-run.sh). After a change:
+# (NAME=VALUE, read by feature-apply.sh and cluster-run.sh). After a change:
 #   sh /opt/nac-unchained/features/06-aa-cluster-map/feature-apply.sh
 #   and a reboot of the NAC, the phone unplugged.
-# PICTURE alone needs no reboot: it takes effect with the next phone session
-# (unplug the phone and plug it in again). The display program is never
-# restarted on a NAC that runs (13.12): when a program closes its file of the
-# NAC's picture converter, the kernel may free picture memory of other programs.
-CONFIG_VERSION=2
+# PICTURE alone and CARPLAY_PICTURE alone need no reboot: they take effect with
+# the next phone session (after feature-apply.sh unplug the phone and plug it in
+# again). What comes of the settings of the maps, with every number:
+#   sh /opt/nac-unchained/features/06-aa-cluster-map/feature-apply.sh --status
+# The display program is never restarted on a NAC that runs (13.12): when a
+# program closes its file of the NAC's picture converter, the kernel may free
+# picture memory of other programs.
+CONFIG_VERSION=3
 
-# What the phone is told about the cluster display, words "name=number":
-#   height_margin, width_margin  the phone draws only into the middle of its
-#                                800x480 frame (124 -> 800x356, rows 62...417)
+# ============================================================================
+# THE MAPS ON THE CLUSTER - three of them, all set in the same way:
+#   FULL    the map between the dials (the "navigation" view)
+#   WINDOW  the small map of the "personal" view
+#   POPUP   the small map in the window that comes up by itself
+# and three steps, one after another:
+#   1. PICTURE, CARPLAY_PICTURE  The phone draws ONE picture, 800x480, for all
+#      three maps. Before it draws, it is told how far from the edges to keep
+#      the car marker and the cards.
+#   2. CROP_...  The part that is cut out of that picture for each map.
+#   3. SIZE_...  The place this car's cluster has for that map. The cut is made
+#      smaller or bigger until it fits in there; it is never stretched, so a
+#      grey strip stays where its shape is not that of the place.
+# What to change:
+#   the car marker or a card is hidden, the text is too small      -> step 1
+#   you want to see more of the map, or less of it but bigger;
+#   grey strips beside it although its size is right               -> step 2
+#   the arrival card is seen at the lower edge while there is a
+#   route, or the car marker is hidden there while there is none   -> step 2,
+#                                                          the lines ..._ROUTE
+#   an edge of the map is cut off, the cluster is of another car   -> step 3
+# The README explains every setting, with examples. (A config of an older
+# version - SRC_FULL, SRC_WINDOW, FULL_HEIGHT, "--popup ..." in EXTRA - goes on
+# working as it is.)
+# ============================================================================
+
+# The common settings, for a car that has no base of its own in the folder
+# bases/ (until version 17 they were Base-Cirocco). Every map is as big as this
+# car's NAC names it, and its cut is worked out from that. On a cluster that
+# shows the whole 800x480 frame it is the phone's whole picture.
+# Made for the maneuvers on the cluster's own navigation widget (TURNS below).
+# Side insets of 162 and density 130 = 586 dp, so Google Maps keeps its big card
+# away. The full map begins at row 80, which leaves the apps' own maneuver cards
+# above the cut - the maneuver is shown once, by the cluster's widget. The
+# arrival card stays. For CarPlay the rows above 80 are kept free for the same
+# reason.
+# The bases made for one car are in the folder bases/ of the package. install.sh
+# shows them and puts the one that is chosen in place of this file, or takes its
+# name:
+#   sh 06_AA_Proxy_Cluster_Map/install.sh base=cirocco-3008
+
+# 1. What the phone is told before it draws, words "name=number".
+# In both lines:
 #   inset_top, inset_bottom, inset_left, inset_right
-#                                where the app must not put its cards and its
-#                                car marker (the cluster's "brow", the dials)
-#   density                      size of everything the app draws. The apps
-#                                choose their layout by the width between the
-#                                side insets in dp (width * 160 / density):
-#                                Google Maps puts a big card on the right from
-#                                about 640 dp, Waze its two cards from about 1100
-#   theme                        0 as the phone decides, 1 light, 2 dark
-# Base-Cirocco (the "base4" of the bench, 02.12; the default since 03.12; for
-# the CIROCCO cluster): made for the maneuvers on the cluster's own navigation
-# widget (TURNS below). The phone draws its whole 800x480 frame; side insets of
-# 162 and density 130 = 586 dp, so Google Maps keeps its big card away; the part
-# shown (SRC_FULL) begins at row 80, which leaves the apps' own maneuver cards
-# above the picture - the maneuver is shown once, by the cluster's widget. The
-# arrival card stays.
-# The other bases are in the folder bases/ of the package: Base-Visteon (for a
-# cluster that shows all 480 rows of the frame) and the three before (cards of
-# the apps in the picture). install.sh puts a base in place of this file - it
-# asks which, or takes the name:
-#   sh 06_AA_Proxy_Cluster_Map/install.sh base=visteon
-# A word the library does not know or a number out of range: the whole line is
-# refused and the phone draws the whole 800x480 frame.
+#                      so many rows or columns at that edge of the 800x480
+#                      picture are kept free: the app puts neither its cards nor
+#                      its car marker there. The map itself is drawn everywhere
+# Only in PICTURE (Android Auto; the iPhone has no such setting):
+#   density            the size of everything the app draws: a bigger number -
+#                      bigger text. The apps choose their layout by the width
+#                      between the side insets in dp (width * 160 / density):
+#                      Google Maps puts a big card on the right from about
+#                      640 dp, Waze its two cards from about 1100
+#   theme              0 as the phone decides, 1 light, 2 dark
+#   height_margin, width_margin
+#                      the phone draws only into the middle of its picture
+#                      (height_margin=124: 800x356, rows 62...417)
+# A word that is not known or a number out of range: !! from feature-apply.sh.
+# (CARPLAY_PICTURE also takes its words of before: sx sy sw sh, w h pw ph.)
 PICTURE="inset_top=0 inset_bottom=8 inset_left=162 inset_right=162 density=130 theme=2"
+CARPLAY_PICTURE="inset_top=80 inset_bottom=4 inset_left=0 inset_right=0"
 
-# The part of the phone's picture shown in the cluster's full view (800x354;
-# the 354 is FULL_HEIGHT below): X,Y,WIDTH,HEIGHT (X and WIDTH multiples of 8,
-# Y and HEIGHT even), inside the phone's 800x480 frame. Base-Cirocco: the rows
-# 80...475, made smaller to fit the height. Change it together with PICTURE.
-SRC_FULL=0,80,800,396
+# 2. The cut for each map: X,Y,WIDTH,HEIGHT in the phone's 800x480 picture (X
+# and WIDTH multiples of 8, Y and HEIGHT even, at least 16x16). CROP_... is for
+# Android Auto, CARPLAY_CROP_... for the iPhone. A line that is switched off
+# with "#" (or says auto): the cut is worked out for this car's cluster - on the
+# 3008 these very numbers, elsewhere others (feature-apply.sh --status tells
+# them).
+#CROP_FULL=0,80,800,396
+#CROP_WINDOW=120,80,560,342
+#CROP_POPUP=184,62,432,354
+#CARPLAY_CROP_FULL=0,80,800,396
+#CARPLAY_CROP_WINDOW=120,80,560,342
+#CARPLAY_CROP_POPUP=184,62,432,354
+# The same maps while the phone guides along a route. Only then the apps show
+# their card with the arrival time at the lower edge, and without a route Google
+# Maps has its car marker down there: with a cut for each of the two the card is
+# hidden and the marker is seen. The map moves over by itself when a route
+# begins and a few seconds after it ends. Switched off, or auto: one cut for
+# both. (The pop-up map has no such line: it is there only with a route.)
+# The NAC knows of the route from the phone's maneuvers: Android Auto with
+# TURNS=15 or 17; the iPhone with CARPLAY_TURNS=1, on the cable, and an app that
+# tells them to a car (Apple Maps; Waze does not).
+#CROP_FULL_ROUTE=0,80,800,396
+#CROP_WINDOW_ROUTE=120,80,560,342
+#CARPLAY_CROP_FULL_ROUTE=0,80,800,396
+#CARPLAY_CROP_WINDOW_ROUTE=120,80,560,342
 
-# The rows of the cluster's 800x480 frame the picture takes in the full view,
-# counted from the top: an even number 16...480 (the display program v1.9).
-# 354 is how much of the frame the CIROCCO cluster shows in that view. On a
-# cluster that shows the frame further down (Visteon: the NAC's own map reaches
-# row 476 at least) 354 leaves a dark strip under the picture - there set it
-# to what that cluster shows, up to 480, and SRC_FULL with it (0,0,800,480: the
-# phone's whole frame, not made smaller; then PICTURE too, by what its dials
-# leave free). Base-Visteon of the package is this file with these two lines
-# so. Anything that is not such a number is taken as 354
-# (feature-apply.sh --status says so).
-FULL_HEIGHT=354
-
-# The part shown in the "personal" view (a 366x260 window in the right dial):
-# the middle of the picture, so that the cards can be read. Empty = as SRC_FULL
-# (the whole picture made small).
-SRC_WINDOW=120,80,560,342
+# 3. The place on the cluster for each map: WIDTH,HEIGHT, from 160,120 to
+# 800,480. It is always the whole size this car's cluster has for the map. The
+# NAC has the sizes of all three maps in its calibration (zone 0112): install.sh
+# reads them and writes the numbers here in place of auto. For example:
+#   3008, 5008       SIZE_FULL=800,354  SIZE_WINDOW=366,260  SIZE_POPUP=366,300
+#   508 II           SIZE_FULL=800,314  SIZE_WINDOW=366,260  SIZE_POPUP=366,300
+#   C5 Aircross      SIZE_FULL=800,333  SIZE_WINDOW=283,291  SIZE_POPUP=293,291
+#   DS7              SIZE_FULL=800,480  SIZE_WINDOW=344,343  SIZE_POPUP=344,343
+#   2008 II, 208 II  SIZE_FULL=800,480  SIZE_WINDOW=800,480  SIZE_POPUP=800,480
+# When the cluster came from another car than the NAC's calibration, write the
+# sizes of that cluster here. With a smaller number a grey strip stays at the
+# bottom or at the right, with a bigger one an edge of the map is not seen. A
+# number of your own stays as it is when 06 is installed again. SIZE_POPUP=0: no
+# map of ours in the pop-up window.
+SIZE_FULL=auto
+SIZE_WINDOW=auto
+SIZE_POPUP=auto
 
 # 0 = the picture is on the cluster also while Android Auto is on the main
 # screen (it is a picture of its own, not a copy of the screen);
@@ -112,16 +170,6 @@ CLUSTER_PICTURE=1
 # 44.06.44.22 or 44.02.16.52. After a change: feature-apply.sh as above and a
 # reboot.
 CARPLAY=1
-
-# What the iPhone is told about the cluster screen, words "name=number":
-#   sx, sy, sw, sh   the part of the 800x480 picture that is seen (the iPhone
-#                    keeps what matters inside it)
-#   w, h, pw, ph     the picture in pixels (800 480) and millimetres (196 118)
-# Empty (the default) = the seen part is SRC_FULL above, the rest as named
-# here. A word the library does not know or numbers that do not fit: CarPlay
-# stays stock (the library says so in /tmp/nacu06-cpalt.log). The pictures a
-# second are the next two lines (a word fps here is not used since 16.12).
-CARPLAY_PICTURE=""
 
 # CarPlay: how many pictures a second the iPhone sends at most (16.12):
 #   CARPLAY_CLUSTER_FPS  for the cluster, 1...60. 15 (the default): our decoder
@@ -186,8 +234,6 @@ CARPLAY_CLUSTER_CATCHUP_MS=700
 CARPLAY_TURNS=1
 CARPLAY_TURNS_DELAY_MS=8000
 
-# More options for nacu06-clustermap, e.g. EXTRA="--mode full".
-# Base-Cirocco: "--popup --src-popup X,Y,WIDTH,HEIGHT" - the picture is drawn
-# also in the cluster's pop-up view (the view without a map; by default the
-# cluster is not taken there), with this part of the phone's frame.
-EXTRA="--popup --src-popup 184,62,432,354"
+# More options for the display program nacu06-clustermap, for tests, e.g.
+# EXTRA="--mode full". Before version 18 the pop-up map was switched on here.
+EXTRA=""

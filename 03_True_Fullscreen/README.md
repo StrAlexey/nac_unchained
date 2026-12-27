@@ -12,8 +12,6 @@ Android Auto and CarPlay across the whole 1920×720 screen, no side panels. Inst
 
 Four switches for special cases are in `/opt/nac-unchained/features/03-fullscreen/config` on the NAC. All are off by default. Turn one on only if you have the problem it is for.
 
-Release v1.6 does not have them yet. If your `config` has no such lines, install the current 03 from this repository: your settings are kept.
-
 | Problem | Set | What it does |
 |---|---|---|
 | Android Auto reacts to touches seconds late, while the NAC's own screens are quick (seen with some Xiaomi phones) | `AA_LOW_RES=1` | the phone sends 1280×720 instead of 1920×1080, and the NAC enlarges it |
@@ -26,6 +24,8 @@ After a change, run this and reboot:
 ```
 sh /opt/nac-unchained/features/03-fullscreen/feature-apply.sh
 ```
+
+If something in the `config` cannot be used, the command says so in lines that begin with `!!`: the number of the line and what is wrong with it. The rest of the `config` works as usual. This also finds letters that only look right, such as a Cyrillic `С` in a line copied from a comment.
 
 - **Both `LOW_RES` switches:** the picture still fills the whole screen, with icons of the same size, but it is a bit softer. If your phone does not lag, keep `0`.
 - **`AA_LOW_RES=1` and feature 04:** do not combine them. The map that 04 puts on the cluster becomes small, with black bars. Feature 06 is not affected.

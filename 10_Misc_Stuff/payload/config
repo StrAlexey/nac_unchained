@@ -2,7 +2,7 @@
 # Every switch is one small thing: 1 = on, 0 = off. After a change run
 #     sh /opt/nac-unchained/features/10-misc-stuff/feature-apply.sh
 # and reboot the NAC.
-CONFIG_VERSION=2
+CONFIG_VERSION=3
 
 # The music of CarPlay on the instrument cluster: title, artist and album
 # (stock: only a note, no text). The cluster names the source "iPod".
@@ -21,3 +21,8 @@ COVER_FRESH=1
 # on every cluster. A new one shows the title anyway: 0 there gives the name
 # "Android Auto" back.
 AA_TRACK_TEXT=1
+
+# The file of a cover is closed after the NAC has read it, whatever plays the
+# music (stock: never - every cover keeps up to 270 KB of memory until the next
+# reboot).
+COVER_NO_LEAK=1

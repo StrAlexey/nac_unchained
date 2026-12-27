@@ -50,11 +50,11 @@ copy_in() {     # copy_in FILE NAME: FILE of the package -> NAME of the feature 
 }
 copy_bin() {    # copy_bin NAME: a program of bin/ -> the feature folder: whole or not at all
     cb_to=${FEAT:?}/$1
-    cp "$HERE/bin/$1" "$cb_to.new" && cmp -s "$HERE/bin/$1" "$cb_to.new" && mv -f "$cb_to.new" "$cb_to" ||
+    cp "$SRC/bin/$1" "$cb_to.new" && cmp -s "$SRC/bin/$1" "$cb_to.new" && mv -f "$cb_to.new" "$cb_to" ||
         { rm -f "$cb_to.new"; die "cannot copy $1 (no room in /opt?)"; }
 }
 add_switch() {  # add_switch NAME FIRST-LINE: unless your config has that switch - an empty line and its part of the new config
-    grep -q "^$1=" "$FEAT/config" || { echo; sed 's/\r$//' "$HERE/payload/config" | sed -n "/^$2/,/^$1=/p"; }
+    grep -q "^$1=" "$FEAT/config" || { echo; sed 's/\r$//' "$SRC/payload/config" | sed -n "/^$2/,/^$1=/p"; }
 }
 config3() {     # an older config (1: before Android Auto at 60, 2: before the CarPlay map) as version 3: your values stay
     sed 's/\r$//; s/^CONFIG_VERSION=[12]$/CONFIG_VERSION=3/' "$FEAT/config"
@@ -63,8 +63,17 @@ config3() {     # an older config (1: before Android Auto at 60, 2: before the C
 }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
-[ -f "$HERE/payload/feature-apply.sh" ] || die "payload/ not found next to install.sh"
-[ -f "$HERE/bin/nacu05-touchd" ] || die "bin/nacu05-touchd missing"
+# bin/ and payload/ of this folder may be packed into pack.bin (a file an owner may change or replace lies next to
+# it): then they are opened into a folder in the RAM, which goes when this script ends (_framework/open.sh), and $SRC is
+# that folder. Without pack.bin $SRC is this folder itself
+SRC=$HERE
+if [ -f "$HERE/pack.bin" ]; then
+    [ -f "$ROOT/_framework/open.sh" ] || die "_framework/open.sh not found - copy the whole NAC_UNCHAINED folder"
+    . "$ROOT/_framework/open.sh"
+    nacu_open "$HERE" || die "$NACU_OPEN_WHY. Nothing installed."
+fi
+[ -f "$SRC/payload/feature-apply.sh" ] || die "payload/ not found next to install.sh"
+[ -f "$SRC/bin/nacu05-touchd" ] || die "bin/nacu05-touchd missing"
 [ -f "$ROOT/_framework/install-framework.sh" ] || die "_framework/ not found - copy the whole NAC_UNCHAINED folder"
 
 # which firmware this NAC runs: shown, and the yes asked (run by install-all.sh: only checked against
@@ -94,7 +103,7 @@ fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
-for f in "$HERE"/payload/*; do
+for f in "$SRC"/payload/*; do
     n=$(basename "$f")
     if [ "$n" = config ] && [ -f "$FEAT/config" ] && [ "$RESET" = 0 ]; then
         if grep -q '^CONFIG_VERSION=3' "$FEAT/config"; then

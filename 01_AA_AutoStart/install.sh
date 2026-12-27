@@ -29,7 +29,16 @@ same_dir() {    # same_dir DIR COPY: every file of DIR is in COPY, byte for byte
 }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
-[ -f "$HERE/payload/aa-connect.sh" ] || die "payload/ not found next to install.sh"
+# bin/ and payload/ of this folder may be packed into pack.bin (a file an owner may change or replace lies next to
+# it): then they are opened into a folder in the RAM, which goes when this script ends (_framework/open.sh), and $SRC is
+# that folder. Without pack.bin $SRC is this folder itself
+SRC=$HERE
+if [ -f "$HERE/pack.bin" ]; then
+    [ -f "$ROOT/_framework/open.sh" ] || die "_framework/open.sh not found - copy the whole NAC_UNCHAINED folder"
+    . "$ROOT/_framework/open.sh"
+    nacu_open "$HERE" || die "$NACU_OPEN_WHY. Nothing installed."
+fi
+[ -f "$SRC/payload/aa-connect.sh" ] || die "payload/ not found next to install.sh"
 [ -f "$ROOT/_framework/install-framework.sh" ] || die "_framework/ not found - copy the whole NAC_UNCHAINED folder"
 
 # which firmware this NAC runs: shown, and the yes asked (run by install-all.sh: only checked against
@@ -46,7 +55,7 @@ sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 # ---- 2. feature files -----------------------------------------------------------
 mkdir -p "$FEAT" || die "cannot make $FEAT"
-for f in "$HERE"/payload/*; do
+for f in "$SRC"/payload/*; do
     n=$(basename "$f")
     if [ "$n" = "config" ] && [ -f "$FEAT/config" ]; then
         say "keeping your existing $FEAT/config"

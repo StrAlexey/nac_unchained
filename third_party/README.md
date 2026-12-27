@@ -6,16 +6,20 @@ This folder is not needed on the NAC: no installer uses it.
 
 ## Which binary holds which third-party code
 
+Since release v2.0 the files that a feature installs are packed: they are in the `pack.bin` of its folder, and the installer unpacks them on the NAC. A path like `bin/nacu-clusternav` below is the path inside that pack. Two programs lie open in the repository: `06_AA_Proxy_Cluster_Map/bin/nacu06-cpdec`, so that everyone can replace it with a build of their own, and `_framework/nacu-open`. Nothing in this folder is packed.
+
 | Feature | Binary | Third-party code inside | License | Folder |
 |---|---|---|---|---|
 | 02 | `bin/libnacu02dipo.so` (version 11 and later) | Fraunhofer FDK AAC Codec Library for Android 2.0.3 ("fdk-aac"): its AAC-ELD encoder, unmodified, linked in statically; possibly small inline functions of the libc++ headers it was compiled with | Software License for The Fraunhofer FDK AAC Codec Library for Android; Apache-2.0 WITH LLVM-exception (libc++) | `fdk-aac-2.0.3/`, `llvm/` |
+| 02 | `bin/nacu02-bus` | as `nacu-clusternav` | as `nacu-clusternav` | as `nacu-clusternav` |
 | 04 | `bin/nacu-clusternav` | musl libc 1.2.5 and helper routines of the Zig 0.13.0 runtime, linked in statically | MIT (musl), MIT (Zig), Apache-2.0 WITH LLVM-exception (routines ported from LLVM) | `musl-1.2.5/`, `zig-0.13.0/`, `llvm/` |
 | 05 | `bin/nacu05-touchd` | as `nacu-clusternav` | as `nacu-clusternav` | as `nacu-clusternav` |
 | 06 | `bin/nacu06-clustermap` | as `nacu-clusternav` | as `nacu-clusternav` | as `nacu-clusternav` |
 | 06 | `bin/nacu06-cpdec` | FFmpeg 9.1: libavcodec (only its H.264 decoder and parser) and libavutil, unmodified, linked in statically; and as `nacu-clusternav` | LGPL-2.1-or-later (FFmpeg); and as `nacu-clusternav` | `ffmpeg-9.1/`, and as `nacu-clusternav` |
+| all | `_framework/nacu-open`: unpacks the features during installation, it does not stay on the NAC | as `nacu-clusternav` | as `nacu-clusternav` | as `nacu-clusternav` |
 | 06 | `bin/libnacu06dec.so` | h264bsd, the H.264 decoder of the Android Open Source Project, unmodified | Apache-2.0 | `h264bsd/` |
 
-Every other program and library of the features holds only NAC UNCHAINED's own code (checked on 20 December 2026). The libraries `lib*.so` use the NAC's own system libraries (glibc 2.18, libgcc_s, OpenSSL and others) at run time. Those come with the NAC's firmware: they are not part of NAC UNCHAINED, and none of their code is copied into it.
+Every other program and library of the features holds only NAC UNCHAINED's own code (checked on 20 December 2026, the programs again on 25 and 27 December 2026). The libraries `lib*.so` use the NAC's own system libraries (glibc 2.18, libgcc_s, OpenSSL and others) at run time. Those come with the NAC's firmware: they are not part of NAC UNCHAINED, and none of their code is copied into it.
 
 ## What the licenses ask, and where this is done
 

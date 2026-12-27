@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 10 Misc Stuff - installer (version 2, 23.12.2026)
+# NAC UNCHAINED - 10 Misc Stuff - installer (version 3, 24.12.2026)
 # Run as root ON THE NAC, from the copied NAC_UNCHAINED folder:
 #     sh 10_Misc_Stuff/install.sh [--reset] [--no-reboot]
 # Small things that belong to no other feature, each with its own switch in
@@ -13,10 +13,12 @@
 #  - AA_TRACK_TEXT: Android Auto on an old instrument cluster, one that shows
 #    only the cover: title, album and artist too - one byte of
 #    /usr/bin/ExportProtocol. The source is then named "USB", on a new cluster
-#    too.
+#    too;
+#  - COVER_NO_LEAK: the file of a cover is closed after it has been read (stock:
+#    never - it keeps up to 270 KB of memory until the next boot) - 20 bytes of
+#    /usr/bin/ExportProtocol.
 # Safe to run again (update / repair). Keeps your edited config unless --reset;
-# one of version 1 (pull request 58: only AA_TRACK_TEXT) gets the new switches
-# and keeps your value.
+# one of an older version gets the new switches and keeps your values.
 # Independent of every other NAC UNCHAINED feature, in any combination and
 # order. The features 10-carplay-cluster-info and 12-carplay-cover, installed
 # from the branch of pull request 10 for a try, change the same places: they
@@ -47,7 +49,7 @@ copy_in() {     # copy_in FILE NAME: FILE of the package -> NAME of the feature 
 }
 new_config() {  # the config of this package with your values in it, for a config of another version: a switch that yours does
                 # not have comes as the package has it
-    sed 's/\r$//' "$HERE/payload/config" | while IFS= read -r nc_l; do
+    sed 's/\r$//' "$SRC/payload/config" | while IFS= read -r nc_l; do
         case "$nc_l" in
             CONFIG_VERSION=*) ;;
             [A-Z]*=*) nc_v=$(sed 's/\r$//' "$FEAT/config" | grep "^${nc_l%%=*}=" | tail -n 1); nc_l=${nc_v:-$nc_l} ;;
@@ -70,7 +72,16 @@ replace_old() { # replace_old NAME: a feature of pull request 10 on this NAC: it
 }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
-[ -f "$HERE/payload/feature-apply.sh" ] || die "payload/ not found next to install.sh"
+# bin/ and payload/ of this folder may be packed into pack.bin (a file an owner may change or replace lies next to
+# it): then they are opened into a folder in the RAM, which goes when this script ends (_framework/open.sh), and $SRC is
+# that folder. Without pack.bin $SRC is this folder itself
+SRC=$HERE
+if [ -f "$HERE/pack.bin" ]; then
+    [ -f "$ROOT/_framework/open.sh" ] || die "_framework/open.sh not found - copy the whole NAC_UNCHAINED folder"
+    . "$ROOT/_framework/open.sh"
+    nacu_open "$HERE" || die "$NACU_OPEN_WHY. Nothing installed."
+fi
+[ -f "$SRC/payload/feature-apply.sh" ] || die "payload/ not found next to install.sh"
 [ -f "$ROOT/_framework/install-framework.sh" ] || die "_framework/ not found - copy the whole NAC_UNCHAINED folder"
 
 # which firmware this NAC runs: shown, and the yes asked (run by install-all.sh: only checked against
@@ -88,15 +99,15 @@ replace_old 12-carplay-cover
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
-for f in "$HERE"/payload/*; do
+for f in "$SRC"/payload/*; do
     n=$(basename "$f")
     if [ "$n" = config ] && [ -f "$FEAT/config" ] && [ "$RESET" = 0 ]; then
-        if grep -q '^CONFIG_VERSION=2' "$FEAT/config"; then
+        if grep -q '^CONFIG_VERSION=3' "$FEAT/config"; then
             say "keeping your existing $FEAT/config (use --reset to overwrite)"; continue
         fi
         # (written, then made once more and compared: a full disk must not leave half of your settings)
         new_config > "$FEAT/config.new"
-        new_config | cmp -s - "$FEAT/config.new" && grep -q '^CONFIG_VERSION=2' "$FEAT/config.new" && mv -f "$FEAT/config.new" "$FEAT/config" ||
+        new_config | cmp -s - "$FEAT/config.new" && grep -q '^CONFIG_VERSION=3' "$FEAT/config.new" && mv -f "$FEAT/config.new" "$FEAT/config" ||
             { rm -f "${FEAT:?}/config.new"; die "cannot update $FEAT/config (no room in /opt?) - your settings stay as they were"; }
         say "your $FEAT/config is from another version: updated, your values stay (use --reset to overwrite)"; continue
     fi

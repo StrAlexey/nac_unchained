@@ -48,29 +48,36 @@ PORT=5277
 #AP_RETURN_WAIT=60
 #AP_RETURN_MAX=3
 
-# Bluetooth during a wireless session - Android Auto (its watcher, versions 11
-# and 12) and CarPlay (its watcher, version 5); 10.12. With the NAC's Bluetooth
-# on the wireless session lags (bench 10.12: 61-66 % of the answers of the
-# link more than 1 s late; Bluetooth off: 4.5 %). BT_OFF=1 (also when this line
-# is missing): when a wireless session of ours starts and Bluetooth is on, the
-# watcher switches it off, and BT_ON_DELAY seconds after that session has ended
-# it switches it on again - unless the session is back by then. Only what a
-# watcher switched off is switched on again by it. A phone on a cable changes
-# nothing: Bluetooth is never switched off for it, and a phone plugged in by
-# cable during a wireless session switches it on again at once (version 12:
-# whose session runs is told by the Android Auto service's list of devices;
-# for CarPlay: by the link of the receiver's connection - the hotspot or usb0).
-# The price with Android Auto: no calls through the car while a wireless
-# session runs (CarPlay carries its calls itself). A restart of a watcher
-# (systemctl restart nacu-wireless-aa.service / nacu-wireless-cp.service)
-# switches Bluetooth on again; a session that still runs gets it switched off
-# again at the next look.
+# Bluetooth during a wireless Android Auto session (its watcher, versions 11
+# and 12; 10.12). With the NAC's Bluetooth on the wireless session lags (bench
+# 10.12: 61-66 % of the answers of the link more than 1 s late; Bluetooth off:
+# 4.5 %). BT_OFF=1 (also when this line is missing): when a wireless session of
+# ours starts and Bluetooth is on, the watcher switches it off, and BT_ON_DELAY
+# seconds after that session has ended it switches it on again - unless the
+# session is back by then. Only what the watcher switched off is switched on
+# again by it. A phone on a cable changes nothing: Bluetooth is never switched
+# off for it, and a phone plugged in by cable during a wireless session
+# switches it on again at once (version 12: whose session runs is told by the
+# Android Auto service's list of devices). The price: no calls through the car
+# while a wireless session runs. A restart of the watcher (systemctl restart
+# nacu-wireless-aa.service) switches Bluetooth on again; a session that still
+# runs gets it switched off again at the next look.
 # BT_OFF=0: Bluetooth is left alone.
-# After a wireless CarPlay session it is switched on again at once (CarPlay
-# watcher version 12): the iPhone finds its way back over Bluetooth. BT_ON_DELAY
-# set here counts for both.
+# CarPlay needs none of this (its watcher from version 14, 27.12): the NAC itself
+# switches Bluetooth off while a CarPlay session runs.
 #BT_OFF=1
 #BT_ON_DELAY=3
+
+# The bus between the NAC's processor and its Wi-Fi chip (25.12). Now and then
+# one transfer on it stands still - a known flaw of the processor's controller.
+# The NAC's kernel waits 10 s for it, and wireless CarPlay or Android Auto has
+# mostly ended by then. WIFI_BUS=1 (also when this line is missing): the program
+# nacu02-bus, started with the NAC, ends such a wait after about 0.1 s and the
+# driver repeats the transfer. It changes no setting of the Wi-Fi. WIFI_BUS=0:
+# it does not run. Log: /tmp/nacu02-bus.log (a line for each stop).
+# After a change:   sh /opt/nac-unchained/features/02-wireless-aa/feature-apply.sh
+# and a reboot.
+WIFI_BUS=1
 
 # Wireless CarPlay through the NAC's own hotspot (feature version of 04.12).
 # CARPLAY=1 (also when this line is missing): our libraries are loaded into the

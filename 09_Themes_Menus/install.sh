@@ -70,6 +70,16 @@ pics_ok() {   # pics_ok DIR: the pictures listed as images/... in themes09-check
 }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
+# bin/ and payload/ of this folder may be packed into pack.bin (a file an owner may change or replace lies next to
+# it): then they are opened into a folder in the RAM, which goes when this script ends (_framework/open.sh), and $SRC is
+# that folder. Without pack.bin $SRC is this folder itself
+SRC=$HERE
+if [ -f "$HERE/pack.bin" ]; then
+    [ -f "$ROOT/_framework/open.sh" ] || die "_framework/open.sh not found - copy the whole NAC_UNCHAINED folder"
+    . "$ROOT/_framework/open.sh"
+    nacu_open "$HERE" || die "$NACU_OPEN_WHY. Nothing installed."
+fi
+PL=$SRC/payload
 for f in $TEXT $BIN themes09.tar payload.md5 config; do
     [ -f "$PL/$f" ] || die "payload/$f not found next to install.sh - copy the whole folder"
 done

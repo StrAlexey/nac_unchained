@@ -1,6 +1,7 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 08 Rear Camera Tweaks - installer (version 4, 23.12.2026:
+# NAC UNCHAINED - 08 Rear Camera Tweaks - installer (version 5, 24.12.2026: not on a
+# car with two cameras, front and rear; version 4, 23.12.2026:
 # the firmwares 44.07.05.22 and 44.02.16.52 too - two firmwares may share our QML;
 # version 3, 22.12.2026: every
 # file is copied whole or not at all, compared; version 2, 18.12.2026: the
@@ -33,6 +34,9 @@
 # DRIVE_0158SkinLogic.qml, with their MD5 in its payload.md5: the boot and
 # feature-apply.sh check against them. After a firmware update parkaid is not the one
 # of that list any more: 08 stays off until install.sh runs again.
+# Cars with one rear camera only: with two, front and rear, the picture comes ready from a
+# box outside the NAC (parkaid then runs with libVP2.so instead of libVP1.so) - nothing is
+# installed there; where parkaid does not run just now, the guard finds it at the next boot.
 # A guard switches 08 off by itself after 3 boots in a row that were not
 # confirmed, or after 2 failures of parkaid / DriveApplication on one boot.
 # Safe to run again (update / repair). Keeps your edited config unless --reset;
@@ -76,10 +80,20 @@ listed() { awk -v n="$2" '$2 == n { print $1; exit }' "$1" 2>/dev/null; }
 bound() { awk -v p="$QPATH" '$5 == p { f = 1 } END { exit !f }' "$R/proc/self/mountinfo" 2>/dev/null; }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
+# bin/ and payload/ of this folder may be packed into pack.bin (a file an owner may change or replace lies next to
+# it): then they are opened into a folder in the RAM, which goes when this script ends (_framework/open.sh), and $SRC is
+# that folder. Without pack.bin $SRC is this folder itself
+SRC=$HERE
+if [ -f "$HERE/pack.bin" ]; then
+    [ -f "$ROOT/_framework/open.sh" ] || die "_framework/open.sh not found - copy the whole NAC_UNCHAINED folder"
+    . "$ROOT/_framework/open.sh"
+    nacu_open "$HERE" || die "$NACU_OPEN_WHY. Nothing installed."
+fi
+PL=$SRC/payload
 for f in $TEXT $OTHER config payload.md5; do
     [ -f "$PL/$f" ] || die "payload/$f not found next to install.sh - copy the whole folder"
 done
-[ -f "$HERE/bin/libnacu08cam.so" ] || die "bin/libnacu08cam.so missing"
+[ -f "$SRC/bin/libnacu08cam.so" ] || die "bin/libnacu08cam.so missing"
 [ -f "$ROOT/_framework/install-framework.sh" ] && [ -f "$ROOT/_framework/preload-sync.sh" ] ||
     die "_framework/ (with preload-sync.sh) not found - copy the whole NAC_UNCHAINED folder"
 grep -q 'preload-order' "$ROOT/_framework/preload-sync.sh" ||
@@ -91,7 +105,7 @@ for f in $TEXT $OTHER config; do
     [ -n "$want" ] && [ "$got" = "$want" ] ||
         die "payload/$f is not as built (MD5 $got, expected $want) - copy the folder again. Nothing installed."
 done
-want=$(listed "$PL/payload.md5" libnacu08cam.so); got=$(md5 "$HERE/bin/libnacu08cam.so")
+want=$(listed "$PL/payload.md5" libnacu08cam.so); got=$(md5 "$SRC/bin/libnacu08cam.so")
 [ -n "$want" ] && [ "$got" = "$want" ] ||
     die "bin/libnacu08cam.so is not as built (MD5 $got, expected $want) - copy the folder again (FTP: binary mode). Nothing installed."
 
@@ -111,6 +125,15 @@ if bound; then
     [ -f "$R/run/nacu08/applied" ] ||
         die "the camera screen's QML ($QPATH) is a mount point, not of 08 - a bench probe? sh cam-try.sh stop (the camera off) or reboot. Nothing installed."
     say "08 is active on this boot: the camera screen's QML is ours until the reboot (the stock one was checked at boot)"
+fi
+# one rear camera or two, front and rear? parkaid, running since the boot, took libVP1.so or libVP2.so in
+pk=$(systemctl show --no-pager -p MainPID ovip-parking-aid.service 2>/dev/null | sed -n 's/^MainPID=//p')
+case "$pk" in ''|0|*[!0-9]*) pk="" ;; esac
+if [ -n "$pk" ] && grep -q '/libVP2\.so' "$R/proc/$pk/maps" 2>/dev/null; then
+    say "!! this car has two cameras, front and rear (parkaid runs with libVP2.so). Their picture comes ready from a"
+    say "!! box outside the NAC; 08 works only with one rear camera. Nothing was installed."
+    [ ! -e "$FEAT" ] || say "!! 08 is on this NAC already - remove it: sh 08_Rear_Camera_Tweaks/uninstall.sh"
+    exit 1
 fi
 misses() {     # SUFFIX -> the files of this NAC that differ from the list payload/stock$SUFFIX.md5 (nothing: it fits)
     ms=""
@@ -182,7 +205,7 @@ else
     [ -f "$FEAT/config" ] && [ "$RESET" = 0 ] && say "your $FEAT/config is from another version - replacing it"
     copy_in "$PL/config" config
 fi
-cp "$HERE/bin/libnacu08cam.so" "$FEAT/libnacu08cam.so.nacu08-new" && mv -f "$FEAT/libnacu08cam.so.nacu08-new" "$FEAT/libnacu08cam.so" ||
+cp "$SRC/bin/libnacu08cam.so" "$FEAT/libnacu08cam.so.nacu08-new" && mv -f "$FEAT/libnacu08cam.so.nacu08-new" "$FEAT/libnacu08cam.so" ||
     { rm -f "$FEAT/libnacu08cam.so.nacu08-new"; die "cannot copy libnacu08cam.so"; }
 # parkaid (user stdOVIPuser) reads our library, DriveApplication our QML
 chmod 755 "$FEAT" "$FEAT/state" "$FEAT/feature-apply.sh" "$FEAT/camera-boot.sh"

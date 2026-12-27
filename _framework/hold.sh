@@ -57,7 +57,10 @@ nacu_show() {
     exec 1>&3 2>&4 3>&- 4>&-
     cat "$NACU_LOG" 2>/dev/null
 }
-nacu_end() { nacu_show; }
+nacu_end() {        # the end of the script. The opened pack goes too (_framework/open.sh): the trap here takes the place of its own
+    [ -n "${NACU_OPEN_DIR:-}" ] && nacu_open_clean
+    nacu_show
+}
 nacu_hold() {
     NACU_LOG=${NACU_TMP:-/tmp}/nacu-$1.log
     nh_tty=0
