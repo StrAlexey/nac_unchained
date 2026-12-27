@@ -1,0 +1,19 @@
+# NAC UNCHAINED - 11 Wireless CarPlay track (feature 11-cp-track)
+# Runs track-run.sh for as long as the NAC is on. It starts a second copy of the
+# NAC's own ipod-player only while a wireless CarPlay session gives the track.
+# Settings: /opt/nac-unchained/features/11-cp-track/config
+# Log: /tmp/nacu11-track.log (states only, no titles)
+[Unit]
+Description=NAC UNCHAINED 11: the track of wireless CarPlay
+ConditionPathExists=!/run/prohibit_service_start
+After=dbus.service
+
+[Service]
+# /opt is mounted by the stock early-init in the background: wait for our file
+ExecStart=/bin/sh -c 'until test -e /opt/nac-unchained/features/11-cp-track/track-run.sh; do usleep 100000; done; exec /bin/sh /opt/nac-unchained/features/11-cp-track/track-run.sh'
+StandardOutput=null
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
