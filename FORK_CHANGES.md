@@ -62,7 +62,7 @@ This fork has no features 11, 12 and 13 any more. Until 26.12.2026 it had two of
 
 ## Feature 02: wireless CarPlay after a drop
 
-The watcher for CarPlay (`wireless-cp-run.sh`, version 12) restarts the CarPlay service when a session has dropped and does not come back. It did so too often, and its log was lost with every restart of the NAC. Now:
+The watcher for CarPlay (`wireless-cp-run.sh`, version 13) restarts the CarPlay service when a session has dropped and does not come back. It did so too often, and its log was lost with every restart of the NAC. Now:
 
 - A session over the cable (an iPhone or a wireless adapter in the USB socket) is not counted. Before, unplugging an adapter with a laptop in the hotspot led to three restarts of the CarPlay service.
 - A phone that went from the hotspot to the cable is looked for again when the cable is out, if it is still in the hotspot.
@@ -91,6 +91,13 @@ The watcher for CarPlay (`wireless-cp-run.sh`, version 12) restarts the CarPlay 
 - **Bluetooth is on again at once** after a wireless CarPlay session, not after 4 seconds, and the end of a session is acted on in the same second. If the NAC refuses to switch it on, it is asked again for 10 minutes instead of 3 times.
 - **Less for the chip in the worst moment.** After a drop its state is asked at most every 10 seconds, not at every look.
 - **The mark of an Android Auto phone** is taken away while CarPlay has the hotspot (`wireless-aa-run.sh`, version 15). In version 14 the mark of a phone that had left could stay and hold up the restart that brings CarPlay back.
+
+### Bluetooth first at the start (watcher version 13)
+
+- In the car CarPlay did not come up by itself on two starts in a row (27.12). The NAC gets its certificate for CarPlay over the Bluetooth talk with the iPhone. The iPhone opened CarPlay over the hotspot 5 and 19 seconds before that talk was there, the NAC gave an empty certificate, and the session ended. After that the iPhone sent nothing to the CarPlay port, however often the service was restarted, until its Bluetooth was switched off and on. On the start that worked, Bluetooth was there first.
+- When the hotspot comes up, the four firewall rules for CarPlay are now added only once the Bluetooth talk is there. Until then the iPhone does not see the NAC's CarPlay on the Wi-Fi. After 90 seconds they are added in any case. `CP_BT_FIRST` in the `config` sets the time, `CP_BT_FIRST=0` is as before.
+- `mdnsd` is still restarted as the hotspot comes up, before the rules. A first try restarted it together with them, just as the iPhone came, and CarPlay took 124 seconds. If no session comes, it is restarted once more 15 seconds after the rules, not 60.
+- It is only for the start of the hotspot. A drop later is handled as before.
 
 ### Several devices in the hotspot (watcher version 10)
 
@@ -239,6 +246,8 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 | 02, the longer wait (26.12): the NAC's own CarPlay library with and without `libnacu02ka.so` on a PC, 12 connections each, all packets lost for a time | 10 seconds: 12 of 12 ended without it, none with it; 15 seconds: none with it; 24 seconds: all, after about 19. Other settings pass unchanged. The log tells the four ends of a session apart |
 | 02, watcher version 12 and `wireless-aa-run.sh` version 15 (26.12): 9 cases with stand-ins, partly side by side with the version before | the restart after a drop comes 7 seconds after it instead of 12, with 2 questions to the chip instead of 9; after 3 failed restarts it goes on, before it stopped for good; the mark of an Android Auto phone goes when CarPlay runs |
 | 02 with both, on the emulated unit (26.12): all features together in both orders, over the 02 of the state before, 02 alone; `CP_STALL_WAIT=0` and back; installed twice; removed | everything installs, a repeated boot changes nothing, the three libraries of 02 and the one of 06 share the preload list of the CarPlay service, factory files after removal |
+| 02, watcher version 13 (27.12): 6 cases with stand-ins (Bluetooth 20 seconds after the hotspot, no iPhone on Bluetooth, the watcher started again during a session, the hotspot on again, an iPhone on the cable meanwhile, `CP_BT_FIRST=0`) | CarPlay opens with the Bluetooth talk or at the limit; a session over the cable is not touched |
+| The same in the car (Peugeot 508, 44.06.44.22, `BT_OFF=0`, 27.12): one start each | version 12: no CarPlay by itself on two starts. Restart of `mdnsd` together with the rules: after 124 seconds. Version 13 as it is now: after 68 seconds, with the map on the cluster |
 | The hotspot as 11 and 60 pictures per second gone (26.12): all features in both orders; over the state before with both old features; the old 12 switched off with a setting of its own; the old 11, 12 or 13 alone; an old one that cannot be undone. Emulated unit | the old features go, the setting is kept, the byte is 30 again, a repeated boot changes nothing, factory files after removal (over the first version of 13 only the time of one library differs); if the undo fails, nothing is installed |
 | The full round again after these changes: every feature alone, 03, 05 and 11 in 18 orders, all together over v1.5, v1.6 and two older states of this fork and back to v1.6, 8 kills while writing, full disk, dropped connection, second run | passed; going back to v1.6 leaves one line in v1.6's own `check-clean.sh`, on the emulated unit also with v1.6 alone |
 | After the merge of upstream `bee584f` (03 version 3.17, 06 version 15): 03, 05, 06 and 11 alone, 3 mixed orders of 03, 05 and 11, all features together, over v1.5, v1.6 and the state before the merge, back to v1.6, `CARPLAY_WIDTH` 1920 and 1912 back and forth | passed, with the same line in v1.6's own `check-clean.sh` |
@@ -255,7 +264,9 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 - **09 ran in one car** (Peugeot 508, NAC 44.06.44.22, 24.12.2026): the owner confirmed the themes on the screen.
 - **The hotspot after a start:** that the NAC brings it up by itself is the owner's observation in one car (Peugeot 508, 44.06.44.22). It has not been recorded in a log yet.
 - **02 in the car.** A second iPhone in the hotspot and the return of the hotspot after a restart of the chip have not been seen in a car yet. The shorter way back after a drop was seen three times: 18 seconds after a drop of its own, 12 and 18 seconds after restarts of the CarPlay service made for a test (24 and 62 seconds with version 9). Whether the chip stands still less often with less traffic is not known: it also ran for 9 minutes without a pause with the old version. Why the NAC refuses to switch Bluetooth off is not known.
-- **The longer wait and watcher version 12 have not run in a car yet.** That the NAC's own limit is what ended the sessions there is likely, not proven: the new log is to show it. How long an iPhone itself puts up with silence is not known; it was more than 10 seconds.
+- **Drops go on.** In the car (27.12) the Wi-Fi chip still stood still for about 10 seconds every few minutes, with the cluster map and without it. When it came back, the iPhone had mostly ended the session itself, so the longer wait of the NAC did not save it. Why the chip stops is not known.
+- **Bluetooth off during a session** (`BT_OFF=1`, the default). In the car (27.12, watcher version 11) the NAC's Bluetooth did not connect to the iPhone again after it had been switched off and on a few times; only a restart of the NAC helped. Version 13 was then tried with `BT_OFF=0` only.
+- **Watcher version 13 has one good start behind it**, in one car. The cases of the versions before it were not run again.
 - **The track without a cable** has not been tried after a restart of the NAC, together with an iPhone on the cable, or without feature 10. The Wi-Fi chip stood still with it and without it; whether covers make that more frequent has not been measured over a longer drive.
 - **The new bases of 06 have not run in a car.** The 508 numbers are owners' reports, and `sw=680` is an estimate. Whether the instrument cluster changes its colours for a theme that is not coded is not known.
 - **The merged version as a whole has not been checked in a car.** The walk over the screens on the bench has not been repeated since the last change to 02.

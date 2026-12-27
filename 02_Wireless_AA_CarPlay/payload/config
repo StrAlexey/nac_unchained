@@ -132,6 +132,12 @@ CARPLAY=1
 # kept CP_HOLD seconds for it. CP_OWNER=0: any phone may take CarPlay.
 #CP_OWNER=1
 #CP_HOLD=60
+# Bluetooth first (watcher version 13, 27.12): when the hotspot comes up, CarPlay is
+# opened on it only once the iPhone talks to the NAC over Bluetooth, at most
+# CP_BT_FIRST seconds later. The NAC gets its certificate for CarPlay over that
+# talk; an iPhone that came earlier was refused and did not try again.
+# CP_BT_FIRST=0: not waited for.
+#CP_BT_FIRST=90
 # The track of a wireless CarPlay session - title, artist, album, cover - in the
 # Music app and on the instrument cluster, as with an iPhone on a cable (watcher
 # version 11, 26.12; only firmware 44.06.44.22, elsewhere it stays off by itself;

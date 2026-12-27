@@ -209,7 +209,20 @@
 #  - libnacu02ka.so (CP_STALL_WAIT=1) notes in /tmp/nacu02-cplink.log who ended a session; the end of it
 #    goes into the kept copy of the logs.
 #
-# Settings (./config, read at start): CP_TRACK=1 (version 11); CP_OWNER=1, CP_HOLD=60 (version 10); CP_KEEP_LOG=1, CP_MDNSD_RESTART=1, CP_RESTART_MAX=2,
+# Version 13 (the same car, 27.12): Bluetooth first, at the start of the hotspot.
+#  - the NAC's certificate for CarPlay comes from the Bluetooth talk with the iPhone. On two starts of
+#    the NAC the iPhone opened CarPlay over the hotspot 5 and 19 s before that talk was there: the NAC
+#    gave an empty certificate, the session ended, and the iPhone did not try again until its Bluetooth
+#    was switched off and on. So the four firewall rules are added only once the Bluetooth talk is
+#    there (before that the iPhone does not see the NAC's CarPlay on the Wi-Fi), at most CP_BT_FIRST
+#    seconds after the hotspot came up. A look every second meanwhile. The restart of mdnsd for the
+#    start comes before that, as it did: made in the second the rules were added, it hit the iPhone
+#    just as it came, and CarPlay stayed away (the car, 27.12). No session 15 s after the rules: one
+#    restart then (CP_FIRST_WAIT, 60 s, is for a hotspot that was not held back). Only for the first session of a
+#    hotspot, not with a session that runs already.
+#    CP_BT_FIRST=0: as before.
+#
+# Settings (./config, read at start): CP_BT_FIRST=90 (version 13); CP_TRACK=1 (version 11); CP_OWNER=1, CP_HOLD=60 (version 10); CP_KEEP_LOG=1, CP_MDNSD_RESTART=1, CP_RESTART_MAX=2,
 # CP_RESTART_GAP=30, CP_STEP=5, CP_RECONNECT=1, CP_RECONNECT_WAIT=10,
 # CP_RECONNECT_MAX=3, CP_SLOW=60, CP_SLOW_MAX=10 (version 12), CP_BT_GRACE=3, CP_FIRST_WAIT=60 (0: no restart for a
 # first session); BT_OFF=1, BT_ON_DELAY=0 (version 5, 0 from version 12; shared with the Android
@@ -258,6 +271,7 @@ CP_KEEP_LOG=1
 CP_OWNER=1
 CP_HOLD=60
 CP_TRACK=1
+CP_BT_FIRST=90
 [ -r "$D/config" ] && eval "$(tr -d '\r' < "$D/config")"     # it may have been edited on Windows
 case "$CP_RESTART_MAX" in ''|*[!0-9]*) CP_RESTART_MAX=2 ;; esac
 case "$CP_RESTART_GAP" in ''|*[!0-9]*) CP_RESTART_GAP=30 ;; esac
@@ -274,6 +288,7 @@ case "$CP_USB_WAIT" in ''|*[!0-9]*) CP_USB_WAIT=45 ;; esac
 [ "$CP_OWNER" = 0 ] || CP_OWNER=1
 [ "$CP_TRACK" = 0 ] || CP_TRACK=1
 case "$CP_HOLD" in ''|*[!0-9]*) CP_HOLD=60 ;; esac
+case "$CP_BT_FIRST" in ''|*[!0-9]*) CP_BT_FIRST=90 ;; esac
 CPBUSY=$T/nacu02-cp-busy        # CarPlay runs, or its place is kept (version 10; read by the Android Auto watcher)
 case "$BT_ON_DELAY" in ''|*[!0-9]*) BT_ON_DELAY=0 ;; esac
 BT_WHEN="$BT_ON_DELAY s"; [ "$BT_ON_DELAY" = 0 ] && BT_WHEN="at once"
@@ -674,6 +689,7 @@ nb_look() {     # TALK: is a session of ours running? (TALK 1: the iPhone's Blue
 pause() {       # to the next look: CP_STEP seconds; while Bluetooth is off for a session of ours (or due on), the receiver every second
     # (version 10) after a drop every 2 s; (version 12) not any more once only the slow restarts are left
     pa_s=$CP_STEP; [ "$up" = 1 ] && [ "$lost_at" != 0 ] && [ "$rc_n" -lt "$CP_RECONNECT_MAX" ] && [ "$pa_s" -gt 2 ] && pa_s=2
+    [ "$up" = 1 ] && [ "$gate" = 1 ] && pa_s=1       # (version 13)
     if [ "$NB_MINE" = 1 ] || [ -n "$NB_ON_AT" ]; then
         pk=1
         while [ "$pk" -lt "$pa_s" ] && [ "$STOP" = 0 ]; do
@@ -708,10 +724,10 @@ STOP=0
 trap 'STOP=1' TERM INT
 trap '' HUP
 keep_start
-log "started (version 12): mdnsd restart at the hotspot start and for its group $([ "$CP_MDNSD_RESTART" = 1 ] && echo "on, at most $CP_RESTART_MAX" || echo off); after a dropped session $([ "$CP_RECONNECT" = 1 ] && echo "on, after $CP_RECONNECT_WAIT s, at most $CP_RECONNECT_MAX in a row with no session after them$([ "$CP_SLOW" = 0 ] || echo " and then one every $CP_SLOW s, at most $CP_SLOW_MAX"), not within $CP_BT_GRACE s after the iPhone is back on Bluetooth" || echo off); for a first session $([ "$CP_FIRST_WAIT" != 0 ] && echo "after $CP_FIRST_WAIT s, once" || echo off); restarts at least $CP_RESTART_GAP s apart; a look every $CP_STEP s"
+log "started (version 13): mdnsd restart at the hotspot start and for its group $([ "$CP_MDNSD_RESTART" = 1 ] && echo "on, at most $CP_RESTART_MAX" || echo off); after a dropped session $([ "$CP_RECONNECT" = 1 ] && echo "on, after $CP_RECONNECT_WAIT s, at most $CP_RECONNECT_MAX in a row with no session after them$([ "$CP_SLOW" = 0 ] || echo " and then one every $CP_SLOW s, at most $CP_SLOW_MAX"), not within $CP_BT_GRACE s after the iPhone is back on Bluetooth" || echo off); for a first session $([ "$CP_FIRST_WAIT" != 0 ] && echo "after $CP_FIRST_WAIT s, once" || echo off); restarts at least $CP_RESTART_GAP s apart; a look every $CP_STEP s"
 log "Bluetooth: $([ "$BT_OFF" = 1 ] && echo "off while a wireless CarPlay session of ours runs, on again $BT_WHEN after its end (an iPhone on a cable changes nothing)" || echo "left alone (BT_OFF=0 in the config)")"
 log "several devices: $([ "$CP_OWNER" = 1 ] && echo "CarPlay stays with the one that has it, its place is kept $CP_HOLD s after a drop" || echo "any phone may take CarPlay (CP_OWNER=0 in the config)")"
-up=0; n=0; bt=0; lost_at=0; sess=0; ap_t=0; rc_n=0
+up=0; n=0; bt=0; lost_at=0; sess=0; ap_t=0; rc_n=0; gate=0
 rm -f "$CPBUSY"; ow_clear        # left by a watcher that did not stop cleanly
 if [ -e "$NBMARK" ]; then NB_MINE=1; nb_due "a watcher that did not stop cleanly had switched it off" 0; nb_tick; fi
 while [ "$STOP" = 0 ]; do
@@ -722,7 +738,7 @@ while [ "$STOP" = 0 ]; do
     # (version 10) iwconfig asks the chip itself: once a minute only while a session runs here;
     # (version 12) after a drop at most every 10 s, the first time 10 s after it
     lk_t=$(mono)
-    if [ "$up" = 1 ] && { { [ "$sess" = 1 ] && [ $((lk_t - ap_t)) -lt 60 ]; } || { [ "$lost_at" != 0 ] && [ $((lk_t - ap_t)) -lt 10 ]; }; }; then ap_m=Master
+    if [ "$up" = 1 ] && { { [ "$sess" = 1 ] && [ $((lk_t - ap_t)) -lt 60 ]; } || { [ "$lost_at" != 0 ] && [ $((lk_t - ap_t)) -lt 10 ]; } || { [ "$gate" = 1 ] && [ $((lk_t - ap_t)) -lt 5 ]; }; }; then ap_m=Master
     else ap_m=$(ap_mode); ap_t=$(mono); fi
     if [ "$ap_m" = Master ] && unifi1_ipv4; then
         if [ "$up" = 0 ]; then
@@ -730,10 +746,24 @@ while [ "$STOP" = 0 ]; do
             sess=0; ever=0; drops=0; lost_at=0; rc_n=0; rc_s=0; said_slow=0; gave=0; again_at=0; said_nodev=0; first_at=0; first_done=0; bt=0
             bt_at=0; said_grace=0; aa=0; PEER=""; cable=0; usb=0; usb_at=0; said_usb=0; hold=0
             log "the hotspot is up"
+            # (version 13) CarPlay on it only with the Bluetooth talk
+            gate=0; first_w=$CP_FIRST_WAIT
+            if [ "$CP_BT_FIRST" != 0 ] && [ "$(receiver_conns)" = 0 ]; then
+                gate=1; gate_at=$(mono); gate_bt=; cfw_off
+                [ "$(bt_player)" = 1 ] || log "the iPhone is not on Bluetooth yet - CarPlay is opened on the hotspot once it is, at most $CP_BT_FIRST s from now (before that the NAC has no certificate for it)"
+            fi
+        fi
+        if [ "$gate" = 1 ]; then
+            gt_t=$(mono); gt_s=$((gt_t - gate_at))
+            if [ "$(bt_player)" = 1 ]; then [ -n "$gate_bt" ] || gate_bt=$gt_t; else gate_bt=; fi
+            # (its player younger than a second gives no certificate yet)
+            if [ -n "$gate_bt" ] && [ $((gt_t - gate_bt)) -ge 1 ]; then gate=0; [ "$gt_s" -lt 3 ] || first_w=15; log "the iPhone is on Bluetooth - CarPlay is opened on the hotspot now, $gt_s s after it came up"
+            elif [ "$gt_s" -ge "$CP_BT_FIRST" ]; then gate=0; log "no iPhone on Bluetooth in $gt_s s - CarPlay is opened on the hotspot all the same"
+            fi
         fi
         # (version 7) our firewall rules for it - before the iPhone gets the hotspot settings and
         # before mdnsd restarts; at every look, added again whenever they go missing
-        cfw_on
+        [ "$gate" = 1 ] || cfw_on
         if [ "$have" = 0 ]; then
             if wifi_read; then have=1
             elif [ "$said_fail" = 0 ]; then said_fail=1; log "!! the hotspot settings could not be read (neither the Wi-Fi service nor the running hostapd gave them) - asked again at every look"; fi
@@ -873,7 +903,7 @@ while [ "$STOP" = 0 ]; do
         if [ "$CP_FIRST_WAIT" != 0 ] && [ "$ever" = 0 ] && [ "$first_done" = 0 ] && [ "$c" = 0 ]; then
             if [ "$bt" = 1 ] && [ "$(devices)" != 0 ]; then
                 [ "$first_at" != 0 ] || first_at=$now
-                if [ $((now - first_at)) -ge "$CP_FIRST_WAIT" ] && [ "$aa" = 0 ] && [ "$hold" = 0 ] && gap_ok; then
+                if [ $((now - first_at)) -ge "$first_w" ] && [ "$aa" = 0 ] && [ "$hold" = 0 ] && gap_ok; then
                     first_done=1
                     mdnsd_restart "because no CarPlay session came $((now - first_at)) s after the iPhone was in the hotspot and on Bluetooth (once for this hotspot) - the CarPlay service looks for it again"
                 fi
@@ -882,7 +912,7 @@ while [ "$STOP" = 0 ]; do
             fi
         fi
     elif [ "$up" = 1 ]; then
-        up=0; have=0
+        up=0; have=0; gate=0
         rm -f "$WIFI"; cfw_off; ow_free; sess=0; lost_at=0; NB_BACK=0; NB_BACK_AT=""; K_NOW=1
         log "the hotspot is down - the hotspot settings file removed, our firewall rules for it too$([ "$CFW_RE" = 0 ] || echo " (while it was up they had gone missing and were added again $CFW_RE time(s))")"
         CFW_SAID=""; CFW_RE=0
