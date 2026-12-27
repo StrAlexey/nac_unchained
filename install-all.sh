@@ -302,5 +302,9 @@ if [ -n "$R" ] && [ "${NACU_ASK_REBOOT:-0}" != 1 ]; then exit $rc; fi
 [ -n "$DONE" ] || exit $rc          # nothing was installed: no reboot to offer
 ask "[NAC UNCHAINED] Reboot the NAC now? [y/N] "
 # over telnet the answer may arrive as "y" + carriage return: anything that starts with y counts
-case "$ANSWER" in [yY]*) sync; reboot ;; esac
+case "$ANSWER" in [yY]*) sync
+    # a session over SSH has no address of the system bus, and the NAC's reboot needs it
+    DBUS_SYSTEM_BUS_ADDRESS=${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket} reboot ||
+        say "!! the NAC did not take the reboot - switch it off and on" ;;
+esac
 exit $rc

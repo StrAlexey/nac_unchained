@@ -62,8 +62,14 @@ nacu_open() {
         return 1
     fi
     NACU_OPEN_DIR=$no_dir
-    trap nacu_open_clean 0
-    trap 'exit 1' HUP INT TERM
+    if [ "${NACU_HOLD_ON:-}" = 1 ]; then         # hold.sh is at work: a dropped link does not stop us, and nacu_end shows what was said
+        trap nacu_end 0
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+    else
+        trap nacu_open_clean 0
+        trap 'exit 1' HUP INT TERM
+    fi
     no_run=${NACU_OPEN:-}
     if [ -z "$no_run" ]; then
         # the program is run from a copy in the RAM: the package may lie where nothing can be run (a USB stick), and a

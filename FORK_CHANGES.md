@@ -46,7 +46,7 @@ The base is v2.0, with all its features as they are. The changes of this fork we
 | Bluetooth during wireless CarPlay | the watcher leaves it alone, the NAC switches it off by itself | the same: our own switching and asking again (watcher versions 5 to 13) is gone |
 | CarPlay before Bluetooth at the start | not covered | our wait stays (`CP_BT_FIRST`) |
 | After a drop | 3 restarts, for any device in the hotspot | our way back stays: only for the phone of the session, and it goes on |
-| Peugeot 508 | `CIROCCO-508`, calculated from photos | our two stay under other names: `508-MARKER-UP`, `508-WAZE` |
+| Peugeot 508 | `CIROCCO-508`, calculated from photos | our two stay under other names: `FORK-508-MARKER-UP`, `FORK-508-WAZE` |
 | Track, one device, kept log, all 8 themes, `hold.sh`, boot hook | not there | ours, unchanged |
 
 **What `nacu02-bus` does.** It watches the controller of the Wi-Fi chip (`02190000`) through `/dev/mem`. When a transfer stands still, it writes one value into one register (Force Event, data timeout). The stock driver then sees an ordinary timeout and repeats the transfer. We read this from the program itself: it has a single write, and no address of the eMMC controller. It works below the interface of the NAC, so `WIFI_BUS=0` is there for those who do not want that. It has not run in our car yet.
@@ -54,6 +54,12 @@ The base is v2.0, with all its features as they are. The changes of this fork we
 **How the files are packed.** `pack.bin` of each feature is upstream's, byte for byte. Files of `bin/` and `payload/` that this fork changed or added are in `pack-fork.bin` next to it. `_framework/open.sh` opens both and lays ours on top. The key of ours comes from the content of `pack.bin`, so it opens on the same firmware versions and only together with the `pack.bin` it was made for. Without `pack.bin` in the folder, `bin/` and `payload/` are used as they lie there.
 
 **A bug found on the way.** `hold.sh` replaced the clean-up of the opened files, so they would have stayed in the RAM until the next reboot (19 MB with 09). `hold.sh` now cleans them up.
+
+**Mistakes of our merge, found in a second check on 27.12 and corrected.**
+- **02:** the CarPlay watcher looked every 5 seconds only. Its quick looks (every second while it waits for Bluetooth at the start, every 2 seconds after a drop) were there, but no longer called. CarPlay came back later than before the merge.
+- **06:** `install.sh` run alone (and `base=3`) numbered the bases differently from `install-all.sh`: 3 was the Peugeot 3008 there, not the 508. `install-all.sh` itself was right. Our two bases are now called `FORK-508-...` and come last in both lists.
+- **Removers:** a feature whose installation had been cut could stop being removed at a dropped connection, and its errors were not shown. `open.sh` now leaves the traps to `hold.sh`.
+- **`install-all.sh`, `uninstall-all.sh`:** their reboot at the end now has the bus address too, so it works over SSH.
 
 ## What moved into upstream v1.6
 
@@ -146,8 +152,8 @@ Two bases, offered by `install-all.sh` as answers 7 and 8. Try `CIROCCO-508` of 
 
 | Base | Android Auto | CarPlay |
 |---|---|---|
-| `508-MARKER-UP` | `inset_bottom=60`, an owner's number for Google Maps | an owner's `CARPLAY_PICTURE`: Apple Maps in the middle |
-| `508-WAZE` | `inset_bottom=100`, an owner's number for Waze | the same line with `sw=680` instead of 800 |
+| `FORK-508-MARKER-UP` | `inset_bottom=60`, an owner's number for Google Maps | an owner's `CARPLAY_PICTURE`: Apple Maps in the middle |
+| `FORK-508-WAZE` | `inset_bottom=100`, an owner's number for Waze | the same line with `sw=680` instead of 800 |
 
 The numbers come from issues 28 and 62 of the upstream project. **`sw=680` is an estimate of this fork.** Waze moves the car marker to the right while it navigates, on the phone too. A narrower seen part should move it about 60 columns back to the left, if Waze respects it. The other bases are unchanged.
 
@@ -271,6 +277,7 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 | After the merge of upstream `bee584f` (03 version 3.17, 06 version 15): 03, 05, 06 and 11 alone, 3 mixed orders of 03, 05 and 11, all features together, over v1.5, v1.6 and the state before the merge, back to v1.6, `CARPLAY_WIDTH` 1920 and 1912 back and forth | passed, with the same line in v1.6's own `check-clean.sh` |
 | After the merge of upstream `243e08b` (03 version 3.18, 06 version 16): 03 and 06 alone, one mixed order of 03, 05 and 11, all features together, over v1.6 and over the state before the merge; upstream's `CARPLAY_BWB_OFF` on, off and removed together with 02; the two 508 settings of 06; a line in the config of 06 that cannot be used | everything installs, survives a repeated boot and removes to the stock files. 02's and 03's libraries share the preload list of the CarPlay service. A bad line is named, the other settings stay. Emulated unit only, not tested in the car |
 | The step to v2.0 (27.12): every feature alone from the packed folder (installed, installed again, removed), all but 04 together, over the state of this fork before and over v2.0 itself; `pack-fork.bin` damaged in 6 places and one of another feature; watcher version 14 beside version 13 in 6 cases. Under the unit's own shell and `openssl` | the packed and the unpacked files install the same, settings are kept, a damaged or foreign pack is refused before anything is written, nothing is left in `/tmp`, factory files after removal; the watcher makes the same restarts and leaves Bluetooth alone |
+| Second check of the step to v2.0 (27.12): every difference from v2.0 read twice; the watcher in real time, side by side with the version before; the state of our car (its settings, `BT_OFF=0`, leftovers) taken to v2.0, started twice, taken back, and removed; the same features of plain v2.0 next to it | see the mistakes above; after the corrections the watcher looks and restarts at the same seconds as before the merge |
 | 11 to 13 gone (26.12): `uninstall-all.sh` with no folder for them, over the state before with both (the hotspot switched off, and with all other features), over the hotspot as 11, both alone, through the dialog, an old one that cannot be undone, numbers that are not installed. Emulated unit | the old ones go by their own undo, the byte is 30 again, the others stay, a repeated boot changes nothing, factory files after removal; one that cannot be undone stays, is reported, and the exit code is 1 |
 | 09: switch off and on, reinstall, a damaged copy | the copy is removed, made again or repaired as expected; 4 bytes differ from the factory library |
 | 09 on the bench, a car with only themes 1 and 2 coded | the running interface gives the menu 8 themes; with the old version 2 |
@@ -321,7 +328,7 @@ Compared with v2.0 (commit `1e07ce8`). Paths in `bin/` and `payload/` are in `pa
 | `02_Wireless_AA_CarPlay/payload/track-run.sh`, `bin/libnacu02trk.so`, `bin/libnacu02trkp.so` | new: the track without a cable |
 | `02_Wireless_AA_CarPlay/payload/wireless-aa-run.sh` | nothing asked and no mark kept while CarPlay runs, the hotspot back also with the client on |
 | `02_Wireless_AA_CarPlay/payload/config`, `README.md`, `install.sh`, `uninstall.sh` | `CP_KEEP_LOG`, `CP_OWNER`, `CP_HOLD`, `CP_TRACK`, `CP_TRACK_COVER`, `CP_STALL_WAIT`, `CP_SLOW`, `CP_SLOW_MAX`, `AP_RETURN_CLIENT`, the kept log |
-| `06_AA_Proxy_Cluster_Map/bases/base-508-marker-up.config`, `base-508-waze.config` | our two bases |
+| `06_AA_Proxy_Cluster_Map/bases/fork-508-marker-up.config`, `fork-508-waze.config` | our two bases |
 | `06_AA_Proxy_Cluster_Map/install.sh`, `about.txt`, `README.md` | answers 7 and 8, documentation |
 | `09_Themes_Menus/payload/allthemes.sh`, `payload/config` | new: all 8 themes |
 | `09_Themes_Menus/install.sh`, `check-clean.sh`, `payload/apply.sh`, `selfcheck.sh`, `confirm.sh`, `feature-apply.sh` | the seventh and eighth file laid over at boot, the config |

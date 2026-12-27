@@ -66,6 +66,7 @@ nacu_hold() {
     nh_tty=0
     if [ -t 1 ] || [ "${NACU_ON_TTY:-}" = 1 ]; then nh_tty=1; fi
     trap '' HUP
+    NACU_HOLD_ON=1                               # open.sh: leave the traps to us (an uninstall opens its pack after this)
     nacu_lock
     [ "$nh_tty" = 1 ] || return 0
     # a real write: an empty file can be made on a full /tmp, and what was said would be lost

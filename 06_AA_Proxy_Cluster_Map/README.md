@@ -42,8 +42,8 @@ The installer asks which base fits your car. A base is a ready-made settings fil
 | `CIROCCO-C5AIRCROSS` | Citroën C5 Aircross whose small map is square | the small maps of Android Auto, by an owner. The rest is calculated |
 | `VISTEON-2008` | Peugeot 2008, second generation (2019 on) | CarPlay, by an owner. Android Auto is calculated |
 | `VISTEON-CORSA` | Opel Corsa F (2019 on) | Android Auto, by an owner. CarPlay is calculated |
-| `508-MARKER-UP` | Peugeot 508, settings of this fork from before v2.0: the car marker above the odometer bar | no. Android Auto and CarPlay numbers are owners' reports |
-| `508-WAZE` | the same for Waze | no. Its CarPlay line is an estimate |
+| `FORK-508-MARKER-UP` | Peugeot 508, settings of this fork from before v2.0: the car marker above the odometer bar | no. Android Auto and CarPlay numbers are owners' reports |
+| `FORK-508-WAZE` | the same for Waze | no. Its CarPlay line is an estimate |
 
 **Your car is not in the list?** Press Enter. On the first installation that gives you the common settings, and the maps still take the sizes that your NAC names. Later, Enter keeps what you have.
 
