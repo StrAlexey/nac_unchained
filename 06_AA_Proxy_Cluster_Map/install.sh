@@ -88,7 +88,7 @@ T=${NACU_TMP:-/tmp}
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
 FEAT=$R/opt/nac-unchained/features/06-aa-cluster-map
-BINS="libnacu06usb.so libnacu06dec.so nacu06-clustermap libnacu06nomap.so libnacu06nav.so libnacu06cpalt.so nacu06-cpdec libnacu06cpturns.so nacu06-view"
+BINS="libnacu06usb.so libnacu06dec.so nacu06-clustermap libnacu06nomap.so libnacu06nav.so libnacu06cpalt.so nacu06-cpdec libnacu06cpturns.so libnacu06cpname.so nacu06-view"
 RESET=0; ASK=1; PICK=""; PICKED=0; WANT=0
 for a in "$@"; do
     if [ "$WANT" = 1 ]; then PICK=$a; PICKED=1; WANT=0; continue; fi
@@ -357,6 +357,13 @@ for f in "$SRC"/payload/*; do
     fi
     copy_in "$f" "$n"
 done
+# the two earlier CARPLAY_PICTURE lines of FORK-508-WIDE belong to the carplay-view of before: with the new one goes the line of now
+if [ -z "$BASEFILE" ] && grep -qE '^CARPLAY_PICTURE="w=(1200 h=560 inset_top=80 inset_bottom=46 inset_left=80|1280 h=592 inset_top=80 inset_bottom=78 inset_left=160) inset_right=240"$' "$FEAT/config"; then
+    wide=$(sed -n 's/\r$//; /^CARPLAY_PICTURE=/p' "$HERE/bases/fork-508-wide.config")
+    [ -n "$wide" ] && sed "s|^CARPLAY_PICTURE=.*|$wide|" "$FEAT/config" > "$FEAT/config.new" && grep -qxF "$wide" "$FEAT/config.new" && mv -f "$FEAT/config.new" "$FEAT/config" ||
+        { rm -f "${FEAT:?}/config.new"; die "cannot bring CARPLAY_PICTURE up to date (no room in /opt?)"; }
+    say "CARPLAY_PICTURE is now that of the new FORK-508-WIDE, your other settings stay"
+fi
 if [ -n "$BASEFILE" ]; then
     # the chosen base becomes the config. A config that is none of the bases as they are
     # (edited by hand, or of an older package) is kept next to it first
@@ -386,7 +393,7 @@ done
 # run from here
 chmod 755 "$FEAT" "$FEAT/feature-apply.sh" "$FEAT/cluster-run.sh" "$FEAT/libnacu06usb.so" "$FEAT/libnacu06dec.so" \
     "$FEAT/nacu06-clustermap" "$FEAT/libnacu06nomap.so" "$FEAT/libnacu06nav.so" "$FEAT/libnacu06cpalt.so" "$FEAT/nacu06-cpdec" \
-    "$FEAT/libnacu06cpturns.so" "$FEAT/nacu06-view"
+    "$FEAT/libnacu06cpturns.so" "$FEAT/libnacu06cpname.so" "$FEAT/nacu06-view"
 # the drop-in for the navigation is written by feature-apply.sh since its version 4: the file of version 1 is not used
 rm -f "$FEAT/nacu06-nomap.conf"
 rm -f "$FEAT/DISABLED"

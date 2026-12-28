@@ -44,7 +44,7 @@ The installer asks which base fits your car. A base is a ready-made settings fil
 | `VISTEON-CORSA` | Opel Corsa F (2019 on) | Android Auto, by an owner. CarPlay is calculated |
 | `FORK-508-MARKER-UP` | Peugeot 508, settings of this fork from before v2.0: the car marker above the odometer bar | no. Android Auto and CarPlay numbers are owners' reports |
 | `FORK-508-WAZE` | the same for Waze | no. Its CarPlay line is an estimate |
-| `FORK-508-WIDE` | Peugeot 508: the iPhone's map from farther away, the car marker in the middle with every navigator. Android Auto as in `CIROCCO-508` | a first version, in one car. This one not yet |
+| `FORK-508-WIDE` | Peugeot 508: the iPhone's map from farther away, the car marker in the middle with every navigator. Android Auto as in `CIROCCO-508` | the version before this one, in one car. This one not yet |
 
 **Your car is not in the list?** Press Enter. On the first installation that gives you the common settings, and the maps still take the sizes that your NAC names. Later, Enter keeps what you have.
 
@@ -71,12 +71,11 @@ sh 06_AA_Proxy_Cluster_Map/install.sh base=cirocco-3008fl
 sh 06_AA_Proxy_Cluster_Map/install.sh base=fork-508-wide
 ```
 
-- The iPhone draws a picture of 1200×560 instead of 800×480. The scale is the same, so more of the map is on it. The program `nacu06-view` makes 800×480 of it for the cluster.
-- The navigators put the car marker at different heights, and with a route they move it to the right. `nacu06-view` moves the picture so that the marker comes to one place, on the full map and on the small one.
-- The numbers are in the file `carplay-view` next to the `config`: a line for Waze, Google Maps, Yandex Navigator and Apple Maps, and a line `*` with average numbers for any other app. A change counts within 2 seconds, without a restart.
-- The name of the navigator and its route come from feature 02, over the hotspot. With an iPhone on a cable or over a wireless adapter the NAC knows no name. Then the average numbers are used, and a route counts only while there are maneuvers.
-- Without a route the NAC does not know which app is open. The numbers of the last one that had a route are used.
-- Apple Maps was measured only with the car standing at the start of a route. There its marker stays a little left of the middle.
+- The iPhone draws a picture of 1280×592 instead of 800×480. The scale is the same, so more of the map is on it. The program `nacu06-view` makes 800×480 of it for the cluster.
+- With a route iOS keeps room for a card of the next turn at the left, also when it draws no card, and the marker moves to the right. `CARPLAY_PICTURE` leaves a strip of 16×340 in the middle: too narrow for that card, so every navigator puts the marker there, with a route and without.
+- Where the marker comes to on the cluster is in the file `carplay-view` next to the `config`: one line, `*`, for every navigator. A bigger row (the second and the fourth number) brings the marker higher. A change counts within 2 seconds, without a restart.
+- The heights differ a little from navigator to navigator. An app can get a line of its own: `app 640 480 640 480 Waze`. The iPhone tells the name of an app only with a route; until then the last one that had a route counts. The first such line needs `feature-apply.sh`, `CARPLAY_TURNS=1` for a cable or an adapter, and a reboot.
+- **The strip has not been in a car yet.** It rests on the program code of iOS 26.1, on our own measurements and on [the same solution for a BMW](https://github.com/robertnisipeanu/idrive-apps/pull/354). Please look at Yandex Navigator, and at Apple Maps with a route: its map may come out farther away.
 - It costs the NAC more: the decoder and `nacu06-view` work with nearly twice as many points. If the map stutters, go back.
 - **Back:** `install.sh base=cirocco-508` and a reboot. `uninstall.sh` removes all of it with the rest of 06.
 
