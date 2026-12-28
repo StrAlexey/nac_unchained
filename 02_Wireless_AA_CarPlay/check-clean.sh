@@ -150,7 +150,7 @@ m=""
 for q in /proc/[0-9]*; do
     case "$(cat "$q/comm" 2>/dev/null)" in ipod-player|mms) m="$m ${q##*/}" ;; esac
 done
-ml=$(for q in $m; do grep -o -E 'libnacu02(cpw|trkp)\.so' "/proc/$q/maps" 2>/dev/null; done | sort -u | tr '\n' ' ')
+ml=$(for q in $m; do grep -o -E 'libnacu02(cpw|trkp|cpturns)\.so' "/proc/$q/maps" 2>/dev/null; done | sort -u | tr '\n' ' ')
 if [ -z "$ml" ]; then ok "the media service and ipod-player have no library of 02 (wireless CarPlay)"
 else left "the media service or ipod-player still has: $ml- gone after the reboot"; fi
 d=""

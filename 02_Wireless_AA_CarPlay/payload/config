@@ -154,6 +154,13 @@ CARPLAY=1
 # CARPLAY above) and a reboot; of CP_TRACK_COVER: a restart of nacu-wireless-cp.
 #CP_TRACK=1
 #CP_TRACK_COVER=1
+# The manoeuvres of the iPhone's navigator on the cluster's navigation widget over the
+# hotspot too, as feature 06 shows them with a cable (track-run.sh version 2, 28.12). Only
+# with CP_TRACK, and only while feature 06 is installed with CARPLAY_TURNS=1. An app that
+# gives a car no manoeuvres (Waze) shows none here either. An iPhone that refuses them gets
+# CarPlay and the track without them until the NAC restarts. CP_TURNS=0: off (a restart of
+# nacu-wireless-cp).
+#CP_TURNS=1
 # The Wi-Fi chip of the NAC sometimes stands still for 10 seconds. The CarPlay
 # service of the NAC gives a silent iPhone 9-12 seconds and then ends the session.
 # CP_STALL_WAIT=1 (also when this line is missing): it waits 18-21 seconds, so the

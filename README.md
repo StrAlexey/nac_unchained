@@ -48,7 +48,8 @@ You do not have to uninstall anything first, and your settings are kept. If you 
     - Title, artist, album and cover in the Music app and on the instrument cluster. Firmware 44.06.44.22 only.
     - The NAC waits 18–21 seconds for a silent iPhone instead of 9–12. This is a second line behind v2.0's cure for the Wi-Fi freezes.
     - The hotspot also comes back after the NAC restarted its Wi-Fi chip as a client of a home network. The log survives a restart of the NAC.
-  - **06:** two more settings for a Peugeot 508, from before v2.0. Try v2.0's `CIROCCO-508` first.
+  - **02 and 06:** the maneuvers of the iPhone's navigator on the cluster also over the hotspot. Firmware 44.06.44.22 only.
+  - **06:** three more settings for a Peugeot 508. `FORK-508-WIDE` shows the iPhone's map from farther away, with the car marker in the middle for every navigator. The other two are from before v2.0; try v2.0's `CIROCCO-508` first.
   - **09:** the menu shows all 8 themes, also those not coded in the car. The instrument cluster stays on its first theme when it does not have the chosen one. Firmware 44.06.44.22 only.
   - **All features:** a dropped connection no longer cuts an install or uninstall in the middle, and two of them cannot run at once.
   - **03, 05:** after removal the restored factory library also has its factory time, in any order of removal.

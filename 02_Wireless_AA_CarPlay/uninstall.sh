@@ -87,7 +87,8 @@ fi
 rm -rf "$FEAT"
 rm -f "$R/var/temp/nacu02-wireless.log" "$R/var/temp/nacu02-wireless.log.1" "$R/var/temp/nacu02-wireless.log.new"
 rm -f "$R/tmp/nacu02-wireless-aa.log" "$R/tmp/nacu02-wireless-aa.log.new" "$R/tmp/nacu02-wireless-cp.log" "$R/tmp/nacu02-wireless-cp.log.new"
-rm -f "$R/tmp/nacu02-track.log" "$R/tmp/nacu02-track.log.new" "$R/tmp/nacu02-trk.on" "$R/tmp/nacu02-trkp.log" "$R/tmp/nacu02-trkp.log.old" "$R/tmp/nacu02-cplink.log"
+rm -f "$R/tmp/nacu02-track.log" "$R/tmp/nacu02-track.log.new" "$R/tmp/nacu02-trk.on" "$R/tmp/nacu02-trkp.log" "$R/tmp/nacu02-trkp.log.old" "$R/tmp/nacu02-cplink.log" "$R/tmp/nacu02-nav" "$R/tmp/nacu02-nav.new"
+rm -f "$R/tmp/nacu02-cpturns" "$R/tmp/nacu02-cpturns.rejected" "$R/tmp/nacu02-cpturns.log" "$R/tmp/nacu02-cpturns.log.1"
 rm -f "$R/var/lib/mms/nacu_track.db" "$R/var/lib/mms/nacu_track.db-journal"      # what the media service keeps of our player, as of every phone
 rm -f "$R/tmp/nacu02-bus.log"
 say "feature removed"

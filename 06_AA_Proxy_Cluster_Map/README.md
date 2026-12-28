@@ -27,7 +27,7 @@ All three photos: Android Auto with Google Maps.
 - **Android Auto and CarPlay.** The map from the phone appears on the instrument cluster with both Android Auto and CarPlay.
 - **Every map in the size of your cluster.** Cars have different room for the maps. The installer reads the sizes from the NAC, so you do not have to look for them.
 - **Ready-made settings for six cars.** The installer shows the list, see [Settings for your car](#settings-for-your-car).
-- **Factory maneuver cards with Android Auto and CarPlay.** Next to the map, the cluster shows the factory turn-by-turn cards for the next maneuver. With CarPlay this needs the iPhone on a cable: wireless CarPlay (feature 02) shows the map without these cards. Apple Maps and Google Maps give their maneuvers to the car, Waze on CarPlay does not: with Waze there is only the map.
+- **Factory maneuver cards with Android Auto and CarPlay.** Next to the map, the cluster shows the factory turn-by-turn cards for the next maneuver. With CarPlay it works with the iPhone on a cable, and over the hotspot together with feature 02 of this fork (firmware 44.06.44.22). Apple Maps and Google Maps give their maneuvers to the car, Waze on CarPlay does not: with Waze there is only the map.
 - **Phone calls with CarPlay.** With the iPhone on a cable, the maneuvers, the track title and the cover keep updating during a phone call. In releases v1.5 and v1.6 they could freeze a few seconds into the call ([issue 66](https://github.com/Omelnyk55/nac_unchained/issues/66)).
 
 ## Settings for your car
@@ -44,6 +44,7 @@ The installer asks which base fits your car. A base is a ready-made settings fil
 | `VISTEON-CORSA` | Opel Corsa F (2019 on) | Android Auto, by an owner. CarPlay is calculated |
 | `FORK-508-MARKER-UP` | Peugeot 508, settings of this fork from before v2.0: the car marker above the odometer bar | no. Android Auto and CarPlay numbers are owners' reports |
 | `FORK-508-WAZE` | the same for Waze | no. Its CarPlay line is an estimate |
+| `FORK-508-WIDE` | Peugeot 508: the iPhone's map from farther away, the car marker in the middle with every navigator. Android Auto as in `CIROCCO-508` | a first version, in one car. This one not yet |
 
 **Your car is not in the list?** Press Enter. On the first installation that gives you the common settings, and the maps still take the sizes that your NAC names. Later, Enter keeps what you have.
 
@@ -62,7 +63,22 @@ sh 06_AA_Proxy_Cluster_Map/install.sh base=cirocco-3008fl
 
 **A wireless CarPlay adapter.** The NAC offers the cluster to the adapter as a second screen. An adapter that does not support one may then draw CarPlay in the size of the cluster, small in the middle of the main screen. Seen with a Baseus BS-CG027 (firmware `24053015.2731.2`, Peugeot 508). The feature cannot be used with CarPlay over such an adapter: set `CARPLAY=0` in the `config`, run `feature-apply.sh` and reboot. CarPlay is full size again, without a map on the cluster. The map of Android Auto stays.
 
-**A base of your own.** Copy the closest file in `bases/` under a new name, for example `my-car.config`. Write in its first line what it is for: `# CAR: my own 3008`. Change the numbers, run `sh 06_AA_Proxy_Cluster_Map/install.sh` and choose it. The dialog of `install-all.sh` shows only the eight bases above.
+**A base of your own.** Copy the closest file in `bases/` under a new name, for example `my-car.config`. Write in its first line what it is for: `# CAR: my own 3008`. Change the numbers, run `sh 06_AA_Proxy_Cluster_Map/install.sh` and choose it. The dialog of `install-all.sh` shows only the nine bases above.
+
+### The iPhone's map from farther away: `FORK-508-WIDE`
+
+```
+sh 06_AA_Proxy_Cluster_Map/install.sh base=fork-508-wide
+```
+
+- The iPhone draws a picture of 1200×560 instead of 800×480. The scale is the same, so more of the map is on it. The program `nacu06-view` makes 800×480 of it for the cluster.
+- The navigators put the car marker at different heights, and with a route they move it to the right. `nacu06-view` moves the picture so that the marker comes to one place, on the full map and on the small one.
+- The numbers are in the file `carplay-view` next to the `config`: a line for Waze, Google Maps, Yandex Navigator and Apple Maps, and a line `*` with average numbers for any other app. A change counts within 2 seconds, without a restart.
+- The name of the navigator and its route come from feature 02, over the hotspot. With an iPhone on a cable or over a wireless adapter the NAC knows no name. Then the average numbers are used, and a route counts only while there are maneuvers.
+- Without a route the NAC does not know which app is open. The numbers of the last one that had a route are used.
+- Apple Maps was measured only with the car standing at the start of a route. There its marker stays a little left of the middle.
+- It costs the NAC more: the decoder and `nacu06-view` work with nearly twice as many points. If the map stutters, go back.
+- **Back:** `install.sh base=cirocco-508` and a reboot. `uninstall.sh` removes all of it with the rest of 06.
 
 If you have found numbers that look better, please share your `config` and the model of your car.
 
@@ -192,7 +208,7 @@ These are the common settings. In the bases for the six cars the cuts are switch
 - It switches by itself: at once with the first maneuver, and 3 seconds after the end of the route.
 - With two cuts of the same size the map slides smoothly from one to the other.
 - The pop-up map has no such line: its window comes up only with a route.
-- The NAC learns about the route from the maneuvers, so they must be on: `TURNS=17` or `15`, `CARPLAY_TURNS=1` (the default). Android Auto tells them with Google Maps and Waze. An iPhone tells them only on a cable: Apple Maps always, Google Maps mostly, Waze never. Where there are no maneuvers, the first cut is used all the time.
+- The NAC learns about the route from the maneuvers, so they must be on: `TURNS=17` or `15`, `CARPLAY_TURNS=1` (the default). Android Auto tells them with Google Maps and Waze. An iPhone tells them on a cable, and over the hotspot with feature 02 of this fork: Apple Maps always, Google Maps mostly, Waze never (over the hotspot feature 02 reports the route of Waze too). Where there are no maneuvers, the first cut is used all the time.
 
 ### Step 3: numbers in `SIZE_…`
 

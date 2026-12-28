@@ -28,6 +28,8 @@ This file describes everything this fork has on top of [Omelnyk55/nac_unchained]
 | 02 opens CarPlay on the hotspot only once the iPhone is on Bluetooth | without the Bluetooth talk the NAC has no certificate for the iPhone, and CarPlay did not come up at the start |
 | 02 lets CarPlay wait longer for a silent iPhone, and does not give up looking for it after a drop | a second line behind v2.0's cure for the freezes of the Wi-Fi chip |
 | 02 leaves the hotspot alone while CarPlay runs, and brings it back also when the NAC returned as a client of a home network | less traffic on the same Wi-Fi chip; the hotspot stayed off after such a restart of the chip |
+| 02 asks the iPhone for the maneuvers over the hotspot too, and 06 shows them (44.06.44.22) | without a cable the NAC never asked for them |
+| 06 can show the iPhone's map from farther away, the car marker in the middle with every navigator (`FORK-508-WIDE`) | the map was cut close, and each navigator put the marker elsewhere |
 | 06 has two more settings for a Peugeot 508, also for Waze | from before v2.0, for those whose picture v2.0's own `CIROCCO-508` does not suit |
 | 09 shows all 8 themes in the menu (44.06.44.22) | most cars have 1 to 3 themes coded, so the new ones were not in the menu |
 | Installers finish even if telnet or SSH drops, and only one runs at a time | a dropped link could stop an install half-way |
@@ -46,7 +48,7 @@ The base is v2.0, with all its features as they are. The changes of this fork we
 | Bluetooth during wireless CarPlay | the watcher leaves it alone, the NAC switches it off by itself | the same: our own switching and asking again (watcher versions 5 to 13) is gone |
 | CarPlay before Bluetooth at the start | not covered | our wait stays (`CP_BT_FIRST`) |
 | After a drop | 3 restarts, for any device in the hotspot | our way back stays: only for the phone of the session, and it goes on |
-| Peugeot 508 | `CIROCCO-508`, calculated from photos | our two stay under other names: `FORK-508-MARKER-UP`, `FORK-508-WAZE` |
+| Peugeot 508 | `CIROCCO-508`, calculated from photos | our two stay under other names: `FORK-508-MARKER-UP`, `FORK-508-WAZE`; new is `FORK-508-WIDE` |
 | Track, one device, kept log, all 8 themes, `hold.sh`, boot hook | not there | ours, unchanged |
 
 **What `nacu02-bus` does.** It watches the controller of the Wi-Fi chip (`02190000`) through `/dev/mem`. When a transfer stands still, it writes one value into one register (Force Event, data timeout). The stock driver then sees an ordinary timeout and repeats the transfer. We read this from the program itself: it has a single write, and no address of the eMMC controller. It works below the interface of the NAC, so `WIFI_BUS=0` is there for those who do not want that. It has not run in our car yet.
@@ -141,6 +143,13 @@ Over a cable the NAC's `ipod-player` asks the iPhone for title, artist, album an
 - No factory file is changed. It works with the CarPlay library and `ipod-player` of 44.06.44.22 only (compared by checksum); on other firmware it stays off and the rest of 02 works as before.
 - The logs hold states only, no titles.
 
+### The maneuvers without a cable (from 28.12)
+
+- `libnacu02cpturns.so` is feature 06's own library for the cable (`libnacu06cpturns.so`) with other file names, so a refusal over the hotspot leaves the cable alone. `track-run.sh` version 2 loads it into the same second `ipod-player`, only when feature 06 has its maneuvers on.
+- `libnacu02trkp.so` adds the maneuvers to what the player tells the iPhone it takes. If the iPhone refuses, the next try is without them, and the track stays.
+- It also writes down which app navigates and whether it has a route (`/tmp/nacu02-nav`). Waze gives its name but no maneuvers, so its route is reported to the map program as a route without maneuvers.
+- `CP_TURNS=0` in the `config` switches it off.
+
 ### Less traffic, and the hotspot back (from `wireless-aa-run.sh` version 14)
 
 - While CarPlay runs or its place is kept, the hotspot is not asked for its devices every 2 seconds, and no phone in it is asked for Android Auto. The CarPlay watcher asks the chip for its state once a minute instead of every 5 seconds.
@@ -148,7 +157,7 @@ Over a cable the NAC's `ipod-player` asks the iPhone for title, artist, album an
 
 ## Feature 06: settings for a Peugeot 508
 
-Two bases, offered by `install-all.sh` as answers 7 and 8. Try `CIROCCO-508` of v2.0 first. They are in the form of the settings before v2.0, which 06 still reads:
+Two bases from before v2.0, offered by `install-all.sh` as answers 7 and 8, and a new one, 9 (below). Try `CIROCCO-508` of v2.0 first. They are in the form of the settings before v2.0, which 06 still reads:
 
 | Base | Android Auto | CarPlay |
 |---|---|---|
@@ -157,7 +166,14 @@ Two bases, offered by `install-all.sh` as answers 7 and 8. Try `CIROCCO-508` of 
 
 The numbers come from issues 28 and 62 of the upstream project. **`sw=680` is an estimate of this fork.** Waze moves the car marker to the right while it navigates, on the phone too. A narrower seen part should move it about 60 columns back to the left, if Waze respects it. The other bases are unchanged.
 
-The README of 06 is that of v2.0 with these two lines and a paragraph about wireless adapters.
+**`FORK-508-WIDE` (28.12)** is `CIROCCO-508` with other lines for the iPhone.
+
+- The iPhone is asked for 1200×560. `nacu06-view` stands between the decoder and the display program, which takes 800×480 at most. It cuts 1024 columns out, makes them 800, and moves the picture so that the marker comes to one place. A picture of up to 800×480, so also Android Auto, goes through it without a copy. With the other bases it is not started.
+- Where the marker stands was measured in pictures taken in the car: column 520 without a route (Yandex Navigator 639, from one picture) and about 695 with one, the row between 430 (Waze) and 470 (Yandex Navigator). Apple Maps is different: 446 and row 313 at the start of a route, with the car standing. The numbers are in `carplay-view`, with an average line for any other app.
+- `nacu06-view` reads the view (full, small, pop-up) from the log of the display program, and the app and its route from feature 02.
+- It only reads the decoder's file and writes one of its own in the RAM.
+
+The README of 06 is that of v2.0 with these lines and a paragraph about wireless adapters.
 
 ## Feature 09: all 8 themes without telecoding
 
@@ -278,6 +294,11 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 | After the merge of upstream `243e08b` (03 version 3.18, 06 version 16): 03 and 06 alone, one mixed order of 03, 05 and 11, all features together, over v1.6 and over the state before the merge; upstream's `CARPLAY_BWB_OFF` on, off and removed together with 02; the two 508 settings of 06; a line in the config of 06 that cannot be used | everything installs, survives a repeated boot and removes to the stock files. 02's and 03's libraries share the preload list of the CarPlay service. A bad line is named, the other settings stay. Emulated unit only, not tested in the car |
 | The step to v2.0 (27.12): every feature alone from the packed folder (installed, installed again, removed), all but 04 together, over the state of this fork before and over v2.0 itself; `pack-fork.bin` damaged in 6 places and one of another feature; watcher version 14 beside version 13 in 6 cases. Under the unit's own shell and `openssl` | the packed and the unpacked files install the same, settings are kept, a damaged or foreign pack is refused before anything is written, nothing is left in `/tmp`, factory files after removal; the watcher makes the same restarts and leaves Bluetooth alone |
 | Second check of the step to v2.0 (27.12): every difference from v2.0 read twice; the watcher in real time, side by side with the version before; the state of our car (its settings, `BT_OFF=0`, leftovers) taken to v2.0, started twice, taken back, and removed; the same features of plain v2.0 next to it | see the mistakes above; after the corrections the watcher looks and restarts at the same seconds as before the merge |
+| 02, the maneuvers without a cable (28.12): a pretend iPhone with the messages recorded in the car (Waze twice, then Google Maps), a drop, an iPhone that refuses. PC | a route is reported and ended each time; after a refusal the track goes on without the maneuvers |
+| The same in the car (Peugeot 508, 44.06.44.22, 28.12) | the owner saw the maneuvers, the distance, the track and the cover over the hotspot, with Google Maps |
+| 06, `nacu06-view` (28.12): a pretend decoder with the marker at the places of every app, with and without a route, on the full, the small and the pop-up map; a dead player, broken numbers, a file cut short, stopped and started again. PC, with the memory checks of the compiler | the marker comes to one place (Apple Maps with a route 52 of 800 columns to the left); no torn pictures; the old numbers stay when the new ones are broken |
+| 06, the pictures of the four navigators from the car through the program for the NAC (28.12), emulated | the same colours, 42 to 50 dB against an exact calculation |
+| 02 and 06 in the files of 44.06.44.22 under the NAC's own shell (28.12): `CIROCCO-508`, `FORK-508-WIDE`, again with changed numbers, back, removed | back is the same `config` byte for byte; nothing is left after removal |
 | 11 to 13 gone (26.12): `uninstall-all.sh` with no folder for them, over the state before with both (the hotspot switched off, and with all other features), over the hotspot as 11, both alone, through the dialog, an old one that cannot be undone, numbers that are not installed. Emulated unit | the old ones go by their own undo, the byte is 30 again, the others stay, a repeated boot changes nothing, factory files after removal; one that cannot be undone stays, is reported, and the exit code is 1 |
 | 09: switch off and on, reinstall, a damaged copy | the copy is removed, made again or repaired as expected; 4 bytes differ from the factory library |
 | 09 on the bench, a car with only themes 1 and 2 coded | the running interface gives the menu 8 themes; with the old version 2 |
@@ -295,7 +316,8 @@ The changes in 02, 06 and 09 and feature 12 (24.–25.12):
 - **The step to v2.0 has not been in a car.** Not `nacu02-bus` either.
 - **Watcher version 13 has one good start behind it**, in one car. The cases of the versions before it were not run again.
 - **The track without a cable** has not been tried after a restart of the NAC, together with an iPhone on the cable, or without feature 10. The Wi-Fi chip stood still with it and without it; whether covers make that more frequent has not been measured over a longer drive.
-- **The new bases of 06 have not run in a car.** The 508 numbers are owners' reports, and `sw=680` is an estimate. Whether the instrument cluster changes its colours for a theme that is not coded is not known.
+- **`FORK-508-WIDE` as it is now has not run in a car.** A first version did (28.12): it mixed up the colours and put the marker of some navigators at the side. How smooth the map is with the new one, Apple Maps while driving, and Yandex Navigator without a route are open.
+- **The other new bases of 06 have not run in a car.** The 508 numbers are owners' reports, and `sw=680` is an estimate. Whether the instrument cluster changes its colours for a theme that is not coded is not known.
 - **The merged version as a whole has not been checked in a car.** The walk over the screens on the bench has not been repeated since the last change to 02.
 - **Other firmware.** The scripts of this fork were run only on the files of 44.06.44.22. For 44.07.33.32, 44.07.05.22 and 44.02.16.52 the patches are upstream's, unchanged.
 - A real iPhone, an Android Auto phone, a real instrument cluster, sound. On the bench the track text was handed over past the media player.
@@ -328,7 +350,9 @@ Compared with v2.0 (commit `1e07ce8`). Paths in `bin/` and `payload/` are in `pa
 | `02_Wireless_AA_CarPlay/payload/track-run.sh`, `bin/libnacu02trk.so`, `bin/libnacu02trkp.so` | new: the track without a cable |
 | `02_Wireless_AA_CarPlay/payload/wireless-aa-run.sh` | nothing asked and no mark kept while CarPlay runs, the hotspot back also with the client on |
 | `02_Wireless_AA_CarPlay/payload/config`, `README.md`, `install.sh`, `uninstall.sh` | `CP_KEEP_LOG`, `CP_OWNER`, `CP_HOLD`, `CP_TRACK`, `CP_TRACK_COVER`, `CP_STALL_WAIT`, `CP_SLOW`, `CP_SLOW_MAX`, `AP_RETURN_CLIENT`, the kept log |
-| `06_AA_Proxy_Cluster_Map/bases/fork-508-marker-up.config`, `fork-508-waze.config` | our two bases |
+| `06_AA_Proxy_Cluster_Map/bases/fork-508-marker-up.config`, `fork-508-waze.config`, `fork-508-wide.config` | our three bases |
+| `06_AA_Proxy_Cluster_Map/bin/nacu06-view`, `payload/carplay-view`, `payload/cluster-run.sh`, `payload/feature-apply.sh`, `install.sh`, `about.txt` | the iPhone's map from farther away |
+| `02_Wireless_AA_CarPlay/bin/libnacu02cpturns.so`, `libnacu02trkp.so`, `payload/track-run.sh` | the maneuvers without a cable |
 | `06_AA_Proxy_Cluster_Map/install.sh`, `about.txt`, `README.md` | answers 7 and 8, documentation |
 | `09_Themes_Menus/payload/allthemes.sh`, `payload/config` | new: all 8 themes |
 | `09_Themes_Menus/install.sh`, `check-clean.sh`, `payload/apply.sh`, `selfcheck.sh`, `confirm.sh`, `feature-apply.sh` | the seventh and eighth file laid over at boot, the config |

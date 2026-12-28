@@ -88,7 +88,7 @@ T=${NACU_TMP:-/tmp}
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
 FEAT=$R/opt/nac-unchained/features/06-aa-cluster-map
-BINS="libnacu06usb.so libnacu06dec.so nacu06-clustermap libnacu06nomap.so libnacu06nav.so libnacu06cpalt.so nacu06-cpdec libnacu06cpturns.so"
+BINS="libnacu06usb.so libnacu06dec.so nacu06-clustermap libnacu06nomap.so libnacu06nav.so libnacu06cpalt.so nacu06-cpdec libnacu06cpturns.so nacu06-view"
 RESET=0; ASK=1; PICK=""; PICKED=0; WANT=0
 for a in "$@"; do
     if [ "$WANT" = 1 ]; then PICK=$a; PICKED=1; WANT=0; continue; fi
@@ -351,6 +351,10 @@ for f in "$SRC"/payload/*; do
         fi
         say "your $FEAT/config is from another version - replacing it"
     fi
+    if [ "$n" = carplay-view ] && [ -f "$FEAT/$n" ] && ! sed 's/\r$//' "$f" | cmp -s - "$FEAT/$n"; then     # the places of the car marker, perhaps with numbers of yours
+        cp "$FEAT/$n" "$FEAT/$n.before.new" && cmp -s "$FEAT/$n" "$FEAT/$n.before.new" && mv -f "$FEAT/$n.before.new" "$FEAT/$n.before" || { rm -f "$FEAT/$n.before.new"; die "cannot keep your $n (no room in /opt?)"; }
+        say "your $n is kept as $FEAT/$n.before"
+    fi
     copy_in "$f" "$n"
 done
 if [ -n "$BASEFILE" ]; then
@@ -382,7 +386,7 @@ done
 # run from here
 chmod 755 "$FEAT" "$FEAT/feature-apply.sh" "$FEAT/cluster-run.sh" "$FEAT/libnacu06usb.so" "$FEAT/libnacu06dec.so" \
     "$FEAT/nacu06-clustermap" "$FEAT/libnacu06nomap.so" "$FEAT/libnacu06nav.so" "$FEAT/libnacu06cpalt.so" "$FEAT/nacu06-cpdec" \
-    "$FEAT/libnacu06cpturns.so"
+    "$FEAT/libnacu06cpturns.so" "$FEAT/nacu06-view"
 # the drop-in for the navigation is written by feature-apply.sh since its version 4: the file of version 1 is not used
 rm -f "$FEAT/nacu06-nomap.conf"
 rm -f "$FEAT/DISABLED"
