@@ -1,7 +1,8 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 06 AA Proxy Cluster Map - installer (version 8, 26.12: the
-# sizes of this car's three maps on the cluster, read once from the running
+# NAC UNCHAINED - 06 AA Proxy Cluster Map - installer (version 9, 28.12: says
+# that the iPhone's manoeuvres come without a cable too, with feature 02;
+# version 8, 26.12: the sizes of this car's three maps on the cluster, read once from the running
 # navigation and written into the config as numbers; the question about the base
 # shows the bases that are in the folder bases/ now; the settings of the maps
 # have new names, a config of before stays and goes on working; version 7, 24.12:
@@ -33,6 +34,8 @@
 # arrival line) go to the cluster's own navigation widget too - CARPLAY_TURNS in
 # the config: 1 (the default) or 0. A small library of ours in ipod-player (the
 # NAC's program for an iPhone on the cable) asks the iPhone for its route.
+# Without a cable the same comes through feature 02 while it shows the track of
+# wireless CarPlay (CP_TRACK=1 there, the default).
 # How: a library of ours in the Android Auto service stands between the service
 # and the phone (two protected sessions instead of one) and adds the cluster
 # display to what the NAC offers the phone; a decoder and a display program of
@@ -88,7 +91,7 @@ T=${NACU_TMP:-/tmp}
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
 FEAT=$R/opt/nac-unchained/features/06-aa-cluster-map
-BINS="libnacu06usb.so libnacu06dec.so nacu06-clustermap libnacu06nomap.so libnacu06nav.so libnacu06cpalt.so nacu06-cpdec libnacu06cpturns.so libnacu06cpname.so nacu06-view"
+BINS="libnacu06usb.so libnacu06dec.so nacu06-clustermap libnacu06nomap.so libnacu06nav.so libnacu06cpalt.so nacu06-cpdec libnacu06cpturns.so"
 RESET=0; ASK=1; PICK=""; PICKED=0; WANT=0
 for a in "$@"; do
     if [ "$WANT" = 1 ]; then PICK=$a; PICKED=1; WANT=0; continue; fi
@@ -331,10 +334,6 @@ elif [ -t 0 ] || [ "${NACU06_ASK_BASE:-0}" = 1 ]; then
     done
 fi
 
-# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
-nacu_show() { :; }
-if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 06-install; fi
-
 # --reset without a base: the common settings, put in place the same way - the owner's own ones are kept
 WHAT="the base ${BASEFILE##*/}"
 if [ -z "$BASEFILE" ] && [ "$RESET" = 1 ] && [ -f "$FEAT/config" ]; then BASEFILE=$SRC/payload/config; WHAT="the common settings"; fi
@@ -351,19 +350,8 @@ for f in "$SRC"/payload/*; do
         fi
         say "your $FEAT/config is from another version - replacing it"
     fi
-    if [ "$n" = carplay-view ] && [ -f "$FEAT/$n" ] && ! sed 's/\r$//' "$f" | cmp -s - "$FEAT/$n"; then     # the places of the car marker, perhaps with numbers of yours
-        cp "$FEAT/$n" "$FEAT/$n.before.new" && cmp -s "$FEAT/$n" "$FEAT/$n.before.new" && mv -f "$FEAT/$n.before.new" "$FEAT/$n.before" || { rm -f "$FEAT/$n.before.new"; die "cannot keep your $n (no room in /opt?)"; }
-        say "your $n is kept as $FEAT/$n.before"
-    fi
     copy_in "$f" "$n"
 done
-# the two earlier CARPLAY_PICTURE lines of FORK-508-WIDE belong to the carplay-view of before: with the new one goes the line of now
-if [ -z "$BASEFILE" ] && grep -qE '^CARPLAY_PICTURE="w=(1200 h=560 inset_top=80 inset_bottom=46 inset_left=80|1280 h=592 inset_top=80 inset_bottom=78 inset_left=160) inset_right=240"$' "$FEAT/config"; then
-    wide=$(sed -n 's/\r$//; /^CARPLAY_PICTURE=/p' "$HERE/bases/fork-508-wide.config")
-    [ -n "$wide" ] && sed "s|^CARPLAY_PICTURE=.*|$wide|" "$FEAT/config" > "$FEAT/config.new" && grep -qxF "$wide" "$FEAT/config.new" && mv -f "$FEAT/config.new" "$FEAT/config" ||
-        { rm -f "${FEAT:?}/config.new"; die "cannot bring CARPLAY_PICTURE up to date (no room in /opt?)"; }
-    say "CARPLAY_PICTURE is now that of the new FORK-508-WIDE, your other settings stay"
-fi
 if [ -n "$BASEFILE" ]; then
     # the chosen base becomes the config. A config that is none of the bases as they are
     # (edited by hand, or of an older package) is kept next to it first
@@ -393,7 +381,7 @@ done
 # run from here
 chmod 755 "$FEAT" "$FEAT/feature-apply.sh" "$FEAT/cluster-run.sh" "$FEAT/libnacu06usb.so" "$FEAT/libnacu06dec.so" \
     "$FEAT/nacu06-clustermap" "$FEAT/libnacu06nomap.so" "$FEAT/libnacu06nav.so" "$FEAT/libnacu06cpalt.so" "$FEAT/nacu06-cpdec" \
-    "$FEAT/libnacu06cpturns.so" "$FEAT/libnacu06cpname.so" "$FEAT/nacu06-view"
+    "$FEAT/libnacu06cpturns.so"
 # the drop-in for the navigation is written by feature-apply.sh since its version 4: the file of version 1 is not used
 rm -f "$FEAT/nacu06-nomap.conf"
 rm -f "$FEAT/DISABLED"
@@ -426,7 +414,8 @@ say "after the reboot: connect the phone, start Android Auto and a route in a na
 say "its picture for the cluster goes on the instrument cluster (in a view with a map),"
 say "its maneuvers on the cluster's own navigation widget (TURNS in the config: 17, 15 or 0)."
 say "With an iPhone: start CarPlay and Apple Maps - its map goes on the instrument cluster the same way;"
-say "with the iPhone on the cable its maneuvers go on the cluster's own navigation widget (CARPLAY_TURNS)."
+say "its maneuvers go on the cluster's own navigation widget (CARPLAY_TURNS) - on the cable, and in wireless"
+say "CarPlay together with feature 02 of the same package (CP_TRACK=1 there, the default)."
 say "Logs: /tmp/nacu06-usb.log, /tmp/nacu06-dec.log, /tmp/nacu06-clustermap.log, /tmp/nacu06-nav.log,"
 say "      /tmp/nacu06-cpalt.log, /tmp/nacu06-cpdec.log, /tmp/nacu06-cpturns.log (CarPlay); settings: $FEAT/config"
 say "undo: sh 06_AA_Proxy_Cluster_Map/uninstall.sh"
@@ -436,14 +425,14 @@ if [ "$rc" = 2 ]; then
     say "!!   sh $FEAT/feature-apply.sh"
     say "!! (it says what is still wrong), then reboot."
 fi
-nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/06] Reboot the NAC now? [y/N] "
 read -r a
 # over telnet the answer may arrive as "y" + carriage return: anything that starts with y counts
-case "$a" in [yY]*) say "rebooting..."; sync
-    # a session over SSH has no address of the system bus, and the NAC's reboot needs it
-    DBUS_SYSTEM_BUS_ADDRESS=${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket} reboot ||
-        say "!! the NAC did not take the reboot - switch it off and on" ;;
+# the NAC's reboot finds D-Bus only through this variable, and a shell that did not read /etc/profile has none
+case "$a" in
+    [yY]*) say "rebooting..."; sync
+        DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket reboot ||
+            say "!! the NAC did not take the reboot. By hand: sync; systemctl --force reboot" ;;
 esac
 exit 0

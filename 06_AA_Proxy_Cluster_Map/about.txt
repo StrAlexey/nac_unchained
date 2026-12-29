@@ -11,14 +11,11 @@ ALT=04
 # The bases for the maps: the first word is the name, the file is bases/base-NAME.config or bases/NAME.config;
 # install.sh shows its list with these numbers and words.
 ASK=Which base fits the car? It sets the offsets and the cuts of the maps; the sizes of the maps are read from the NAC itself.
-ASK_ANSWERS=1 2 3 4 5 6 7 8 9
+ASK_ANSWERS=1 2 3 4 5 6
 ASK_1=CIROCCO-3008 - Peugeot 3008 and 5008 from before the facelift of 2020
 ASK_2=CIROCCO-3008FL - Peugeot 3008 and 5008 since the facelift of 2020
 ASK_3=CIROCCO-508 - Peugeot 508 of the second generation (2018 on)
 ASK_4=CIROCCO-C5AIRCROSS - Citroen C5 Aircross whose small map is square
 ASK_5=VISTEON-2008 - Peugeot 2008 of the second generation (2019 on)
 ASK_6=VISTEON-CORSA - Opel Corsa F (2019 on)
-ASK_7=FORK-508-MARKER-UP - Peugeot 508, our earlier try: the car marker higher, above the odometer
-ASK_8=FORK-508-WAZE - Peugeot 508, our earlier try for Waze
-ASK_9=FORK-508-WIDE - Peugeot 508, the iPhone's map from farther away, the car marker in the middle with every navigator
 ASK_ENTER=the settings that are installed stay (the first time: the common ones, for a car that is not in this list)

@@ -1,7 +1,8 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 02 Wireless Android Auto - uninstaller (version 4, 25.12: also
-# nacu02-bus, its service and its log; version 3, 22.12: an
+# NAC UNCHAINED - 02 Wireless Android Auto - uninstaller (version 5, 28.12: also
+# the track of a wireless CarPlay session - its service, its files in /tmp and
+# what the media service noted about our player; version 4, 25.12: also nacu02-bus, its service and its log; version 3, 22.12: an
 # undo that cannot start - no room in /opt - is said; version 2, 22.11: a
 # framework without preload-sync.sh is put back for the undo; version 1, 21.11)
 # Run as root ON THE NAC:   sh 02_Wireless_AA_CarPlay/uninstall.sh [--no-reboot]
@@ -40,9 +41,6 @@ open_src() {
 }
 
 [ -n "$R" ] || [ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
-# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
-nacu_show() { :; }
-if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 02-uninstall; fi
 mount -o remount,rw /
 
 # a damaged installation (no feature-apply.sh there): undo with the one from this folder
@@ -85,12 +83,12 @@ if [ "$rc" != 0 ]; then
     exit 1
 fi
 rm -rf "$FEAT"
-rm -f "$R/var/temp/nacu02-wireless.log" "$R/var/temp/nacu02-wireless.log.1" "$R/var/temp/nacu02-wireless.log.new"
 rm -f "$R/tmp/nacu02-wireless-aa.log" "$R/tmp/nacu02-wireless-aa.log.new" "$R/tmp/nacu02-wireless-cp.log" "$R/tmp/nacu02-wireless-cp.log.new"
-rm -f "$R/tmp/nacu02-track.log" "$R/tmp/nacu02-track.log.new" "$R/tmp/nacu02-trk.on" "$R/tmp/nacu02-trkp.log" "$R/tmp/nacu02-trkp.log.old" "$R/tmp/nacu02-cplink.log" "$R/tmp/nacu02-nav" "$R/tmp/nacu02-nav.new"
-rm -f "$R/tmp/nacu02-cpturns" "$R/tmp/nacu02-cpturns.rejected" "$R/tmp/nacu02-cpturns.log" "$R/tmp/nacu02-cpturns.log.1"
-rm -f "$R/var/lib/mms/nacu_track.db" "$R/var/lib/mms/nacu_track.db-journal"      # what the media service keeps of our player, as of every phone
 rm -f "$R/tmp/nacu02-bus.log"
+# the track of wireless CarPlay: our logs, and what the media service keeps about our own player (nacu_track) - no other device
+rm -f "$R/tmp/nacu02-trk.log" "$R/tmp/nacu02-trk.log.new" "$R/tmp/nacu02-trk.state" "$R/tmp/nacu02-trk.state.new" "$R/tmp/nacu02-trk.failed"
+rm -rf "$R/tmp/mms/nacu_track"
+rm -f "$R/var/lib/mms/nacu_track.db" "$R/var/lib/mms/nacu_track.db-journal"
 say "feature removed"
 # the shared LD_PRELOAD list once more, now surely without anything of 02
 if [ -f "$BASE/preload-sync.sh" ]; then
@@ -108,14 +106,14 @@ sync
 say "the transport leaves the Android Auto service with the next reboot (until then nobody asks it to connect);"
 say "so do the CarPlay libraries in the media and CarPlay services (their switch files are gone: they do nothing)"
 
-nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/02] Reboot the NAC now? [y/N] "
 read -r a
 # over telnet the answer may arrive as "y" + carriage return: anything that starts with y counts
-case "$a" in [yY]*) say "rebooting..."; sync
-    # a session over SSH has no address of the system bus, and the NAC's reboot needs it
-    DBUS_SYSTEM_BUS_ADDRESS=${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket} reboot ||
-        say "!! the NAC did not take the reboot - switch it off and on" ;;
+# the NAC's reboot finds D-Bus only through this variable, and a shell that did not read /etc/profile has none
+case "$a" in
+    [yY]*) say "rebooting..."; sync
+        DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket reboot ||
+            say "!! the NAC did not take the reboot. By hand: sync; systemctl --force reboot" ;;
 esac
 exit 0

@@ -2,7 +2,7 @@
 # Every switch is one small thing: 1 = on, 0 = off. After a change run
 #     sh /opt/nac-unchained/features/10-misc-stuff/feature-apply.sh
 # and reboot the NAC.
-CONFIG_VERSION=3
+CONFIG_VERSION=4
 
 # The music of CarPlay on the instrument cluster: title, artist and album
 # (stock: only a note, no text). The cluster names the source "iPod".
@@ -26,3 +26,11 @@ AA_TRACK_TEXT=1
 # music (stock: never - every cover keeps up to 270 KB of memory until the next
 # reboot).
 COVER_NO_LEAK=1
+
+# The "Navi" key while Android Auto or CarPlay runs, over a cable or not:
+# 1 = it opens the map of the phone,
+# 2 = it opens the phone's screen as you left it,
+# 0 = it opens the NAC's own navigation, as from the factory.
+# Held for 2 seconds it always opens the NAC's own navigation. Without a phone
+# a short press does that too. (From 1 to 2 and back no reboot is needed.)
+NAVI_KEY=2

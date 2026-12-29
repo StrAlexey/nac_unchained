@@ -1,0 +1,3 @@
+NAME=Far Map
+INFO=Peugeot 508: the iPhone's map on the cluster from farther away, the car marker in the middle (needs 06)
+FIRMWARE=44.06.44.22

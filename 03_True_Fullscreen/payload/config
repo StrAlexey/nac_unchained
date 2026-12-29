@@ -18,7 +18,6 @@ PATCH_HMI=1
 SIDEBARS=1
 # CarPlay across the whole screen too: libCarPlayAL (the iPhone is told 1920 px)
 # and libCarPlayHMILib (the picture at x = 0); needs SIDEBARS=1
-# (AA_CFG=0 switches SIDEBARS off too, and with it this)
 CARPLAY_FULLSCREEN=1
 # CarPlay (with CARPLAY_FULLSCREEN=1): the frame the iPhone draws. 0 = 1920x720, the
 # sharpest picture. 1 = 1280x480, less than half the pixels, for an (older) iPhone whose

@@ -1,0 +1,4 @@
+# 14 Far map: the iPhone's map on the cluster from farther away. After a change: sh feature-apply.sh and a reboot
+CONFIG_VERSION=1
+# 1 = the far map, 0 = the map as feature 06 has it (its settings of before come back)
+MAP=1

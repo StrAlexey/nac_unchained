@@ -1,13 +1,16 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 10 Misc Stuff - check-clean.sh (version 3, 24.12.2026)
+# NAC UNCHAINED - 10 Misc Stuff - check-clean.sh (version 4, 27.12.2026)
 # READ-ONLY: does feature 10 leave anything on this NAC? Run as root after
 # uninstall.sh and a reboot (or any time - it only reports):
 #     sh 10_Misc_Stuff/check-clean.sh
-# - the five places in /usr/bin/ExportController, /usr/bin/ExportProtocol and
-#   /usr/lib/libiap.so: the stock bytes there (asked from this folder's own
-#   payload/feature-apply.sh --status); the three files against the emergency
-#   copies: the same bytes, mode, owner and time;
+# - the six places in /usr/bin/ExportController, /usr/bin/ExportProtocol,
+#   /usr/lib/libiap.so and /usr/lib/ovip/Android/libAndroidAutoAppLogic.so: the
+#   stock bytes there (asked from this folder's own payload/feature-apply.sh
+#   --status); the four files against the emergency copies: the same bytes,
+#   mode, owner and time;
+# - our library (NAVI_KEY) in the shared LD_PRELOAD list of the navigation, and
+#   in the navigation that runs;
 # - the feature folder; any file with our names in /bin /sbin /lib /usr /etc
 #   /opt /var /home/root;
 # - kept by design (like the backups of every NAC UNCHAINED feature): the
@@ -23,7 +26,7 @@ OUT=${NACU_TMP:-/tmp}/nacu-check10-$(date +%Y%m%d-%H%M%S).txt
 BASE=$R/opt/nac-unchained
 FEAT=$BASE/features/10-misc-stuff
 BKP=$BASE/backup/10-misc-stuff
-FILES="/usr/bin/ExportController /usr/bin/ExportProtocol /usr/lib/libiap.so"
+FILES="/usr/bin/ExportController /usr/bin/ExportProtocol /usr/lib/libiap.so /usr/lib/ovip/Android/libAndroidAutoAppLogic.so"
 LEFT=0
 ok()   { echo "  OK    $*"; }
 left() { echo "  LEFT  $*"; LEFT=$((LEFT + 1)); }
@@ -58,7 +61,7 @@ done <<EOF
 $(sh "$OUT.fa" --status | grep '^10-misc-stuff:   ')
 EOF
 rm -f "$OUT.fa"
-[ "$n" = 5 ] || left "payload/feature-apply.sh told the state of $n of the 5 places - copy the whole NAC_UNCHAINED folder and run this again"
+[ "$n" = 6 ] || left "payload/feature-apply.sh told the state of $n of the 6 places - copy the whole NAC_UNCHAINED folder and run this again"
 for f in $FILES; do
     b=$BKP/${f##*/}
     [ -f "$b" ] || { info "$f: no emergency copy to compare with ($(lsl "$R$f"))"; continue; }
@@ -71,9 +74,23 @@ for f in $FILES; do
         if [ "$a" = "$c" ]; then ok "$f time as before the first change: $a"
         else info "$f time: $a, before the first change: $c - only the file date"; fi
     else
-        info "$f differs from the emergency copy $b (the lines above say whether a byte of ours is there)"
+        # the first place where the two are not the same: 05 has a byte of its own in the Android Auto library
+        case "${f##*/} $(cmp "$b" "$R$f" 2>/dev/null | sed 's/.*differ: [a-z]* \([0-9]*\).*/\1/')" in
+            "libAndroidAutoAppLogic.so 894917"|"libAndroidAutoAppLogic.so 890817") info "$f: feature 05 has a byte of its own in it - there now, or when our emergency copy was made (ours: the lines above)" ;;
+            *) info "$f differs from the emergency copy $b (the lines above say whether a byte of ours is there)" ;;
+        esac
     fi
 done
+z=$R/etc/systemd/system/navapp.service.d/zz-nacu-preload.conf
+if [ ! -e "$z" ]; then ok "$z absent (the shared LD_PRELOAD list: no feature preloads into the navigation)"
+elif grep -qF /features/10-misc-stuff/ "$z"; then left "$z still lists the library of 10 - sh /opt/nac-unchained/preload-sync.sh writes it again"
+else info "$z is there without anything of 10 - the shared list of other features"; fi
+if [ -z "$R" ]; then
+    p=$(pidof NavigationApp 2>/dev/null | cut -d' ' -f1)
+    if [ -z "$p" ]; then info "the navigation does not run"
+    elif grep -q libnacu10navi "/proc/$p/maps" 2>/dev/null; then left "our library is still loaded in the navigation that runs - until the reboot"
+    else ok "the navigation runs without our library"; fi
+fi
 if [ -e "$FEAT" ] || [ -L "$FEAT" ]; then left "$FEAT is still there (the feature folder)"; else ok "$FEAT absent (the feature folder)"; fi
 if [ -d "$BKP" ]; then
     for n in $(ls -A "$BKP"); do

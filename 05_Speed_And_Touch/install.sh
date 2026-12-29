@@ -82,24 +82,6 @@ fi
 . "$ROOT/_framework/fw-detect.sh"
 fw_confirm 05 "$ROOT" 05 || exit 1
 
-# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
-nacu_show() { :; }
-if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 05-install; fi
-
-# 11-carplay-drag (pull request 10, and this fork before v1.6) is the same byte as CARPLAY_MAP_DRAG here: its own undo
-# gives the stock byte back, then it goes and this feature takes its place (as 10 does with 10-carplay-cluster-info)
-old11=$R/opt/nac-unchained/features/11-carplay-drag
-if [ -d "$old11" ]; then
-    [ -f "$old11/feature-apply.sh" ] || die "$old11 has no feature-apply.sh - remove that folder by hand first; nothing installed"
-    mount -o remount,rw / 2>/dev/null
-    if touch "$old11/DISABLED" && sh "$old11/feature-apply.sh"; then
-        rm -rf "${old11:?}"
-        say "11-carplay-drag removed: this feature takes its place"
-    else
-        rm -f "${old11:?}/DISABLED"
-        die "11-carplay-drag could not be undone - see the lines with !! above; nothing installed"
-    fi
-fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
@@ -139,14 +121,14 @@ say "done. The frame rate is full now; the fast touch, Android Auto at 60 and th
 say "check after the reboot: sh /opt/nac-unchained/features/05-speed-touch/feature-apply.sh --status"
 say "log of the touch relay: /tmp/nacu05-touchd.log; settings: $FEAT/config"
 say "undo: sh 05_Speed_And_Touch/uninstall.sh"
-nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/05] Reboot the NAC now? [y/N] "
 read -r a
 # over telnet the answer may arrive as "y" + carriage return: anything that starts with y counts
-case "$a" in [yY]*) say "rebooting..."; sync
-    # a session over SSH has no address of the system bus, and the NAC's reboot needs it
-    DBUS_SYSTEM_BUS_ADDRESS=${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket} reboot ||
-        say "!! the NAC did not take the reboot - switch it off and on" ;;
+# the NAC's reboot finds D-Bus only through this variable, and a shell that did not read /etc/profile has none
+case "$a" in
+    [yY]*) say "rebooting..."; sync
+        DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket reboot ||
+            say "!! the NAC did not take the reboot. By hand: sync; systemctl --force reboot" ;;
 esac
 exit 0

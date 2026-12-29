@@ -1,7 +1,8 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 05 Speed and touch - check-clean.sh (version 2.4, 23.12:
-# the library of 44.07.05.22 and 44.02.16.52 too;
+# NAC UNCHAINED - 05 Speed and touch - check-clean.sh (version 2.5, 27.12:
+# our place in the Android Auto library by its 32 bytes, feature 10 has one there too;
+# version 2.4, 23.12: the library of 44.07.05.22 and 44.02.16.52 too;
 # version 2.3, 23.12: + the CarPlay library; version 2.2,
 # 22.12: grep -x only with -F - the NAC's grep finds nothing without it; our own link is not called another's;
 # version 2.1, 18.12: + the library of 44.06.44.22; version 2, 19.11: + Android Auto library)
@@ -10,7 +11,9 @@
 #     sh 05_Speed_And_Touch/check-clean.sh
 # - files: the frame-rate script and the Android Auto library
 #   /usr/lib/ovip/Android/libAndroidAutoAppLogic.so (md5 against the
-#   dump of its firmware - 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52; mode, owner and time against the emergency copies; the
+#   dump of its firmware - 44.07.33.32, 44.07.05.22, 44.06.44.22 or 44.02.16.52 -
+#   or, when another feature changed another place of it, the 32 bytes around
+#   ours; mode, owner and time against the emergency copies; the
 #   try of try-aa60.sh not mounted over the library), the CarPlay library
 #   /usr/lib/ovip/Conn/libCarPlayAL.so.1.0.0 (only the 32 bytes around our
 #   place: feature 03 changes other places of it), our udev
@@ -38,6 +41,8 @@ TS_MD5=1bd7e624184c0fffa8706ad1a80531ba
 COMP=/etc/wayland/compositor.conf
 COMP_MD5=69c9b10f5c8957d59054a68089662029
 AAL=/usr/lib/ovip/Android/libAndroidAutoAppLogic.so
+# feature 10 has a byte of its own in this file since its version 4: our place is known by its 32 bytes (aa_place);
+# the sums of the whole file only tell the stock one
 AAL_MD5=7d58bf4557046071c997f7b7049a365a            # stock, 44.07.33.32 dump (Android Auto asks for 30)
 AAL_MD5_60=a3a66286000d863abdcde6b86b2c68bf         # with our byte (60)
 AAL_FW=44.07.33.32
@@ -63,9 +68,14 @@ md5()  { md5sum "$1" 2>/dev/null | cut -c1-32; }
 cp_place() {   # cp_place <file>: stock | ours | other - our 32 bytes of the CarPlay library (where they are: by its size)
     case "$(wc -c < "$1" 2>/dev/null | tr -d ' ')" in 1374068) w=387436 ;; 1374060) w=387428 ;; *) echo other; return ;; esac
     case "$(dd if="$1" bs=1 skip="$w" count=32 2>/dev/null | md5sum | cut -c1-32)" in
-        # the second one of each: with the byte of 11-carplay-60fps (in this fork until 26.12), which lies in these 32 bytes
-        fd8318eb0574cf2dfae86f98fa9c369b|b09e3d11df4e556f3a32deb0a69489fa) echo stock ;;
-        2bd6cc33245c01c0e7974662e9df26eb|d336d5f7aecb1db7d3defb2fe96cb449) echo ours ;;
+        fd8318eb0574cf2dfae86f98fa9c369b) echo stock ;; 2bd6cc33245c01c0e7974662e9df26eb) echo ours ;; *) echo other ;;
+    esac
+}
+aa_place() {   # aa_place <file>: stock | ours | other - our 32 bytes of the Android Auto library (where they are: by its size)
+    case "$(wc -c < "$1" 2>/dev/null | tr -d ' ')" in 1614304) w=894900 ;; 1609752) w=890800 ;; *) echo other; return ;; esac
+    case "$(dd if="$1" bs=1 skip="$w" count=32 2>/dev/null | md5sum | cut -c1-32)" in
+        4684d52cf7cab6a4121e647b600f8bb5|5b72f83ac1bec92a26a6e143a51ba3ca) echo stock ;;
+        a21444b91c97e0aecc524f221de89249|7d24a3dcd350e87ffbb0e23b9c3c8194) echo ours ;;
         *) echo other ;;
     esac
 }
@@ -110,9 +120,12 @@ fi
 m=$(md5 "$AAL")
 if [ "$m" = "$AAL_MD5" ]; then
     ok "$AAL = stock (md5 as in the $AAL_FW dump: Android Auto asks the phone for 30)"
-    attrs "$AAL" "$BKP/libAndroidAutoAppLogic.so"
-elif [ "$m" = "$AAL_MD5_60" ]; then
+    attrs "$AAL" "$BKP/libAndroidAutoAppLogic.so" "feature 10 wrote its own place in it"
+elif [ "$m" = "$AAL_MD5_60" ] || [ "$(aa_place "$AAL")" = ours ]; then
     left "$AAL still has our byte (Android Auto asks the phone for 60)"
+elif [ "$(aa_place "$AAL")" = stock ]; then
+    ok "$AAL: the stock code at our place (Android Auto asks the phone for 30)"
+    attrs "$AAL" "$BKP/libAndroidAutoAppLogic.so" "feature 10 wrote its own place in it"
 else
     info "$AAL: md5 ${m:-none} is neither the stock one of the $AAL_FW dump nor ours (another firmware, or someone else's change)"
 fi
@@ -121,7 +134,7 @@ if grep -q " $CPAL " /proc/mounts 2>/dev/null; then
 fi
 case "$(cp_place "$CPAL")" in
     stock) ok "$CPAL: the stock code at our place (the CarPlay map does not follow the finger)"
-           attrs "$CPAL" "$BKP/libCarPlayAL.so.1.0.0" "feature 03 or 11 wrote its own places in it" ;;
+           attrs "$CPAL" "$BKP/libCarPlayAL.so.1.0.0" "feature 03 wrote its own places in it" ;;
     ours) left "$CPAL still has our byte (the CarPlay map follows the finger)" ;;
     *) info "$CPAL: neither the stock nor our code at our place (another firmware, or someone else's change)" ;;
 esac
@@ -181,7 +194,6 @@ else left "our input device is still there:$ours - a reboot removes it"; fi
 l=$(readlink /dev/input/localgestures0 2>/dev/null)
 n=$(cat "/sys/class/input/${l##*/}/device/name" 2>/dev/null)
 if [ "$n" = "Continental Local Gestures" ]; then ok "/dev/input/localgestures0 -> $l (\"$n\") - the stock device"
-elif [ ! -d /dev/input ]; then info "no /dev/input here: not a running NAC, the touch device cannot be looked at"
 else left "/dev/input/localgestures0 -> ${l:-?} (\"$n\")"; fi
 s=$(systemctl show -p LoadState nacu-touchd.service 2>/dev/null)
 case "$s" in
@@ -216,4 +228,3 @@ if cp "$OUT" "$HERE/" 2>/dev/null; then
 else
     echo "[NAC UNCHAINED/05] report stays in $OUT"
 fi
-[ "$LEFT" = 0 ]

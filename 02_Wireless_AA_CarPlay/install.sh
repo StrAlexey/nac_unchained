@@ -1,8 +1,8 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 02 Wireless Android Auto - installer (version 5, 27.12: also
-# nacu02-bus, which ends the stops of the Wi-Fi chip's bus; version 4, 26.12: the
-# files for the track of a wireless CarPlay session; version 3, 22.12: every
+# NAC UNCHAINED - 02 Wireless Android Auto - installer (version 5, 28.12: also
+# the track of a wireless CarPlay session - two libraries, track-run.sh and its
+# service; version 4, 25.12: also nacu02-bus, which ends the stops of the Wi-Fi chip's bus; version 3, 22.12: every
 # file is copied whole or not at all, compared; version 2, 22.11: an
 # update over a running 02 puts new files in place and restarts the watcher;
 # version 1, 21.11)
@@ -77,9 +77,8 @@ fi
 [ -f "$SRC/bin/libnacu02cpw.so" ] && [ -f "$SRC/bin/libnacu02dipo.so" ] || die "bin/libnacu02cpw.so or bin/libnacu02dipo.so missing (wireless CarPlay)"
 [ -f "$SRC/payload/wireless-cp-run.sh" ] && [ -f "$SRC/payload/nacu-wireless-cp.service" ] || die "payload/wireless-cp-run.sh or payload/nacu-wireless-cp.service missing"
 [ -f "$SRC/bin/nacu02-bus" ] && [ -f "$SRC/payload/nacu-wireless-bus.service" ] || die "bin/nacu02-bus or payload/nacu-wireless-bus.service missing"
-[ -f "$SRC/payload/track-run.sh" ] && [ -f "$SRC/bin/libnacu02trk.so" ] && [ -f "$SRC/bin/libnacu02trkp.so" ] || die "payload/track-run.sh, bin/libnacu02trk.so or bin/libnacu02trkp.so missing (the track of wireless CarPlay)"
-[ -f "$SRC/bin/libnacu02cpturns.so" ] || die "bin/libnacu02cpturns.so missing (the manoeuvres of wireless CarPlay)"
-[ -f "$SRC/bin/libnacu02ka.so" ] || die "bin/libnacu02ka.so missing (the longer wait for a silent iPhone)"
+[ -f "$SRC/bin/libnacu02trk.so" ] && [ -f "$SRC/bin/libnacu02trkp.so" ] && [ -f "$SRC/payload/track-run.sh" ] && [ -f "$SRC/payload/nacu-wireless-track.service" ] ||
+    die "a file for the track of wireless CarPlay is missing (bin/libnacu02trk.so, bin/libnacu02trkp.so, payload/track-run.sh or payload/nacu-wireless-track.service)"
 [ -f "$ROOT/_framework/install-framework.sh" ] && [ -f "$ROOT/_framework/preload-sync.sh" ] ||
     die "_framework/ (with preload-sync.sh) not found - copy the whole NAC_UNCHAINED folder"
 [ -f "$R/usr/bin/conn_AndroidAutoProjection.out" ] && [ -f "$R/etc/systemd/system/oip-pi-androidauto.service" ] ||
@@ -97,9 +96,6 @@ fi
 . "$ROOT/_framework/fw-detect.sh"
 fw_confirm 02 "$ROOT" 02 || exit 1
 
-# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
-nacu_show() { :; }
-if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 02-install; fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 mkdir -p "$FEAT" || die "cannot make $FEAT"
@@ -116,14 +112,17 @@ for f in "$SRC"/payload/*; do
     copy_in "$f" "$n"
 done
 copy_bin libnacu02wl.so
-for n in libnacu02cpw.so libnacu02dipo.so libnacu02trk.so libnacu02trkp.so libnacu02cpturns.so libnacu02ka.so; do     # wireless CarPlay: the media service and the CarPlay service load them
+for n in libnacu02cpw.so libnacu02dipo.so; do     # wireless CarPlay: the media service and the CarPlay service load them
+    copy_bin "$n"
+done
+for n in libnacu02trk.so libnacu02trkp.so; do     # the track of such a session: the CarPlay service and our own ipod-player load them
     copy_bin "$n"
 done
 copy_bin nacu02-bus                               # the Wi-Fi chip's bus: a program of its own
 # the Android Auto service must read and map the transport
 chmod 755 "$FEAT" "$FEAT/feature-apply.sh" "$FEAT/wireless-aa-run.sh" "$FEAT/libnacu02wl.so" \
     "$FEAT/wireless-cp-run.sh" "$FEAT/libnacu02cpw.so" "$FEAT/libnacu02dipo.so" "$FEAT/nacu02-bus" \
-    "$FEAT/track-run.sh" "$FEAT/libnacu02trk.so" "$FEAT/libnacu02trkp.so" "$FEAT/libnacu02cpturns.so" "$FEAT/libnacu02ka.so"
+    "$FEAT/track-run.sh" "$FEAT/libnacu02trk.so" "$FEAT/libnacu02trkp.so"
 rm -f "$FEAT/DISABLED"
 say "feature files copied to $FEAT"
 
@@ -148,6 +147,9 @@ fi
 if [ "$rc" = 0 ] && [ "$(systemctl is-active nacu-wireless-bus.service 2>/dev/null)" = active ]; then
     systemctl restart nacu-wireless-bus.service && say "the running nacu02-bus was restarted with the new version"
 fi
+if [ "$rc" = 0 ] && [ "$(systemctl is-active nacu-wireless-track.service 2>/dev/null)" = active ]; then
+    systemctl restart nacu-wireless-track.service && say "the running track service was restarted with the new version"
+fi
 sh "$FEAT/feature-apply.sh" --status
 
 if [ "$rc" != 0 ]; then
@@ -156,18 +158,19 @@ if [ "$rc" != 0 ]; then
     exit 1
 fi
 say "done. A REBOOT is needed: the transport gets into the Android Auto service when it starts,"
-say "and the CarPlay libraries into the media and CarPlay services (wireless CarPlay: CARPLAY in the config)."
+say "and the CarPlay libraries into the media and CarPlay services (wireless CarPlay: CARPLAY in the config,"
+say "its track and cover: CP_TRACK and CP_TRACK_COVER)."
 say "after the reboot: the NAC's hotspot on, the phone joined to it with its head unit server running -"
 say "Android Auto comes up by itself within seconds. Log: /tmp/nacu02-wireless-aa.log; settings: $FEAT/config"
 say "undo: sh 02_Wireless_AA_CarPlay/uninstall.sh"
-nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/02] Reboot the NAC now? [y/N] "
 read -r a
 # over telnet the answer may arrive as "y" + carriage return: anything that starts with y counts
-case "$a" in [yY]*) say "rebooting..."; sync
-    # a session over SSH has no address of the system bus, and the NAC's reboot needs it
-    DBUS_SYSTEM_BUS_ADDRESS=${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket} reboot ||
-        say "!! the NAC did not take the reboot - switch it off and on" ;;
+# the NAC's reboot finds D-Bus only through this variable, and a shell that did not read /etc/profile has none
+case "$a" in
+    [yY]*) say "rebooting..."; sync
+        DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket reboot ||
+            say "!! the NAC did not take the reboot. By hand: sync; systemctl --force reboot" ;;
 esac
 exit 0

@@ -1,0 +1,2 @@
+# 1 = the square with the temperature and the date is shown over CarPlay, 0 = hidden. Acts within seconds, no reboot
+SHOW=1

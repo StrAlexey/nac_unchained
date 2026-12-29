@@ -48,9 +48,6 @@ fi
 fw_confirm 01 "$ROOT" 01 || exit 1
 
 # ---- 1. framework (shared by every NAC UNCHAINED feature; also remounts / rw) --
-# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
-nacu_show() { :; }
-if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 01-install; fi
 sh "$ROOT/_framework/install-framework.sh" || die "framework install failed"
 
 # ---- 2. feature files -----------------------------------------------------------

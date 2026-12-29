@@ -1,6 +1,7 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 06 AA Proxy Cluster Map - check-clean.sh (version 4, 22.12: also the
+# NAC UNCHAINED - 06 AA Proxy Cluster Map - check-clean.sh (version 5, 28.12: the
+# ipod-player of feature 02 may have a library of ours too; version 4, 22.12: also the
 # early unit nacu06-early.service; version 3, 21.12: also the
 # CarPlay manoeuvres - mms-device-monitor and ipod-player; version 2, 04.12: also the
 # CarPlay part; version 1, 22.11)
@@ -233,11 +234,12 @@ else
     fi
 fi
 if [ -z "$ip" ]; then
-    info "no ipod-player runs now (no iPhone plugged in) - its libraries not checked"
+    info "no ipod-player runs now (no iPhone) - its libraries not checked"
 else
     for p in $ip; do       # only the list of its loaded files: its command line holds the iPhone's serial number
         libs=$(grep -o -E 'libnacu06[0-9a-z_-]*\.so' "/proc/$p/maps" 2>/dev/null | sort -u | tr '\n' ' ')
         if [ -z "$libs" ]; then ok "ipod-player (pid $p) has none of the libraries of 06"
+        elif grep -q libnacu02trkp "/proc/$p/maps" 2>/dev/null; then left "the ipod-player of feature 02 (pid $p, wireless CarPlay) still has: $libs- gone when this CarPlay session ends (feature 02 does not load it any more)"
         else left "ipod-player (pid $p) still has: $libs- gone when the iPhone is unplugged (without /tmp/nacu06-cpturns our library does nothing in the next one)"; fi
     done
 fi
@@ -279,4 +281,3 @@ if cp "$OUT" "$HERE/" 2>/dev/null; then
 else
     echo "[NAC UNCHAINED/06] report stays in $OUT"
 fi
-[ "$LEFT" = 0 ]

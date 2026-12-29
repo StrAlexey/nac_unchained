@@ -1,0 +1,13 @@
+[Unit]
+Description=NAC UNCHAINED 11: back to CarPlay after some seconds without a touch
+ConditionPathExists=!/run/prohibit_service_start
+DefaultDependencies=no
+
+[Service]
+ExecStart=/bin/sh -c 'until test -e /opt/nac-unchained/features/11-auto-return/return-run.sh; do usleep 200000; done; exec /bin/sh /opt/nac-unchained/features/11-auto-return/return-run.sh'
+Restart=always
+RestartSec=5
+Nice=5
+
+[Install]
+WantedBy=basic.target

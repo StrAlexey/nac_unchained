@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 10 Misc Stuff - installer (version 3, 24.12.2026)
+# NAC UNCHAINED - 10 Misc Stuff - installer (version 4, 27.12.2026)
 # Run as root ON THE NAC, from the copied NAC_UNCHAINED folder:
 #     sh 10_Misc_Stuff/install.sh [--reset] [--no-reboot]
 # Small things that belong to no other feature, each with its own switch in
@@ -16,7 +16,11 @@
 #    too;
 #  - COVER_NO_LEAK: the file of a cover is closed after it has been read (stock:
 #    never - it keeps up to 270 KB of memory until the next boot) - 20 bytes of
-#    /usr/bin/ExportProtocol.
+#    /usr/bin/ExportProtocol;
+#  - NAVI_KEY: the "Navi" key opens Android Auto or CarPlay while one of them
+#    runs; held for 2 seconds the NAC's own navigation - a small library in the
+#    navigation (bin/libnacu10navi.so, through the shared LD_PRELOAD list) and
+#    one byte of /usr/lib/ovip/Android/libAndroidAutoAppLogic.so.
 # Safe to run again (update / repair). Keeps your edited config unless --reset;
 # one of an older version gets the new switches and keeps your values.
 # Independent of every other NAC UNCHAINED feature, in any combination and
@@ -46,6 +50,11 @@ copy_in() {     # copy_in FILE NAME: FILE of the package -> NAME of the feature 
     ci_to=${FEAT:?}/$2
     cp "$1" "$ci_to.new" && sed -i 's/\r$//' "$ci_to.new" && sed 's/\r$//' "$1" | cmp -s - "$ci_to.new" &&
         mv -f "$ci_to.new" "$ci_to" || { rm -f "$ci_to.new"; die "cannot copy $2 (no room in /opt?)"; }
+}
+copy_bin() {    # copy_bin NAME: a library of bin/ -> the feature folder, as it is: whole or not at all
+    cb_to=${FEAT:?}/$1
+    cp "$SRC/bin/$1" "$cb_to.new" && cmp -s "$SRC/bin/$1" "$cb_to.new" && chmod 644 "$cb_to.new" && mv -f "$cb_to.new" "$cb_to" ||
+        { rm -f "$cb_to.new"; die "cannot copy $1 (no room in /opt?)"; }
 }
 new_config() {  # the config of this package with your values in it, for a config of another version: a switch that yours does
                 # not have comes as the package has it
@@ -82,7 +91,13 @@ if [ -f "$HERE/pack.bin" ]; then
     nacu_open "$HERE" || die "$NACU_OPEN_WHY. Nothing installed."
 fi
 [ -f "$SRC/payload/feature-apply.sh" ] || die "payload/ not found next to install.sh"
-[ -f "$ROOT/_framework/install-framework.sh" ] || die "_framework/ not found - copy the whole NAC_UNCHAINED folder"
+[ -f "$ROOT/_framework/install-framework.sh" ] && [ -f "$ROOT/_framework/preload-sync.sh" ] ||
+    die "_framework/ (with preload-sync.sh) not found - copy the whole NAC_UNCHAINED folder"
+# the library as built: FTP in ASCII mode breaks it, and a broken one would run in the NAC's navigation
+LIB=libnacu10navi.so
+[ -f "$SRC/bin/$LIB" ] && [ -f "$SRC/bin/$LIB.md5" ] || die "bin/$LIB or bin/$LIB.md5 not found - copy the whole NAC_UNCHAINED folder"
+[ "$(md5sum < "$SRC/bin/$LIB" | cut -c1-32)" = "$(cut -c1-32 < "$SRC/bin/$LIB.md5")" ] ||
+    die "bin/$LIB is not as built - copy the folder again (FTP: binary mode). Nothing installed."
 
 # which firmware this NAC runs: shown, and the yes asked (run by install-all.sh: only checked against
 # the version that got the yes there) - _framework/fw-detect.sh. Nothing is written before this.
@@ -90,9 +105,6 @@ fi
 . "$ROOT/_framework/fw-detect.sh"
 fw_confirm 10 "$ROOT" 10 || exit 1
 
-# from here on it writes: a dropped telnet or SSH link must not cut it in the middle (_framework/hold.sh)
-nacu_show() { :; }
-if [ -f "$ROOT/_framework/hold.sh" ]; then . "$ROOT/_framework/hold.sh"; nacu_hold 10-install; fi
 replace_old 10-carplay-cluster-info
 replace_old 12-carplay-cover
 
@@ -102,18 +114,20 @@ mkdir -p "$FEAT" || die "cannot make $FEAT"
 for f in "$SRC"/payload/*; do
     n=$(basename "$f")
     if [ "$n" = config ] && [ -f "$FEAT/config" ] && [ "$RESET" = 0 ]; then
-        if grep -q '^CONFIG_VERSION=3' "$FEAT/config"; then
+        if grep -q '^CONFIG_VERSION=4' "$FEAT/config"; then
             say "keeping your existing $FEAT/config (use --reset to overwrite)"; continue
         fi
         # (written, then made once more and compared: a full disk must not leave half of your settings)
         new_config > "$FEAT/config.new"
-        new_config | cmp -s - "$FEAT/config.new" && grep -q '^CONFIG_VERSION=3' "$FEAT/config.new" && mv -f "$FEAT/config.new" "$FEAT/config" ||
+        new_config | cmp -s - "$FEAT/config.new" && grep -q '^CONFIG_VERSION=4' "$FEAT/config.new" && mv -f "$FEAT/config.new" "$FEAT/config" ||
             { rm -f "${FEAT:?}/config.new"; die "cannot update $FEAT/config (no room in /opt?) - your settings stay as they were"; }
         say "your $FEAT/config is from another version: updated, your values stay (use --reset to overwrite)"; continue
     fi
     copy_in "$f" "$n"
 done
+copy_bin "$LIB"
 chmod 755 "$FEAT" "$FEAT/feature-apply.sh"
+chmod 644 "$FEAT/config"            # the navigation, which is not root, reads it too
 rm -f "$FEAT/DISABLED"
 say "feature files copied to $FEAT"
 
@@ -137,14 +151,14 @@ say "done. It works after a REBOOT."
 say "settings: $FEAT/config"
 say "check: sh /opt/nac-unchained/features/10-misc-stuff/feature-apply.sh --status"
 say "undo: sh 10_Misc_Stuff/uninstall.sh"
-nacu_show
 [ "$ASK" = 1 ] || exit 0
 printf "[NAC UNCHAINED/10] Reboot the NAC now? [y/N] "
 read -r a
 # over telnet the answer may arrive as "y" + carriage return: anything that starts with y counts
-case "$a" in [yY]*) say "rebooting..."; sync
-    # a session over SSH has no address of the system bus, and the NAC's reboot needs it
-    DBUS_SYSTEM_BUS_ADDRESS=${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket} reboot ||
-        say "!! the NAC did not take the reboot - switch it off and on" ;;
+# the NAC's reboot finds D-Bus only through this variable, and a shell that did not read /etc/profile has none
+case "$a" in
+    [yY]*) say "rebooting..."; sync
+        DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket reboot ||
+            say "!! the NAC did not take the reboot. By hand: sync; systemctl --force reboot" ;;
 esac
 exit 0

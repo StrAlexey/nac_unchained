@@ -1,0 +1,3 @@
+NAME=Auto Return
+INFO=back to CarPlay by itself when a screen of the NAC is not touched for some seconds
+FIRMWARE=44.06.44.22

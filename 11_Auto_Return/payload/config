@@ -1,0 +1,6 @@
+# 11 Auto return: back to CarPlay after some seconds without a touch. After a change: sh feature-apply.sh
+CONFIG_VERSION=1
+# seconds without a touch (3 to 120)
+SECONDS_IDLE=10
+# from which screens of the NAC: climate radio media menu apps
+SCREENS="climate radio media menu apps"

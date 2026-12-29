@@ -6,13 +6,7 @@ The features are installed on the NAC's working file system and survive reboots.
 
 ## What this fork adds
 
-This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained), in step with its v2.0. It adds:
-
-- **02**: wireless CarPlay waits for Bluetooth at the start, comes back after a drop, belongs to one device, and shows the track and cover (44.06.44.22);
-- **06** has two more settings for a Peugeot 508, **09** shows all 8 themes without telecoding (44.06.44.22);
-- installers that finish even if the connection drops, and do not run two at a time.
-
-What was changed, why, and what was and was not checked: **[FORK_CHANGES.md](FORK_CHANGES.md)**.
+This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained): its release 2.1 as it is, plus three features for firmware 44.06.44.22: **11** (CarPlay comes back by itself), **13** (temperature and date beside CarPlay), **14** (the map on the cluster of a 508 from farther away). More: [FORK_CHANGES.md](FORK_CHANGES.md).
 
 ## READ THIS FIRST
 
@@ -39,23 +33,16 @@ You do not have to uninstall anything first, and your settings are kept. If you 
 
 ## What's new
 
-- **This fork, on top of v2.0** (details: [FORK_CHANGES.md](FORK_CHANGES.md))
-  - **Our changed files are packed too:** `pack-fork.bin` next to the untouched `pack.bin` of v2.0. The installer opens both on the NAC by itself.
+- **v2.1**
   - **02, wireless CarPlay:**
-    - CarPlay opens on the hotspot only once the iPhone is on Bluetooth. Before, it sometimes did not come up at the start of the NAC.
-    - After a drop CarPlay is looked for again until it is back, and the service is restarted only for the phone that had the session.
-    - CarPlay belongs to one device; other phones and laptops in the hotspot get the Wi-Fi only.
-    - Title, artist, album and cover in the Music app and on the instrument cluster. Firmware 44.06.44.22 only.
-    - The NAC waits 18–21 seconds for a silent iPhone instead of 9–12. This is a second line behind v2.0's cure for the Wi-Fi freezes.
-    - The hotspot also comes back after the NAC restarted its Wi-Fi chip as a client of a home network. The log survives a restart of the NAC.
-  - **02 and 06:** the maneuvers of the iPhone's navigator on the cluster also over the hotspot. Firmware 44.06.44.22 only.
-  - **06:** three more settings for a Peugeot 508. `FORK-508-WIDE` shows the iPhone's map from farther away, with the car marker in the middle for every navigator. The other two are from before v2.0; try v2.0's `CIROCCO-508` first.
-  - **09:** the menu shows all 8 themes, also those not coded in the car. The instrument cluster stays on its first theme when it does not have the chosen one. Firmware 44.06.44.22 only.
-  - **All features:** a dropped connection no longer cuts an install or uninstall in the middle, and two of them cannot run at once.
-  - **03, 05:** after removal the restored factory library also has its factory time, in any order of removal.
-  - **02, 04, 05, 06, 07, 08:** `check-clean.sh` ends with exit code 1 when something is left.
-  - **Boot hook:** reports a failure by its exit code and keeps the newer half of a grown log instead of emptying it.
-  - Features 11, 12 and 13 of earlier states of this fork are gone. `sh uninstall-all.sh 11 12 13` removes what is there of them.
+    - **The NAC shows the song:** title, artist, album and cover on its Music screen, as with a cable. With 10 they are on the instrument cluster too ([issue 88](https://github.com/Omelnyk55/nac_unchained/issues/88)). Two new switches, both on by default: `CP_TRACK` and `CP_TRACK_COVER`. More: [Settings of 02](02_Wireless_AA_CarPlay/README.md#settings).
+    - After a crash of the Wi-Fi chip, 02 stopped watching the Wi-Fi for 10 minutes, and the 10 second freezes were back ([issue 97](https://github.com/Omelnyk55/nac_unchained/issues/97)). Fixed.
+    - 02 no longer cuts off a write to the Wi-Fi chip that is only slow. That could crash the chip.
+  - **02 and 06, maneuvers in wireless CarPlay:** the instrument cluster shows them without a cable too. Apple Maps always, Google Maps not always at the start of a route, Waze never: it is the same with a cable. Install both 02 and 06 from this release.
+  - **06:** `feature-apply.sh --status` now also tells whether CarPlay maneuvers come without a cable, and if not, why.
+  - **10, the "Navi" key opens the phone:** while Android Auto or CarPlay is running, a short press opens it as you left it. Hold the key for 2 seconds to open the built-in navigation. Without a phone the key works as before. New switch `NAVI_KEY`: `2` (default) is the phone as you left it, `1` its map, `0` the key as from the factory. More: [The "Navi" key](10_Misc_Stuff/README.md#the-navi-key).
+  - **Installing and removing:** on some NACs, `y` to "Reboot the NAC now?" only gave `Failed to connect to dbus`, and the NAC did not reboot ([issue 82](https://github.com/Omelnyk55/nac_unchained/issues/82), [issue 96](https://github.com/Omelnyk55/nac_unchained/issues/96)). Fixed.
+  - Thanks to [StrAlexey](https://github.com/StrAlexey) for the way to get the song and the cover in wireless CarPlay, and for the logs of the Wi-Fi crashes.
 - **v2.0**
   - **06, the phone's map on the cluster:**
     - **The CarPlay map is drawn about three times faster.** The picture is the same, the NAC's processor has less to do.
@@ -117,15 +104,15 @@ You do not have to uninstall anything first, and your settings are kept. If you 
 | No. | Folder | What it does |
 |---|---|---|
 | 01 | `01_AA_AutoStart` | Android Auto starts by itself when the phone is plugged in, like CarPlay |
-| 02 | `02_Wireless_AA_CarPlay` | Android Auto and CarPlay without a cable, over the NAC's own Wi-Fi hotspot; the CarPlay track and cover also in the Music app and on the cluster (44.06.44.22) |
+| 02 | `02_Wireless_AA_CarPlay` | Android Auto and CarPlay without a cable, over the NAC's own Wi-Fi hotspot. In CarPlay also the song with its cover, and with 06 the maneuvers |
 | 03 | `03_True_Fullscreen` | Android Auto and CarPlay across the whole 1920×720 screen, no side panels |
 | 04 | `04_Cluster_Nav_From_Phone` | the Android Auto map on the instrument cluster, cut from the main screen. Deprecated for now, because there is a much better alternative: 06 |
-| 05 | `05_Speed_And_Touch` | twice the frame rate, instant touch, Android Auto at 60 frames per second, the CarPlay map can be dragged with a finger |
-| 06 | `06_AA_Proxy_Cluster_Map` | AA and Carplay own navigation picture on the instrument cluster. A killer feature: the most sought-after 'Google Maps on the cluster' |
+| 05 | `05_Speed_And_Touch` | twice the frame rate, instant touch for NAC interface, Android Auto at 60 frames per second, the CarPlay map can be dragged with a finger |
+| 06 | `06_AA_Proxy_Cluster_Map` | First and best! AA and Carplay own navigation picture on the instrument cluster. A killer feature: the most sought-after 'Google Maps on the cluster' |
 | 07 | `07_Debloating` | less CPU load: five engineering diagnostics services do not start |
 | 08 | `08_Rear_Camera_Tweaks` | the rear camera on the whole wide screen, sharper, 25 frames per second. Only for cars with one rear camera (VP1). On a car with two cameras, front and rear (VP2), it does not install and leaves the factory picture as it is |
-| 09 | `09_Themes_Menus` | **Peugeot ONLY!** Themes 3 and 5 swapped; new themes 7 SAPPHIRE and 8 CASHMERE (adapted from DS). With firmware 44.06.44.22 the menu shows all 8 themes; with the others, first make sure that you telecoded all 8 ambiances! |
-| 10 | `10_Misc_Stuff` | small things, each with its own switch: CarPlay track and cover on the instrument cluster, a cover that changes with the track, Android Auto track text on old clusters, covers that no longer pile up in memory |
+| 09 | `09_Themes_Menus` | **Peugeot ONLY!** Themes 3 and 5 swapped; new themes 7 SAPPHIRE and 8 CASHMERE (adapted from DS). To see new themes, first make sure that you telecoded all 8 ambiances! |
+| 10 | `10_Misc_Stuff` | small things, each with its own switch: the "Navi" key opens Android Auto or CarPlay, CarPlay track and cover on the instrument cluster, a cover that changes with the track, Android Auto track text on old clusters, covers that no longer pile up in memory |
 
 - **04 and 06 are alternatives:** both put a map on the instrument cluster, so they are never installed together.
 - **06 asks for your car during installation:** there are [ready-made settings for six cars](06_AA_Proxy_Cluster_Map/README.md#settings-for-your-car). If yours is not in the list, press Enter.
@@ -165,10 +152,6 @@ sh 02_Wireless_AA_CarPlay/install.sh
 
 Always run the scripts as `sh <script>`: a USB stick on the NAC is mounted without execute permission.
 
-**If the connection drops** while a script is writing, the script goes on to its end. Run at a terminal, `install.sh` and `uninstall.sh` therefore show their output when the writing is done, not line by line, and keep it in `/tmp/nacu-<NN>-install.log` or `/tmp/nacu-<NN>-uninstall.log` until the next reboot. After reconnecting, read that file; `install-all.sh` and `uninstall-all.sh` also leave a one-line result in `/tmp/nacu-install-all.log` or `/tmp/nacu-uninstall-all.log`.
-
-**One change at a time.** While an install or uninstall is running, a second one refuses with `another install or uninstall is still running`: wait until the first has ended, do not reboot in the middle of it. This protection covers a dropped telnet or SSH session with a terminal; do not pipe the output of an installer back over the link.
-
 ## Uninstallation
 
 ```
@@ -176,8 +159,7 @@ sh uninstall-all.sh
 ```
 - The dialog lists the installed features and asks which ones to remove.
 - By numbers, without questions: `sh uninstall-all.sh 03`. One feature on its own: `sh 03_True_Fullscreen/uninstall.sh`.
-- After the reboot you can check that a feature left nothing behind: `sh 07_Debloating/check-clean.sh` (read-only; every feature has its own). It ends with exit code 0 when nothing is left and 1 when there are `LEFT` lines.
-- A factory file that is back to its factory content gets its factory time back too.
+- After the reboot you can check that a feature left nothing behind: `sh 07_Debloating/check-clean.sh` (read-only; every feature has its own).
 - When the last feature is removed, the shared part (`nac-unchained.service`) goes with it.
 - Backup copies of factory files in `/opt/nac-unchained/backup` are kept on purpose.
 
@@ -196,10 +178,9 @@ sh uninstall-all.sh
 
 ## KNOWN ISSUES
 
-- **02:** CarPlay can still be laggy, the NAC's Wi-Fi is 2.4 GHz only. The freezes that rebooted the Wifi chip should be gone in v2.0 (big progress achieved!). If your session still drops, please tell me.
-- **06:** CarPlay still needs some love (hate it) — really laggy stuff (some progress achieved!).
+- **02:** CarPlay can still be laggy, the NAC's Wi-Fi is 2.4 GHz only. Since v2.0 its 10 second freezes should no longer end the session (big progress achieved!), but the Wi-Fi chip can still crash now and then. Then the session ends, and the Wi-Fi usually comes back by itself in one or two minutes. Connect only the phone to the NAC's hotspot: with more devices the Wi-Fi works worse. If your session still drops, please tell me.
 - **06:** No wireless AA/CP dongles for you (so far)! But some seem to work with AA normally. If CarPlay through a dongle is small or does not start, [switch the map from the iPhone off](06_AA_Proxy_Cluster_Map/README.md#12-carplay-through-a-wireless-adapter).
-- **08:** does not show full screen for CityPark.
+- **08:** does not show full screen for CityPark. May work incorrectly in 2008/208 and other vehicles with 130deg cameras.
 
 ## Important
 

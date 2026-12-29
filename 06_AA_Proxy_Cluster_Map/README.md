@@ -27,7 +27,7 @@ All three photos: Android Auto with Google Maps.
 - **Android Auto and CarPlay.** The map from the phone appears on the instrument cluster with both Android Auto and CarPlay.
 - **Every map in the size of your cluster.** Cars have different room for the maps. The installer reads the sizes from the NAC, so you do not have to look for them.
 - **Ready-made settings for six cars.** The installer shows the list, see [Settings for your car](#settings-for-your-car).
-- **Factory maneuver cards with Android Auto and CarPlay.** Next to the map, the cluster shows the factory turn-by-turn cards for the next maneuver. With CarPlay it works with the iPhone on a cable, and over the hotspot together with feature 02 of this fork (firmware 44.06.44.22). Apple Maps and Google Maps give their maneuvers to the car, Waze on CarPlay does not: with Waze there is only the map.
+- **Factory maneuver cards with Android Auto and CarPlay.** Next to the map, the cluster shows the factory turn-by-turn cards for the next maneuver. With wireless CarPlay this needs feature [02](../02_Wireless_AA_CarPlay/README.md) from the same release. Apple Maps and Google Maps give their maneuvers to the car, Waze on CarPlay does not: with Waze there is only the map. Google Maps on an iPhone often gives no distance at the start of a route, and then there is no card. An iPhone sends the map alone, without an arrival card on it: its arrival time is on the factory cards.
 - **Phone calls with CarPlay.** With the iPhone on a cable, the maneuvers, the track title and the cover keep updating during a phone call. In releases v1.5 and v1.6 they could freeze a few seconds into the call ([issue 66](https://github.com/Omelnyk55/nac_unchained/issues/66)).
 
 ## Settings for your car
@@ -42,9 +42,6 @@ The installer asks which base fits your car. A base is a ready-made settings fil
 | `CIROCCO-C5AIRCROSS` | Citroën C5 Aircross whose small map is square | the small maps of Android Auto, by an owner. The rest is calculated |
 | `VISTEON-2008` | Peugeot 2008, second generation (2019 on) | CarPlay, by an owner. Android Auto is calculated |
 | `VISTEON-CORSA` | Opel Corsa F (2019 on) | Android Auto, by an owner. CarPlay is calculated |
-| `FORK-508-MARKER-UP` | Peugeot 508, settings of this fork from before v2.0: the car marker above the odometer bar | no. Android Auto and CarPlay numbers are owners' reports |
-| `FORK-508-WAZE` | the same for Waze | no. Its CarPlay line is an estimate |
-| `FORK-508-WIDE` | Peugeot 508: the iPhone's map from farther away, the car marker in the middle with every navigator. Android Auto as in `CIROCCO-508` | the version before this one, in one car. This one not yet |
 
 **Your car is not in the list?** Press Enter. On the first installation that gives you the common settings, and the maps still take the sizes that your NAC names. Later, Enter keeps what you have.
 
@@ -61,23 +58,7 @@ sh 06_AA_Proxy_Cluster_Map/install.sh base=cirocco-3008fl
 - A base replaces your settings. If you had edited them, the old file stays next to the new one as `config.before-base`.
 - Back to the common settings: `sh 06_AA_Proxy_Cluster_Map/install.sh --reset`. An edited `config` is kept in the same way.
 
-**A wireless CarPlay adapter.** The NAC offers the cluster to the adapter as a second screen. An adapter that does not support one may then draw CarPlay in the size of the cluster, small in the middle of the main screen. Seen with a Baseus BS-CG027 (firmware `24053015.2731.2`, Peugeot 508). The feature cannot be used with CarPlay over such an adapter: set `CARPLAY=0` in the `config`, run `feature-apply.sh` and reboot. CarPlay is full size again, without a map on the cluster. The map of Android Auto stays.
-
-**A base of your own.** Copy the closest file in `bases/` under a new name, for example `my-car.config`. Write in its first line what it is for: `# CAR: my own 3008`. Change the numbers, run `sh 06_AA_Proxy_Cluster_Map/install.sh` and choose it. The dialog of `install-all.sh` shows only the nine bases above.
-
-### The iPhone's map from farther away: `FORK-508-WIDE`
-
-```
-sh 06_AA_Proxy_Cluster_Map/install.sh base=fork-508-wide
-```
-
-- The iPhone draws a picture of 1280×592 instead of 800×480. The scale is the same, so more of the map is on it. The program `nacu06-view` makes 800×480 of it for the cluster.
-- With a route iOS keeps room for a card of the next turn at the left, also when it draws no card, and the marker moves to the right. `CARPLAY_PICTURE` leaves a strip of 16×340 in the middle: too narrow for that card, so every navigator puts the marker there, with a route and without.
-- Where the marker comes to on the cluster is in the file `carplay-view` next to the `config`: one line, `*`, for every navigator. A bigger row (the second and the fourth number) brings the marker higher. A change counts within 2 seconds, without a restart.
-- The heights differ a little from navigator to navigator. An app can get a line of its own: `app 640 480 640 480 Waze`. The iPhone tells the name of an app only with a route; until then the last one that had a route counts. The first such line needs `feature-apply.sh`, `CARPLAY_TURNS=1` for a cable or an adapter, and a reboot.
-- **The strip has not been in a car yet.** It rests on the program code of iOS 26.1, on our own measurements and on [the same solution for a BMW](https://github.com/robertnisipeanu/idrive-apps/pull/354). Please look at Yandex Navigator, and at Apple Maps with a route: its map may come out farther away.
-- It costs the NAC more: the decoder and `nacu06-view` work with nearly twice as many points. If the map stutters, go back.
-- **Back:** `install.sh base=cirocco-508` and a reboot. `uninstall.sh` removes all of it with the rest of 06.
+**A base of your own.** Copy the closest file in `bases/` under a new name, for example `my-car.config`. Write in its first line what it is for: `# CAR: my own 3008`. Change the numbers, run `sh 06_AA_Proxy_Cluster_Map/install.sh` and choose it. The dialog of `install-all.sh` shows only the six bases above.
 
 If you have found numbers that look better, please share your `config` and the model of your car.
 
@@ -207,7 +188,7 @@ These are the common settings. In the bases for the six cars the cuts are switch
 - It switches by itself: at once with the first maneuver, and 3 seconds after the end of the route.
 - With two cuts of the same size the map slides smoothly from one to the other.
 - The pop-up map has no such line: its window comes up only with a route.
-- The NAC learns about the route from the maneuvers, so they must be on: `TURNS=17` or `15`, `CARPLAY_TURNS=1` (the default). Android Auto tells them with Google Maps and Waze. An iPhone tells them on a cable, and over the hotspot with feature 02 of this fork: Apple Maps always, Google Maps mostly, Waze never (over the hotspot feature 02 reports the route of Waze too). Where there are no maneuvers, the first cut is used all the time.
+- The NAC learns about the route from the maneuvers, so they must be on: `TURNS=17` or `15`, `CARPLAY_TURNS=1` (the default). Android Auto tells them with Google Maps and Waze. An iPhone tells them on a cable, and without a cable if feature 02 from the same release is installed: Apple Maps always, Google Maps not always at the start of a route, Waze never. Where there are no maneuvers, the first cut is used all the time.
 
 ### Step 3: numbers in `SIZE_…`
 
@@ -245,7 +226,7 @@ The rest of the `config`. Most cars need no change here. After a change run `fea
 |---|---|---|
 | `CARPLAY` | `1` | the map from an iPhone. `0`: no such map. The maneuvers from an iPhone have their own line, `CARPLAY_TURNS` |
 | `TURNS` | `17` | the maneuvers from Android Auto. `17`: the arrow, the distance and the road, with Google Maps also the lanes and the arrival time. `15`: only the arrow, the distance and the road. `0`: none |
-| `CARPLAY_TURNS` | `1` | the maneuvers from an iPhone on a cable. `0`: none |
+| `CARPLAY_TURNS` | `1` | the maneuvers from an iPhone. In wireless CarPlay they also need feature 02 from the same release, with its `CP_TRACK=1` (the default). `0`: none |
 | `HIDE_UNMAPPED` | `1` | hides the words "Area not mapped" while the phone's map is on the cluster. `0`: they stay |
 | `ONLY_OFF_SCREEN` | `0` | `0`: the map is on the cluster all the time. `1`: only while Android Auto is not on the main screen. This is for Android Auto alone: with an iPhone leave `0`, or its map may not appear at all |
 

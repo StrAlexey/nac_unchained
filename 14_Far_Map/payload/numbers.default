@@ -1,0 +1,12 @@
+# Where the car marker stands in the iPhone's cluster picture (1280x592) and where the cluster's map has to show it.
+# Read again within 2 s when it changes, no restart needed.
+# width: so many columns of that picture are made 800 (more = the map from farther away).
+# full, window, popup: the cut CARPLAY_CROP_... of feature 06 (its row and its height) and where in it the marker comes to, in thousandths from above.
+# app: column and row of the marker without a route, column and row with one; * is every navigator.
+width 1024
+full 94 314 760
+window 24 370 835
+popup 24 370 835
+# The insets leave a strip of 16 columns in the middle (632...648), the navigators put the marker there, with a route and without.
+# A bigger row (the second and the fourth number) = the marker higher on the cluster. Rows from 300 to 541 stay in sight.
+app 640 500 640 500 *

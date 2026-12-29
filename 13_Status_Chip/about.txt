@@ -1,0 +1,3 @@
+NAME=Temperature And Date
+INFO=a small square over CarPlay's side bar with the outside temperature and the date
+FIRMWARE=44.06.44.22

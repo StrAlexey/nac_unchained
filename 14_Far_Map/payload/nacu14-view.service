@@ -1,0 +1,13 @@
+[Unit]
+Description=NAC UNCHAINED 14: the iPhone's map on the cluster from farther away
+ConditionPathExists=!/run/prohibit_service_start
+
+[Service]
+ExecStart=/bin/sh -c 'until test -e /opt/nac-unchained/features/14-far-map/view-run.sh; do usleep 200000; done; exec /bin/sh /opt/nac-unchained/features/14-far-map/view-run.sh'
+ExecStopPost=-/bin/rm -f /tmp/nacu14-frame
+StandardOutput=null
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

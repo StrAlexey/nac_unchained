@@ -250,14 +250,6 @@ export NACU_FW_OK
 ANSWERS=""
 if [ -z "$R" ] || [ "${NACU_ASK_FEATURES:-0}" = 1 ]; then questions "$@"; fi
 
-# from here on it writes: a dropped telnet or SSH link must not cut it in the middle. The installers inherit this and
-# are told that there was a terminal (_framework/hold.sh).
-[ -t 1 ] && export NACU_ON_TTY=1
-trap '' HUP
-# one writing run at a time, for all the features of this one; the logs of an earlier run go, they would read as this one's
-nacu_unlock() { :; }
-if [ -f "$HERE/_framework/hold.sh" ]; then . "$HERE/_framework/hold.sh"; nacu_lock; fi
-rm -f "${NACU_TMP:-/tmp}"/nacu-*-install.log "${NACU_TMP:-/tmp}/nacu-install-all.log"
 rc=0; DONE=""; FAILED=""
 for n in "$@"; do
     d=$(folder_of "$n")
@@ -296,15 +288,14 @@ echo
 [ -n "$DONE" ] && say "installed:$DONE"
 [ -n "$FAILED" ] && say "!! FAILED:$FAILED - see the lines with !! above"
 say "done (rc=$rc). A reboot applies everything."
-(echo "installed:$DONE  FAILED:$FAILED  rc=$rc" > "${NACU_TMP:-/tmp}/nacu-install-all.log") 2>/dev/null
-nacu_unlock
 if [ -n "$R" ] && [ "${NACU_ASK_REBOOT:-0}" != 1 ]; then exit $rc; fi
 [ -n "$DONE" ] || exit $rc          # nothing was installed: no reboot to offer
 ask "[NAC UNCHAINED] Reboot the NAC now? [y/N] "
 # over telnet the answer may arrive as "y" + carriage return: anything that starts with y counts
-case "$ANSWER" in [yY]*) sync
-    # a session over SSH has no address of the system bus, and the NAC's reboot needs it
-    DBUS_SYSTEM_BUS_ADDRESS=${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket} reboot ||
-        say "!! the NAC did not take the reboot - switch it off and on" ;;
+# the NAC's reboot finds D-Bus only through this variable, and a shell that did not read /etc/profile has none
+case "$ANSWER" in
+    [yY]*) sync
+        DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket reboot ||
+            say "!! the NAC did not take the reboot. By hand: sync; systemctl --force reboot" ;;
 esac
 exit $rc

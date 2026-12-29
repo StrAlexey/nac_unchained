@@ -12,8 +12,6 @@
 # The uninstallers are told not to ask for a reboot and get no input at all, so
 # none of them can stop the next one; ONE reboot question comes at the end.
 # The names come from about.txt in the feature folders next to this script.
-# An installed feature that this copy of the project no longer has (11 to 13 of
-# this fork) is removed by the undo it brought along: its own feature-apply.sh.
 # Exit code: 0 when every uninstaller that ran succeeded (also when nothing was
 # chosen), 1 otherwise.
 # NACU_ROOT is only for tests on a PC (empty on the NAC); there the reboot
@@ -67,7 +65,7 @@ show_list() {
         [ -n "$sl_i" ] && printf '      %s\n' "$sl_i"
         sl_d=$(folder_of "$sl_n")
         if [ -z "$sl_d" ] || [ ! -f "${sl_d}uninstall.sh" ]; then
-            printf '      not part of this version any more: its own undo removes it\n'
+            printf '      !! no uninstall.sh for it in this copy of the project\n'
         fi
     done
     echo
@@ -98,29 +96,8 @@ choose() {     # asks for the numbers -> SEL (in the order of the list); 1 = not
     done
 }
 
-# the features NN-... that this copy has no folder for: undone with what they brought along, each by itself.
-# One that cannot be undone stays, marked DISABLED: the boot hook tries again at every start.
-remove_gone() {
-    rg_rc=0
-    [ -n "$R" ] || mount -o remount,rw / 2>/dev/null
-    for rg_d in "$BASE/features/$1"-*/; do
-        [ -d "$rg_d" ] || continue
-        rg_n=$(basename "$rg_d")
-        if [ -f "${rg_d}feature-apply.sh" ] && touch "${rg_d}DISABLED" && sh "${rg_d}feature-apply.sh" &&
-           rm -rf "${BASE:?}/features/${rg_n:?}" && [ ! -e "$BASE/features/$rg_n" ]; then
-            say "$rg_n removed: it is not part of this version any more"
-        else
-            say "!! $rg_n could not be undone - see the lines above"; rg_rc=1
-        fi
-    done
-    systemctl daemon-reload 2>/dev/null
-    sync
-    [ ! -f "$HERE/_framework/uninstall-framework.sh" ] || sh "$HERE/_framework/uninstall-framework.sh" || rg_rc=1
-    return $rg_rc
-}
-
-# the numbers of the installed features, in order (12-carplay-cover is part of 10: its uninstaller takes it too)
-ALL=$(ls "$BASE/features" 2>/dev/null | sed 's/^12-carplay-cover$/10-carplay-cover/' | grep '^[0-9][0-9]-' | cut -c1-2 | sort -u | tr '\n' ' ')
+# the numbers of the installed features, in order
+ALL=$(ls "$BASE/features" 2>/dev/null | grep '^[0-9][0-9]-' | cut -c1-2 | sort -u | tr '\n' ' ')
 
 if [ $# -eq 0 ]; then
     if [ -z "$ALL" ]; then
@@ -146,27 +123,10 @@ else
     set -f; set -- $args; set +f
 fi
 
-# from here on it writes: a dropped telnet or SSH link must not cut it in the middle. The uninstallers inherit this and
-# are told that there was a terminal (_framework/hold.sh).
-[ -t 1 ] && export NACU_ON_TTY=1
-trap '' HUP
-# one writing run at a time, for all the features of this one; the logs of an earlier run go, they would read as this one's
-nacu_unlock() { :; }
-if [ -f "$HERE/_framework/hold.sh" ]; then . "$HERE/_framework/hold.sh"; nacu_lock; fi
-rm -f "${NACU_TMP:-/tmp}"/nacu-*-uninstall.log "${NACU_TMP:-/tmp}/nacu-uninstall-all.log"
 rc=0; DONE=""; FAILED=""; CHECKS=""
 for n in "$@"; do
     d=$(folder_of "$n")
-    if [ -z "$d" ] && [ -n "$(installed_id "$n")" ]; then
-        echo
-        say "===== removing $(installed_id "$n")"
-        if remove_gone "$n"; then DONE="$DONE $n"; else FAILED="$FAILED $n"; rc=1; fi
-        continue
-    fi
-    if [ -z "$d" ]; then
-        say "feature $n: not installed, and not part of this version - nothing to remove"; continue
-    fi
-    if [ ! -f "${d}uninstall.sh" ]; then
+    if [ -z "$d" ] || [ ! -f "${d}uninstall.sh" ]; then
         say "feature $n: no uninstall.sh in this copy"; rc=1; continue
     fi
     b=$(basename "$d")
@@ -188,15 +148,14 @@ if [ -n "$CHECKS" ]; then
     for c in $CHECKS; do say "   sh $c"; done
 fi
 say "done (rc=$rc). A reboot completes the removal."
-(echo "removed:$DONE  FAILED:$FAILED  rc=$rc" > "${NACU_TMP:-/tmp}/nacu-uninstall-all.log") 2>/dev/null
-nacu_unlock
 if [ -n "$R" ] && [ "${NACU_ASK_REBOOT:-0}" != 1 ]; then exit $rc; fi
 [ -n "$DONE" ] || exit $rc          # nothing was removed: no reboot to offer
 ask "[NAC UNCHAINED] Reboot the NAC now? [y/N] "
 # over telnet the answer may arrive as "y" + carriage return: anything that starts with y counts
-case "$ANSWER" in [yY]*) sync
-    # a session over SSH has no address of the system bus, and the NAC's reboot needs it
-    DBUS_SYSTEM_BUS_ADDRESS=${DBUS_SYSTEM_BUS_ADDRESS:-unix:path=/run/dbus/system_bus_socket} reboot ||
-        say "!! the NAC did not take the reboot - switch it off and on" ;;
+# the NAC's reboot finds D-Bus only through this variable, and a shell that did not read /etc/profile has none
+case "$ANSWER" in
+    [yY]*) sync
+        DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket reboot ||
+            say "!! the NAC did not take the reboot. By hand: sync; systemctl --force reboot" ;;
 esac
 exit $rc
