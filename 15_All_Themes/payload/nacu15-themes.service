@@ -1,0 +1,48 @@
+# After the theme files of 09, before every program that takes them (the same list as in nacu09-themes.service): an order only,
+# when this unit does nothing or fails they start all the same. The two processor lines are those of 09.
+[Unit]
+Description=NAC UNCHAINED 15: all 8 themes in the menu
+ConditionPathExists=!/run/prohibit_service_start
+DefaultDependencies=no
+After=tmp.mount nacu09-themes.service
+Before=ovip-sys-hmi-uifwkmasterprocess.service
+Before=ovip-sys-hmi-uifwkappprocess.service
+Before=navapp.service
+Before=ovip-sys-audio-app.service
+Before=ovip-sys-brw-urlback.service
+Before=ovip-sys-brw-webbrowser.service
+Before=ovip-sys-conn-addressbook-app.service
+Before=ovip-sys-conn-bluetooth-app.service
+Before=ovip-sys-conn-carplayapplication.service
+Before=ovip-sys-conn-connectionmgr-app.service
+Before=ovip-sys-conn-internet-app.service
+Before=ovip-sys-conn-messaging-app.service
+Before=ovip-sys-conn-onstarmgr-app.service
+Before=ovip-sys-conn-phone-app.service
+Before=ovip-sys-conn-tbmmanager-app.service
+Before=ovip-sys-conn-tsm-app.service
+Before=ovip-sys-conn-usbmanager-app.service
+Before=ovip-sys-connsrv-androidauto.service
+Before=ovip-sys-hmi-settings.service
+Before=ovip-sys-hmi-systemapp.service
+Before=ovip-sys-media-app.service
+Before=ovip-sys-mirrorlink.service
+Before=ovip-sys-radio-app.service
+Before=ovip-sys-speech-app.service
+Before=ovip-sys-spy-semapplication.service
+Before=ovip-sys-swl-swlapplication.service
+Before=ovip-sys-veh-climate.service
+Before=ovip-sys-veh-drive-app.service
+Before=ovip-sys-veh-polysensorial-app.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=20
+ControlGroup=cpu:/luc
+ControlGroupAttribute=cpu.shares 10000
+Nice=-9
+ExecStart=/bin/sh -c 'test -f /opt/nac-unchained/features/15-all-themes/apply.sh || exit 0; exec /bin/sh /opt/nac-unchained/features/15-all-themes/apply.sh boot'
+
+[Install]
+WantedBy=focussed.target

@@ -6,7 +6,7 @@ The features are installed on the NAC's working file system and survive reboots.
 
 ## What this fork adds
 
-This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained): its release 2.1 as it is, plus three features for firmware 44.06.44.22: **11** (CarPlay comes back by itself), **13** (temperature and date beside CarPlay), **14** (the map on the cluster of a 508 from farther away). More: [FORK_CHANGES.md](FORK_CHANGES.md).
+This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained): its release 2.1 as it is, plus five features for firmware 44.06.44.22: **11** (CarPlay comes back by itself), **13** (temperature and date beside CarPlay), **14** (the map on the cluster of a 508 from farther away), **15** (all 8 themes in the menu), **16** (CarPlay over the hotspot waits for Bluetooth). More: [FORK_CHANGES.md](FORK_CHANGES.md).
 
 ## READ THIS FIRST
 

@@ -1,0 +1,14 @@
+[Unit]
+Description=NAC UNCHAINED 16: CarPlay on the hotspot waits for the iPhone's Bluetooth talk
+ConditionPathExists=!/run/prohibit_service_start
+DefaultDependencies=no
+
+[Service]
+ExecStart=/bin/sh -c 'until test -e /opt/nac-unchained/features/16-bluetooth-first/first-run.sh; do usleep 200000; done; exec /bin/sh /opt/nac-unchained/features/16-bluetooth-first/first-run.sh'
+ExecStopPost=-/bin/sh /opt/nac-unchained/features/16-bluetooth-first/first-run.sh --clean
+Restart=always
+RestartSec=5
+Nice=5
+
+[Install]
+WantedBy=basic.target

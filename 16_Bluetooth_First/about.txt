@@ -1,0 +1,3 @@
+NAME=Bluetooth First
+INFO=CarPlay over the NAC's hotspot opens once the iPhone talks over Bluetooth, so that it comes up by itself (needs 02)
+FIRMWARE=44.06.44.22

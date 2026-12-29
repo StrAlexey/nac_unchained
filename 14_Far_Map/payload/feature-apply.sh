@@ -43,7 +43,10 @@ write6() {      # write6 LINES on|off
     w6=$?; rm -f "$C6.nacu14" "$C6.nacu14.t"; [ "$w6" = 0 ] && changed=1; return $w6
 }
 keep() {        # the six lines as they stand in the config of 06 now -> before.lines
-    sed 's/=.*//' "$D/map.lines" | while read -r n; do l=$(tr -d '\r' < "$C6" | grep "^$n=" | tail -n 1); echo "${l:-$n}"; done > "$B.new" && [ -s "$B.new" ] && mv -f "$B.new" "$B"
+    sed 's/=.*//' "$D/map.lines" | while read -r n; do l=$(tr -d '\r' < "$C6" | grep "^$n=" | tail -n 1); echo "${l:-$n}"; done > "$B.new" && [ -s "$B.new" ] || return 1
+    # the lines of the earlier far maps of this fork (28.12) are nothing without their own program, which 06 of 2.1 has not: the base of the 508 instead
+    if grep -qE '^CARPLAY_PICTURE="w=(1200 h=560|1280 h=592) inset_top=(80|174) ' "$B.new"; then cp "$D/base508.lines" "$B.new" && cmp -s "$D/base508.lines" "$B.new" || return 1; fi
+    mv -f "$B.new" "$B"
 }
 if [ "$MAP" = 0 ]; then
     if ours; then
