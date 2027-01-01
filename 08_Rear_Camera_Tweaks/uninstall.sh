@@ -1,14 +1,15 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 08 Rear Camera Tweaks - uninstaller (version 2, 22.12.2026: an
-# undo that cannot start - no room in /opt - is said; version 1, 08.12.2026)
+# NAC UNCHAINED - 08 Rear Camera Tweaks - uninstaller (version 2.1, 29.12.2026: its
+# words for the five screens of version 3 of 08; version 2, 22.12.2026: an undo that
+# cannot start - no room in /opt - is said; version 1, 08.12.2026)
 # Run as root ON THE NAC:   sh 08_Rear_Camera_Tweaks/uninstall.sh [--no-reboot]
 # Removes only this feature's own files: its part of the shared LD_PRELOAD list of
 # parkaid, its two units and their links in oip-cpi-mandatory.target.wants (the
 # guard stops at once), and /opt/nac-unchained/features/08-rear-camera. No stock
 # file was ever written by 08, so after the reboot the NAC is stock.
 # Until the reboot the camera keeps the look of this boot: parkaid keeps our
-# library, the switch /tmp/nacu08-cam and our QML of the camera screen (a mount of
+# library, the switch /tmp/nacu08-cam and our QMLs of the camera's screens (mounts of
 # this boot) stay - taking them off now would squeeze the wide camera picture.
 # Reboot right after it.
 # Other NAC UNCHAINED features keep working. The shared framework goes too only
@@ -90,7 +91,7 @@ elif [ -z "$(ls -A "$BASE/features" 2>/dev/null)" ]; then
 fi
 systemctl daemon-reload
 sync
-say "our library leaves parkaid, our QML the camera screen with the next reboot - then the camera is stock"
+say "our library leaves parkaid, our QMLs the camera's screens with the next reboot - then the camera is stock"
 say "(until then it keeps the look of this boot)"
 
 [ "$ASK" = 1 ] || exit 0

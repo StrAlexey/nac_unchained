@@ -5,8 +5,8 @@
 # Puts the stock bytes back in /usr/bin/ExportController,
 # /usr/bin/ExportProtocol, /usr/lib/libiap.so and
 # /usr/lib/ovip/Android/libAndroidAutoAppLogic.so (only ours are touched; they
-# are written in feature-apply.sh), takes our library out of the list of the
-# navigation and removes this feature's own folder
+# are written in feature-apply.sh), takes our libraries out of the lists of the
+# navigation and the car menu and removes this feature's own folder
 # /opt/nac-unchained/features/10-misc-stuff. The running programs keep the old
 # files until the reboot.
 # Other NAC UNCHAINED features keep working. The shared framework goes too
@@ -47,9 +47,9 @@ if [ ! -f "$FEAT/feature-apply.sh" ]; then
         { rm -f "${FEAT:?}/new"; rmdir "$FEAT" 2>/dev/null
           say "!! cannot copy feature-apply.sh to $FEAT (no room in /opt?) - nothing was undone, 10 stays as it is."; exit 1; }
 fi
-# ... and one whose framework lost preload-sync.sh while the shared list still names our library: the framework of this
+# ... and one whose framework lost preload-sync.sh while a shared list still names a library of ours: the framework of this
 # copy is put back - only it takes the library out of the list (it goes again at the end when no feature is left)
-if [ ! -f "$BASE/preload-sync.sh" ] && grep -qF /features/10-misc-stuff/ "$R/etc/systemd/system/navapp.service.d/zz-nacu-preload.conf" 2>/dev/null &&
+if [ ! -f "$BASE/preload-sync.sh" ] && grep -qF /features/10-misc-stuff/ "$R"/etc/systemd/system/*.d/zz-nacu-preload.conf 2>/dev/null &&
     [ -f "$ROOT/_framework/install-framework.sh" ]; then
     say "the framework's preload-sync.sh is missing - the framework of this copy is put back for the undo"
     sh "$ROOT/_framework/install-framework.sh"

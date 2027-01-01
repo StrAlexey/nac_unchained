@@ -1,10 +1,11 @@
 # 10 — Misc Stuff
 
-Small improvements, each with its own switch: the "Navi" key opens Android Auto or CarPlay, and the instrument cluster shows more of the phone's music. All of them are on after the installation. Installation and removal are described in the [main README](../README.md).
+Small improvements, each with its own switch: the "Navi" key opens Android Auto or CarPlay, the "Car" key turns the camera on in cars with two cameras, and the instrument cluster shows more of the phone's music. All of them are on after the installation. Installation and removal are described in the [main README](../README.md).
 
 | Switch | Stock | Switched on |
 |---|---|---|
 | `NAVI_KEY` | the "Navi" key always opens the built-in navigation | while Android Auto or CarPlay is running, it opens the phone: as you left it or its map, [you choose](#the-navi-key) |
+| `CAR_KEY` | the "Car" key opens the car menu; holding it does not change the screen | in a car with **two cameras**, front and rear: hold it for 2 seconds and [the camera comes on](#the-car-key), hold it again and it goes. A short press opens the car menu, as always |
 | `CARPLAY_TEXT` | CarPlay: "iPod" and an empty note on the cluster | title, artist and album. The source is still named "iPod" |
 | `CARPLAY_COVER` | CarPlay: no cover on the cluster | the cover is there too (only together with `CARPLAY_TEXT`) |
 | `COVER_FRESH` | iPhone: the first cover since the phone was connected stays | the cover changes with the track, on the cluster and on the NAC's Music screen |
@@ -45,6 +46,33 @@ sed -i s/^NAVI_KEY=.*/NAVI_KEY=2/ /opt/nac-unchained/features/10-misc-stuff/conf
 - **To switch it off,** set `0`, run `feature-apply.sh` and reboot, as with the other [switches](#switches). To switch it back on, do the same with `1` or `2`.
 - **Which map opens with `1`** is up to the phone. An iPhone opened the one used last, Apple Maps or Waze. Google Maps on an iPhone was not tried yet.
 - **Tried on a NAC so far:** `2` with Android Auto on a cable. `1` with Android Auto on a cable, and with CarPlay both on a cable and wireless. The rest was only checked on a PC.
+
+## The "Car" key
+
+This is the button that opens the car menu. In a car with a front and a rear camera you can also hold it for 2 seconds:
+
+- the camera comes on while you still hold the key;
+- hold the key again, and the camera goes.
+
+**The car chooses the camera,** most likely by the gear: the front one in D, the rear one in R. The NAC can only ask for "the camera", as the camera button in the car menu does. Turning it off is a request too: if the car goes on showing the camera, the picture is back within a second.
+
+**In a car with one camera or none, nothing changes.** A short press opens the car menu in every car.
+
+| `CAR_KEY` | What it does |
+|---|---|
+| `1` (default) | hold the key for 2 seconds: the camera comes on or goes |
+| `0` | the key as from the factory |
+
+**To switch it off,** run this on the NAC. It works from the next press, no reboot:
+
+```sh
+sed -i s/^CAR_KEY=.*/CAR_KEY=0/ /opt/nac-unchained/features/10-misc-stuff/config
+```
+
+To switch it back on, set `1`, run `feature-apply.sh` and reboot, as with the other [switches](#switches).
+
+- **Two beeps after a longer hold are from the factory.** If you hold the key for 4 to 8 seconds and let it go, the NAC beeps, saves a diagnostic snapshot of itself and beeps again a few seconds later. It does so without this feature too, and `CAR_KEY` does not change that. Let the key go as soon as the camera appears, and you will not hear it.
+- **Not tried in such a car yet.** On my bench the held key asks for the camera and puts it away, but there are no two cameras there.
 
 ## Switches
 

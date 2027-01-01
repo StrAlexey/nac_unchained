@@ -2,7 +2,7 @@
 # Every switch is one small thing: 1 = on, 0 = off. After a change run
 #     sh /opt/nac-unchained/features/10-misc-stuff/feature-apply.sh
 # and reboot the NAC.
-CONFIG_VERSION=4
+CONFIG_VERSION=5
 
 # The music of CarPlay on the instrument cluster: title, artist and album
 # (stock: only a note, no text). The cluster names the source "iPod".
@@ -34,3 +34,14 @@ COVER_NO_LEAK=1
 # Held for 2 seconds it always opens the NAC's own navigation. Without a phone
 # a short press does that too. (From 1 to 2 and back no reboot is needed.)
 NAVI_KEY=2
+
+# The "Car" key, which opens the menu of the car, in a car with two cameras,
+# front and rear:
+# 0 = as from the factory,
+# 1 = held for 2 seconds it turns the front camera on, held once more off.
+# (The NAC asks for "the camera" and the car picks it: in reverse it may show
+# the rear one.) A short press always opens the menu of the car. In a car with
+# one camera or none nothing changes.
+# (Held for 4 to 8 seconds the key also makes the NAC beep twice and save a
+# snapshot for its maker. That is from the factory, with 0 and with 1.)
+CAR_KEY=1

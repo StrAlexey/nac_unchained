@@ -6,7 +6,7 @@ The features are installed on the NAC's working file system and survive reboots.
 
 ## What this fork adds
 
-This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained): its release 2.1 as it is, plus five features for firmware 44.06.44.22: **11** (CarPlay comes back by itself), **13** (temperature and date beside CarPlay), **14** (the map on the cluster of a 508 from farther away), **15** (all 8 themes in the menu), **16** (CarPlay over the hotspot waits for Bluetooth). More: [FORK_CHANGES.md](FORK_CHANGES.md).
+This is a fork of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained): its release 2.2 as it is, plus five features for firmware 44.06.44.22: **11** (CarPlay comes back by itself), **13** (temperature and date beside CarPlay), **14** (the map on the cluster of a 508 from farther away), **15** (all 8 themes in the menu), **16** (CarPlay over the hotspot waits for Bluetooth). More: [FORK_CHANGES.md](FORK_CHANGES.md).
 
 ## READ THIS FIRST
 
@@ -33,6 +33,21 @@ You do not have to uninstall anything first, and your settings are kept. If you 
 
 ## What's new
 
+- **v2.2**
+  - **08, a new camera screen:**
+    - **IVI-style camera view.** The buttons of the views are on the left now, one touch for each view. There is no bar at the bottom any more: the picture is as high as the screen, and the panel on the right, with the car and the sensors, is bigger. **You get this screen when you update, too.** To have the bar back, set `MENU=bottom` in the `config` of 08 and reboot.
+    - **Cars with two cameras, front and rear (VP2), are supported now.** 08 finds out by itself which car it is. The picture of two cameras comes ready from a box outside the NAC, so 08 can only stretch it: everything looks 1.3 times wider, and you do not see more than before. `TWO_CAMERAS=0` leaves the factory screen.
+    - **More contrast, stronger colours:** new setting `CONTRAST`, from 0 to 100. The default is `100`, and `0` is the picture as it was before.
+    - **The camera comes on about twice as fast:** in about half a second on the bench, and the buttons almost together with the picture. In the first minute after the NAC starts it still takes longer.
+    - The first picture after a start is in its place. Before, it was shifted to the right.
+    - The screens of the automatic parking use the whole width too. Before, the camera picture was squeezed there. Checked only on a PC so far.
+    - A camera view that 08 does not know (on some 208 and 508) now fills its place. Before, it was small, with black sides.
+    - The menu of the views that hung too high is gone, the new screen does not need it.
+    - `VIEW=stretched`: the view of the factory screen, only stretched, instead of the wider one.
+    - The pictures of the new screen and all settings: [README of 08](08_Rear_Camera_Tweaks/README.md).
+  - **06:** the map in the pop-up window is there from the start of the NAC. Before, it stayed black until you opened "Navigation" on the cluster once.
+  - **10, the "Car" key turns the camera on,** in cars with a front and a rear camera: hold the key for 2 seconds, and hold it again to turn the camera off. The car chooses which of the two you see. A short press opens the car menu as before, and in cars with one camera nothing changes. New switch `CAR_KEY`: `1` (default) or `0`, the key as from the factory.
+  - Thanks to [Bonjoveh](https://github.com/Bonjoveh) for finding when the pop-up map stays black, to [leskiewiczm98](https://github.com/leskiewiczm98) and [NazzaFBcD](https://github.com/NazzaFBcD) for the videos of the camera, and to [rootedetc](https://github.com/rootedetc) for the logs.
 - **v2.1**
   - **02, wireless CarPlay:**
     - **The NAC shows the song:** title, artist, album and cover on its Music screen, as with a cable. With 10 they are on the instrument cluster too ([issue 88](https://github.com/Omelnyk55/nac_unchained/issues/88)). Two new switches, both on by default: `CP_TRACK` and `CP_TRACK_COVER`. More: [Settings of 02](02_Wireless_AA_CarPlay/README.md#settings).
@@ -110,9 +125,9 @@ You do not have to uninstall anything first, and your settings are kept. If you 
 | 05 | `05_Speed_And_Touch` | twice the frame rate, instant touch for NAC interface, Android Auto at 60 frames per second, the CarPlay map can be dragged with a finger |
 | 06 | `06_AA_Proxy_Cluster_Map` | First and best! AA and Carplay own navigation picture on the instrument cluster. A killer feature: the most sought-after 'Google Maps on the cluster' |
 | 07 | `07_Debloating` | less CPU load: five engineering diagnostics services do not start |
-| 08 | `08_Rear_Camera_Tweaks` | the rear camera on the whole wide screen, sharper, 25 frames per second. Only for cars with one rear camera (VP1). On a car with two cameras, front and rear (VP2), it does not install and leaves the factory picture as it is |
+| 08 | `08_Rear_Camera_Tweaks` | the rear camera on the whole wide screen: sharper, with more contrast, IVI-style screen. In a car with two cameras, front and rear (VP2), the picture is only stretched, and nobody has tried it in a car yet |
 | 09 | `09_Themes_Menus` | **Peugeot ONLY!** Themes 3 and 5 swapped; new themes 7 SAPPHIRE and 8 CASHMERE (adapted from DS). To see new themes, first make sure that you telecoded all 8 ambiances! |
-| 10 | `10_Misc_Stuff` | small things, each with its own switch: the "Navi" key opens Android Auto or CarPlay, CarPlay track and cover on the instrument cluster, a cover that changes with the track, Android Auto track text on old clusters, covers that no longer pile up in memory |
+| 10 | `10_Misc_Stuff` | small things, each with its own switch: the "Navi" key opens Android Auto or CarPlay, in a car with a front and a rear camera the "Car" key turns the camera on (hold it for 2 seconds), CarPlay track and cover on the instrument cluster, a cover that changes with the track, Android Auto track text on old clusters, covers that no longer pile up in memory |
 
 - **04 and 06 are alternatives:** both put a map on the instrument cluster, so they are never installed together.
 - **06 asks for your car during installation:** there are [ready-made settings for six cars](06_AA_Proxy_Cluster_Map/README.md#settings-for-your-car). If yours is not in the list, press Enter.
@@ -180,7 +195,7 @@ sh uninstall-all.sh
 
 - **02:** CarPlay can still be laggy, the NAC's Wi-Fi is 2.4 GHz only. Since v2.0 its 10 second freezes should no longer end the session (big progress achieved!), but the Wi-Fi chip can still crash now and then. Then the session ends, and the Wi-Fi usually comes back by itself in one or two minutes. Connect only the phone to the NAC's hotspot: with more devices the Wi-Fi works worse. If your session still drops, please tell me.
 - **06:** No wireless AA/CP dongles for you (so far)! But some seem to work with AA normally. If CarPlay through a dongle is small or does not start, [switch the map from the iPhone off](06_AA_Proxy_Cluster_Map/README.md#12-carplay-through-a-wireless-adapter).
-- **08:** does not show full screen for CityPark. May work incorrectly in 2008/208 and other vehicles with 130deg cameras.
+- **08:** May work incorrectly in 2008/208 and other vehicles with 130deg cameras. Two cameras (VP2) and the screens of CityPark were not tried in a car yet.
 
 ## Important
 

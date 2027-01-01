@@ -1,6 +1,6 @@
 # What this fork adds
 
-This fork is release **2.1** of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained) (commit `0dbab89`) exactly as it is published, plus five features of its own. None of them changes a file of the release. Each one is installed, switched off and removed on its own, like any other feature. All five are only for firmware **44.06.44.22**.
+This fork is release **2.2** of [Omelnyk55/nac_unchained](https://github.com/Omelnyk55/nac_unchained) (commit `f8e8cee`) exactly as it is published, plus five features of its own. None of them changes a file of the release. Each one is installed, switched off and removed on its own, like any other feature. All five are only for firmware **44.06.44.22**.
 
 | No. | Folder | What it does | Needs | Switch |
 |---|---|---|---|---|
@@ -16,7 +16,7 @@ This fork is release **2.1** of [Omelnyk55/nac_unchained](https://github.com/Ome
 
 Until commit `8789b5a` this fork changed the features of release 2.0 themselves. Those changes are gone:
 
-- **02:** track, cover and maneuvers in wireless CarPlay are part of release 2.1 now. The waiting for Bluetooth at the start became feature 16. The fork's own way of bringing CarPlay back after a drop is gone.
+- **02:** track, cover and maneuvers in wireless CarPlay are part of the release since 2.1. The waiting for Bluetooth at the start became feature 16. The fork's own way of bringing CarPlay back after a drop is gone.
 - **06:** the map from farther away became feature 14. The two older settings for a 508 are gone, use `CIROCCO-508`. Where one of them is still set, 14 keeps `CIROCCO-508` as the lines of before.
 - **09:** the list of all 8 themes in the menu became feature 15.
 - Installers, removers and the boot hook are those of the release.
@@ -25,4 +25,4 @@ From that older state: install 02, 06, 09 and 10 from here over it, the settings
 
 ## What was checked
 
-On a PC, with the programs of firmware 44.06.44.22 in an emulated NAC: installing, installing again, updating over the older state of this fork, switching off and on, removing. After removal every file is as it was. **Not in a car yet:** 11, 13, 14, 15 and 16 (what 15 and 16 do worked in a car inside the fork's older 09 and 02).
+On a PC, with the programs of firmware 44.06.44.22 in an emulated NAC: installing, installing again, updating from 2.1, switching off and on, removing. After removal every file is as it was. **In a car** (Peugeot 508, with release 2.1): 11, 13, 14 and 15 work. **Not in a car yet:** release 2.2, and 16 with CarPlay over the hotspot.

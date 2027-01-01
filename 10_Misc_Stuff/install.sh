@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 10 Misc Stuff - installer (version 4, 27.12.2026)
+# NAC UNCHAINED - 10 Misc Stuff - installer (version 5, 31.12.2026)
 # Run as root ON THE NAC, from the copied NAC_UNCHAINED folder:
 #     sh 10_Misc_Stuff/install.sh [--reset] [--no-reboot]
 # Small things that belong to no other feature, each with its own switch in
@@ -20,7 +20,10 @@
 #  - NAVI_KEY: the "Navi" key opens Android Auto or CarPlay while one of them
 #    runs; held for 2 seconds the NAC's own navigation - a small library in the
 #    navigation (bin/libnacu10navi.so, through the shared LD_PRELOAD list) and
-#    one byte of /usr/lib/ovip/Android/libAndroidAutoAppLogic.so.
+#    one byte of /usr/lib/ovip/Android/libAndroidAutoAppLogic.so;
+#  - CAR_KEY: the key of the car menu, held for 2 seconds, turns the camera on
+#    in a car with two of them, front and rear - a small library in the car menu
+#    (bin/libnacu10car.so, through the same list), no stock file changes.
 # Safe to run again (update / repair). Keeps your edited config unless --reset;
 # one of an older version gets the new switches and keeps your values.
 # Independent of every other NAC UNCHAINED feature, in any combination and
@@ -93,11 +96,13 @@ fi
 [ -f "$SRC/payload/feature-apply.sh" ] || die "payload/ not found next to install.sh"
 [ -f "$ROOT/_framework/install-framework.sh" ] && [ -f "$ROOT/_framework/preload-sync.sh" ] ||
     die "_framework/ (with preload-sync.sh) not found - copy the whole NAC_UNCHAINED folder"
-# the library as built: FTP in ASCII mode breaks it, and a broken one would run in the NAC's navigation
-LIB=libnacu10navi.so
-[ -f "$SRC/bin/$LIB" ] && [ -f "$SRC/bin/$LIB.md5" ] || die "bin/$LIB or bin/$LIB.md5 not found - copy the whole NAC_UNCHAINED folder"
-[ "$(md5sum < "$SRC/bin/$LIB" | cut -c1-32)" = "$(cut -c1-32 < "$SRC/bin/$LIB.md5")" ] ||
-    die "bin/$LIB is not as built - copy the folder again (FTP: binary mode). Nothing installed."
+# the libraries as built: FTP in ASCII mode breaks them, and a broken one would run in the NAC's navigation or car menu
+LIBS="libnacu10navi.so libnacu10car.so"
+for l in $LIBS; do
+    [ -f "$SRC/bin/$l" ] && [ -f "$SRC/bin/$l.md5" ] || die "bin/$l or bin/$l.md5 not found - copy the whole NAC_UNCHAINED folder"
+    [ "$(md5sum < "$SRC/bin/$l" | cut -c1-32)" = "$(cut -c1-32 < "$SRC/bin/$l.md5")" ] ||
+        die "bin/$l is not as built - copy the folder again (FTP: binary mode). Nothing installed."
+done
 
 # which firmware this NAC runs: shown, and the yes asked (run by install-all.sh: only checked against
 # the version that got the yes there) - _framework/fw-detect.sh. Nothing is written before this.
@@ -114,20 +119,20 @@ mkdir -p "$FEAT" || die "cannot make $FEAT"
 for f in "$SRC"/payload/*; do
     n=$(basename "$f")
     if [ "$n" = config ] && [ -f "$FEAT/config" ] && [ "$RESET" = 0 ]; then
-        if grep -q '^CONFIG_VERSION=4' "$FEAT/config"; then
+        if grep -q '^CONFIG_VERSION=5' "$FEAT/config"; then
             say "keeping your existing $FEAT/config (use --reset to overwrite)"; continue
         fi
         # (written, then made once more and compared: a full disk must not leave half of your settings)
         new_config > "$FEAT/config.new"
-        new_config | cmp -s - "$FEAT/config.new" && grep -q '^CONFIG_VERSION=4' "$FEAT/config.new" && mv -f "$FEAT/config.new" "$FEAT/config" ||
+        new_config | cmp -s - "$FEAT/config.new" && grep -q '^CONFIG_VERSION=5' "$FEAT/config.new" && mv -f "$FEAT/config.new" "$FEAT/config" ||
             { rm -f "${FEAT:?}/config.new"; die "cannot update $FEAT/config (no room in /opt?) - your settings stay as they were"; }
         say "your $FEAT/config is from another version: updated, your values stay (use --reset to overwrite)"; continue
     fi
     copy_in "$f" "$n"
 done
-copy_bin "$LIB"
+for l in $LIBS; do copy_bin "$l"; done
 chmod 755 "$FEAT" "$FEAT/feature-apply.sh"
-chmod 644 "$FEAT/config"            # the navigation, which is not root, reads it too
+chmod 644 "$FEAT/config"            # the navigation and the car menu, which are not root, read it too
 rm -f "$FEAT/DISABLED"
 say "feature files copied to $FEAT"
 

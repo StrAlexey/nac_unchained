@@ -1,6 +1,6 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 10 Misc Stuff - check-clean.sh (version 4, 27.12.2026)
+# NAC UNCHAINED - 10 Misc Stuff - check-clean.sh (version 5, 31.12.2026)
 # READ-ONLY: does feature 10 leave anything on this NAC? Run as root after
 # uninstall.sh and a reboot (or any time - it only reports):
 #     sh 10_Misc_Stuff/check-clean.sh
@@ -9,8 +9,8 @@
 #   stock bytes there (asked from this folder's own payload/feature-apply.sh
 #   --status); the four files against the emergency copies: the same bytes,
 #   mode, owner and time;
-# - our library (NAVI_KEY) in the shared LD_PRELOAD list of the navigation, and
-#   in the navigation that runs;
+# - our libraries in the shared LD_PRELOAD lists of the navigation (NAVI_KEY)
+#   and of the car menu (CAR_KEY), and in these two programs as they run;
 # - the feature folder; any file with our names in /bin /sbin /lib /usr /etc
 #   /opt /var /home/root;
 # - kept by design (like the backups of every NAC UNCHAINED feature): the
@@ -81,16 +81,19 @@ for f in $FILES; do
         esac
     fi
 done
-z=$R/etc/systemd/system/navapp.service.d/zz-nacu-preload.conf
-if [ ! -e "$z" ]; then ok "$z absent (the shared LD_PRELOAD list: no feature preloads into the navigation)"
-elif grep -qF /features/10-misc-stuff/ "$z"; then left "$z still lists the library of 10 - sh /opt/nac-unchained/preload-sync.sh writes it again"
-else info "$z is there without anything of 10 - the shared list of other features"; fi
-if [ -z "$R" ]; then
-    p=$(pidof NavigationApp 2>/dev/null | cut -d' ' -f1)
-    if [ -z "$p" ]; then info "the navigation does not run"
-    elif grep -q libnacu10navi "/proc/$p/maps" 2>/dev/null; then left "our library is still loaded in the navigation that runs - until the reboot"
-    else ok "the navigation runs without our library"; fi
-fi
+library() {     # library SERVICE PROGRAM FILE WHAT: our library in the shared list of that service, and in the program that runs
+    z=$R/etc/systemd/system/$1.d/zz-nacu-preload.conf
+    if [ ! -e "$z" ]; then ok "$z absent (the shared LD_PRELOAD list: no feature preloads into $4)"
+    elif grep -qF /features/10-misc-stuff/ "$z"; then left "$z still lists the library of 10 - sh /opt/nac-unchained/preload-sync.sh writes it again"
+    else info "$z is there without anything of 10 - the shared list of other features"; fi
+    [ -z "$R" ] || return 0
+    p=$(pidof "$2" 2>/dev/null | cut -d' ' -f1)
+    if [ -z "$p" ]; then info "$4 does not run"
+    elif grep -qF "$3" "/proc/$p/maps" 2>/dev/null; then left "our library is still loaded in $4 that runs - until the reboot"
+    else ok "$4 runs without our library"; fi
+}
+library navapp.service NavigationApp libnacu10navi.so "the navigation"
+library ovip-sys-veh-drive-app.service DriveApplication libnacu10car.so "the car menu"
 if [ -e "$FEAT" ] || [ -L "$FEAT" ]; then left "$FEAT is still there (the feature folder)"; else ok "$FEAT absent (the feature folder)"; fi
 if [ -d "$BKP" ]; then
     for n in $(ls -A "$BKP"); do

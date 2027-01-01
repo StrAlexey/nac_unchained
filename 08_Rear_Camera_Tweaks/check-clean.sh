@@ -1,7 +1,10 @@
 #!/bin/sh
 # ============================================================================
-# NAC UNCHAINED - 08 Rear Camera Tweaks - check-clean.sh (version 1.2, 23.12.2026:
-# the firmwares 44.07.05.22 and 44.02.16.52 too;
+# NAC UNCHAINED - 08 Rear Camera Tweaks - check-clean.sh (version 1.4, 30.12.2026:
+# the lists hold a sixth file of parkaid, for two cameras only: not looked at here;
+# version 1.3, 29.12.2026:
+# the five screens of the camera, the NAC's list of screens it prepares in advance;
+# version 1.2, 23.12.2026: the firmwares 44.07.05.22 and 44.02.16.52 too;
 # version 1.1, 18.12.2026:
 # the firmware 44.06.44.22 too; version 1, 08.12.2026)
 # READ-ONLY: does feature 08 (or its bench probe cam-try.sh) leave anything on
@@ -13,10 +16,11 @@
 #   and its restrict.conf (md5 against the 44.07.33.32 dump, the same in the other firmwares), our two units and
 #   their links, the feature folder, the probe's drop-in in /run, any file with our
 #   names in /bin /sbin /lib /usr /etc /opt /var /home/root; parkaid's five files
-#   and the stock QML of the camera screen (md5, payload/stock.md5 of 44.07.33.32 or
-#   payload/stock-VERSION.md5 of the other firmwares - the list whose parkaid fits);
-# - running now: our library in parkaid, LD_PRELOAD in its environment, our QML
-#   mounted over the camera screen's, /run/nacu08, systemd, our files in /tmp (RAM);
+#   and the stock QMLs of the camera's five screens (md5, payload/stock.md5 of 44.07.33.32
+#   or payload/stock-VERSION.md5 of the other firmwares - the list whose parkaid fits), the
+#   NAC's list of screens it prepares in advance (md5, the same in all of them);
+# - running now: our library in parkaid, LD_PRELOAD in its environment, our files
+#   mounted over those QMLs and that list, /run/nacu08, systemd, our files in /tmp (RAM);
 # - 08 changes no stock file and keeps no backups.
 # Lines: OK / LEFT (a trace of 08) / INFO.
 # Report: nacu-check8-<time>.txt next to this script.
@@ -33,7 +37,11 @@ APP=ovip-sys-veh-drive-app.service
 APPUNIT_MD5=ca2b5cd9abbafcfafe6f0f63e0f4236e        # stock, 44.07.33.32 dump (the same in the other firmwares)
 APPRESTRICT_MD5=1e354bcee91f54af4f0752919911aaae    # its stock restrict.conf
 WANTS=$SYSD/oip-cpi-mandatory.target.wants
-QPATH=/mnt/mmc_ovip/media/datastore/ui/HMIApplications/Vehicle/DriveHMILib/qml/DriveHMILib/DRIVE_0158SkinLogic.qml
+QDIR=/mnt/mmc_ovip/media/datastore/ui/HMIApplications/Vehicle/DriveHMILib/qml/DriveHMILib
+QMLS="DRIVE_0158SkinLogic.qml DRIVE_0166SkinLogic.qml DRIVE_0167SkinLogic.qml DRIVE_3644SkinLogic.qml DRIVE_3783SkinLogic.qml"
+AHEAD=/usr/share/ovip/ScreenManager/UIFWKCacheStrategy.txt     # the NAC's list of screens prepared in advance ...
+AHEAD_MD5=b213a10df3c8a6932fa2baa00d554419                      # ... the same in every firmware 08 knows
+PATHS=$AHEAD; for q in $QMLS; do PATHS="$PATHS $QDIR/$q"; done      # what 08 lays its files over for a boot
 LISTS="stock.md5:44.07.33.32 stock-44.07.05.22.md5:44.07.05.22 stock-44.06.44.22.md5:44.06.44.22 stock-44.02.16.52.md5:44.02.16.52"    # payload/LIST:FIRMWARE
 LEFT=0
 ok()   { echo "  OK    $*"; }
@@ -43,7 +51,10 @@ md5()  { { md5sum < "$1"; } 2>/dev/null | cut -c1-32; }
 absent() {   # absent <path> <what it is>
     if [ -e "$1" ] || [ -L "$1" ]; then left "$1 is still there ($2)"; else ok "$1 absent ($2)"; fi
 }
-bound() { awk -v p="$QPATH" '$5 == p { f = 1 } END { exit !f }' "${1:-/proc/self/mountinfo}" 2>/dev/null; }
+bound() {    # [mountinfo] -> those of PATHS that are mount points there, each with a space after it (nothing: none)
+    awk -v p="$PATHS" 'BEGIN { n = split(p, a, " "); for (i = 1; i <= n; i++) w[a[i]] = 1 }
+        ($5 in w) && !($5 in f) { f[$5] = 1; printf "%s ", $5 }' "${1:-/proc/self/mountinfo}" 2>/dev/null
+}
 
 [ "$(id -u)" = 0 ] || { echo "run as root"; exit 1; }
 # payload/ of this folder may be packed into pack.bin: then it is opened into a folder in the RAM, which goes when this
@@ -97,32 +108,34 @@ for l in $LISTS; do                # the list whose parkaid's five files fit thi
     nl=$((nl + 1))
     bad=""
     while read -r s f; do
-        [ -n "$f" ] || continue
-        [ "$f" = "$QPATH" ] && continue
+        case "$f" in */libVP2.so) continue ;; /usr/*) ;; *) continue ;; esac      # (libVP2.so: for two cameras only; the others: the QMLs, below)
         [ "$(md5 "$f")" = "$s" ] || bad="$bad$f "
     done < "$SRC/payload/${l%%:*}"
     if [ -z "$bad" ]; then STOCKLIST=$SRC/payload/${l%%:*}; FWL=${l#*:}; break; fi
     bads="$bads ${l#*:}: $bad;"
 done
+b=$(bound)
 if [ "$nl" = 0 ]; then
-    info "payload/stock.md5 not found - parkaid's files and the stock QML not checked"
+    info "payload/stock.md5 not found - parkaid's files and the stock QMLs not checked"
 elif [ -z "$STOCKLIST" ]; then
     info "parkaid's files that differ from the dumps:$bads (08 never changes them)"
-    if bound; then
-        info "the camera screen's QML is a mount point now - its stock file is checked after the reboot (see == running now)"
-    else
-        info "the stock QML of the camera screen not checked: parkaid is not that of a firmware 08 knows"
-    fi
+    info "the stock QMLs of the camera's screens not checked: parkaid is not that of a firmware 08 knows"
 else
     ok "parkaid's five files = stock of $FWL (08 never changes them)"
-    if bound; then
-        info "the camera screen's QML is a mount point now - its stock file is checked after the reboot (see == running now)"
-    elif [ "$(md5 "$QPATH")" = "$(awk -v q="$QPATH" '$2 == q { print $1; exit }' "$STOCKLIST")" ]; then
-        ok "$QPATH = stock of $FWL (08 lays its QML over it for a boot only, never writes it)"
-    else
-        info "$QPATH differs from the $FWL dump (08 never writes it)"
-    fi
+    for q in $QMLS; do
+        case " $b" in *" $QDIR/$q "*) info "$q is a mount point now - its stock file is checked after the reboot (see == running now)"; continue ;; esac
+        if [ "$(md5 "$QDIR/$q")" = "$(awk -v q="$QDIR/$q" '$2 == q { print $1; exit }' "$STOCKLIST")" ]; then
+            ok "$QDIR/$q = stock of $FWL (08 lays its QML over it for a boot only, never writes it)"
+        else
+            info "$QDIR/$q differs from the $FWL dump (08 never writes it)"
+        fi
+    done
 fi
+case " $b" in
+    *" $AHEAD "*) info "$AHEAD is a mount point now - its stock file is checked after the reboot (see == running now)" ;;
+    *)  if [ "$(md5 "$AHEAD")" = "$AHEAD_MD5" ]; then ok "$AHEAD = stock (08 lays its copy over it for a boot only, never writes it)"
+        else info "$AHEAD differs from the dumps (08 never writes it)"; fi ;;
+esac
 
 echo "== running now"
 p=$(systemctl show --no-pager -p MainPID $CAM 2>/dev/null | sed -n 's/^MainPID=//p')
@@ -143,15 +156,15 @@ else
         info "parkaid runs with $pre - other features, not 08"
     fi
 fi
-if bound; then
-    left "our QML (or the probe's) is mounted over $QPATH - gone after the reboot"
+if [ -n "$b" ]; then
+    left "our files (or the probe's) are mounted over: ${b}- gone after the reboot"
 else
-    ok "the camera screen's QML is not a mount point"
+    ok "no QML of the camera's screens is a mount point, nor the NAC's list of screens it prepares in advance"
 fi
 a=$(systemctl show --no-pager -p MainPID $APP 2>/dev/null | sed -n 's/^MainPID=//p')
 if [ -n "$a" ] && [ "$a" != 0 ] && [ -d "/proc/$a" ]; then
-    if bound "/proc/$a/mountinfo"; then left "DriveApplication (pid $a) still sees a QML mounted over its camera screen - gone after the reboot"
-    else ok "DriveApplication (pid $a) sees the stock QML path"; fi
+    if [ -n "$(bound "/proc/$a/mountinfo")" ]; then left "DriveApplication (pid $a) still sees our files (or the probe's) over the stock ones - gone after the reboot"
+    else ok "DriveApplication (pid $a) sees the stock files"; fi
 fi
 absent /run/nacu08 "the mark of a boot with 08 (RAM, gone after a reboot)"
 for u in nacu08-camera.service nacu08-guard.service; do
