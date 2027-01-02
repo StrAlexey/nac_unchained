@@ -1,0 +1,7 @@
+# the marker of Yandex Navigator, which stands too low: 1 = raised to the place of the other navigators, 0 = left alone. Read at
+# every connection of the iPhone, no reboot. Firmware 44.06.44.22 only
+MARKER=0
+# how big the change of the free part is: 0 = three bigger ones at the start, then one that is not seen; 1 to 5 = always this one, a bigger number is a bigger change
+MARKER_STEP=0
+# how often, in seconds
+MARKER_EVERY=10

@@ -1,1 +1,4 @@
 cd "$(dirname "$0")"; arm-linux-gnueabihf-gcc -marm -march=armv7-a -mtune=cortex-a9 -mfpu=neon -O3 -Wall -Wno-misleading-indentation -Wno-clobbered -static -U_TIME_BITS -U_FILE_OFFSET_BITS -o ../bin/nacu14-view nacu14-view.c && arm-linux-gnueabihf-strip ../bin/nacu14-view; ls -l ../bin/nacu14-view | cut -c20-60
+# libnacu14area.so: a library for the CarPlay service (glibc 2.18 of the NAC), so not static
+G="arm-linux-gnueabihf-gcc -marm -O2 -fPIC -Wall -Wextra -Wno-pointer-to-int-cast -Wno-int-to-pointer-cast -fno-stack-protector -U_FORTIFY_SOURCE -U_TIME_BITS -U_FILE_OFFSET_BITS -D_TIME_BITS=32 -D_FILE_OFFSET_BITS=32"
+$G -c nacu14area.c -o a.o && arm-linux-gnueabihf-gcc -marm -shared -nostdlib -Wl,--hash-style=both,-z,noexecstack,-z,max-page-size=4096,-soname,libnacu14area.so -o ../bin/libnacu14area.so a.o -lgcc && arm-linux-gnueabihf-strip --strip-unneeded ../bin/libnacu14area.so; rm -f a.o; ls -l ../bin/libnacu14area.so | cut -c20-60

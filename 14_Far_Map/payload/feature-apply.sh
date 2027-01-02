@@ -3,9 +3,13 @@
 # both back. Run at every start by the framework, by hand after a change; --status only shows; --fits: can it be installed?
 # No file of the firmware and no program of 06 is changed. In the config of 06: the six lines of map.lines, and in EXTRA the name
 # of the picture the map program of 06 takes (ours). The lines of before are kept in ./before.lines.
+# MARKER=1: the CarPlay service also loads libnacu14area.so (our part of the shared list of the framework, ./preload), which raises the
+# marker of Yandex Navigator.
+# Two cars: map.lines and numbers.default are for the Peugeot 508, map.ds7.lines and numbers.ds7 for the DS 7; CAR in ./config.
 R=${NACU_ROOT:-}; T=${NACU_TMP:-/tmp}; D=$R/opt/nac-unchained/features/14-far-map; U=nacu14-view.service; S=$R/etc/systemd/system
 UD=$S/$U; UW=$S/multi-user.target.wants/$U; D6=$R/opt/nac-unchained/features/06-aa-cluster-map; C6=$D6/config; B=$D/before.lines
 W="--frame-file /tmp/nacu14-frame"; F=0; changed=0
+P=$D/preload/oip-pi-dipo.service; LIB=/opt/nac-unchained/features/14-far-map/libnacu14area.so; SYNC=$R/opt/nac-unchained/preload-sync.sh
 say() { echo "14-far-map: $*"; }
 fail() { echo "14-far-map: !! $*"; F=1; }
 six() { grep -q '^CONFIG_VERSION=3' "$C6" 2>/dev/null; }
@@ -16,10 +20,27 @@ if [ "$1" = --fits ]; then
 fi
 MAP=1; v=$(sed -n 's/^MAP=\([01]\)[[:space:]]*$/\1/p' "$D/config" 2>/dev/null | tail -n 1); [ -n "$v" ] && MAP=$v
 [ -e "$D/DISABLED" ] && MAP=0
+MARKER=0; grep -q '^MARKER=' "$D/config" 2>/dev/null || MARKER=$(sed -n 's/^MARKER=\([01]\).*$/\1/p' "$D/config.marker" 2>/dev/null)
+v=$(sed -n 's/^MARKER=\([01]\)[[:space:]]*$/\1/p' "$D/config" 2>/dev/null | tail -n 1); [ -n "$v" ] && MARKER=$v
+[ "$MAP" = 0 ] && MARKER=0
+# whose numbers: ./car.now = the car the lines in 06 are for now (no such file: the 508)
+WAS=$(cat "$D/car.now" 2>/dev/null); [ "$WAS" = ds7 ] || WAS=508
+CAR=$(sed -n 's/^CAR=\([a-z0-9]*\)[[:space:]]*$/\1/p' "$D/config" 2>/dev/null | tail -n 1)
+case "$CAR" in
+    508|ds7) ;;
+    *) case "$(cat "$D6/car-sizes" 2>/dev/null | tr -d '\r\n')" in
+           '') CAR=$WAS; [ -f "$D/../17-ds7-screen/feature-apply.sh" ] && CAR=ds7 ;;      # 06 could not read them: as it was; 17 is only for a DS 7
+           "window 344,343 popup 344,343 full 800,480") CAR=ds7 ;;
+           *) CAR=508 ;;
+       esac ;;
+esac
+if [ "$CAR" = ds7 ]; then LINES_=$D/map.ds7.lines; NUMB=$D/numbers.ds7; else LINES_=$D/map.lines; NUMB=$D/numbers.default; fi
 if [ "$1" = --status ]; then
     if [ "$MAP" = 0 ]; then say "switched off"; elif ! six; then say "!! feature 06 is not installed: nothing to show"
-    elif ours && cmp -s "$D/$U" "$UD" && [ -L "$UW" ]; then say "on: 06 takes our picture; $(grep '^CARPLAY_PICTURE=' "$C6")"
+    elif ours && cmp -s "$D/$U" "$UD" && [ -L "$UW" ]; then say "on, for the $([ "$WAS" = ds7 ] && echo "DS 7" || echo "Peugeot 508"): 06 takes our picture; $(grep '^CARPLAY_PICTURE=' "$C6")"
     else say "!! not in place: sh $D/feature-apply.sh"; fi
+    if [ "$MARKER" != 1 ]; then say "marker of Yandex Navigator: left alone"; elif [ -f "$P" ] && grep -q libnacu14area "$S/oip-pi-dipo.service.d/zz-nacu-preload.conf" 2>/dev/null; then
+        say "marker of Yandex Navigator: on; $(tail -n 1 "$T/nacu14-area.log" 2>/dev/null || echo "from the next start on")"; else say "!! marker of Yandex Navigator: not in place: sh $D/feature-apply.sh"; fi
     say "running: $(pidof nacu14-view || echo no)"; [ -f "$T/nacu14-view.log" ] && tail -n 3 "$T/nacu14-view.log"
     exit 0
 fi
@@ -58,7 +79,7 @@ if [ "$MAP" = 0 ]; then
         rm -f "$T/nacu14-frame"; systemctl daemon-reload 2>/dev/null; fi
 else
     # the numbers: ours, until somebody changes them
-    if [ ! -f "$D/numbers" ] || cmp -s "$D/numbers" "$D/numbers.was"; then cp "$D/numbers.default" "$D/numbers" && cp "$D/numbers.default" "$D/numbers.was" || fail "cannot write $D/numbers"; fi
+    if [ ! -f "$D/numbers" ] || [ "$CAR" != "$WAS" ] || cmp -s "$D/numbers" "$D/numbers.was"; then cp "$NUMB" "$D/numbers" && cp "$NUMB" "$D/numbers.was" || fail "cannot write $D/numbers"; fi
     chmod 755 "$D/nacu14-view" 2>/dev/null; new=0
     if ! cmp -s "$D/$U" "$UD"; then
         rw; if cp "$D/$U" "$UD.new" && cmp -s "$D/$U" "$UD.new" && chmod 644 "$UD.new" && mv -f "$UD.new" "$UD"; then new=1; say "unit installed"; else rm -f "$UD.new"; fail "cannot write $UD"; fi
@@ -67,9 +88,19 @@ else
     [ "$new" = 1 ] && systemctl daemon-reload 2>/dev/null
     if ! six; then say "feature 06 is not installed: nothing to show"
     elif [ "$F" = 0 ] && ! ours; then      # also after another base was chosen in 06: its lines are then the ones of before
-        if keep && write6 "$D/map.lines" on; then say "the lines of the far map are in the settings of 06"; else fail "the settings of 06 were not changed"; fi
+        if keep && write6 "$LINES_" on; then say "the lines of the far map are in the settings of 06"; else fail "the settings of 06 were not changed"; fi
+    elif [ "$F" = 0 ] && [ "$CAR" != "$WAS" ]; then      # ours already, but for the other car: the lines of before stay the ones that are kept
+        if write6 "$LINES_" on; then say "the lines of the far map are those of the other car now"; else fail "the settings of 06 were not changed"; fi
     fi
+    if [ "$F" = 0 ] && six && [ "$CAR" != "$WAS" ]; then echo "$CAR" > "$D/car.now.new" && mv -f "$D/car.now.new" "$D/car.now" && say "the numbers are for: $CAR" || fail "cannot write $D/car.now"; fi
     [ "$F" = 0 ] && [ "$new$changed" != 00 ] && systemctl --no-block restart $U 2>/dev/null
 fi
+# the marker of Yandex Navigator: our part of the list of libraries of the CarPlay service, there or not there
+if [ "$MAP" = 1 ] && [ -f "$D/config" ] && ! grep -q '^MARKER=' "$D/config"; then cat "$D/config.marker" >> "$D/config" 2>/dev/null || fail "cannot add MARKER to $D/config"; fi      # a config of before
+if [ "$MARKER" = 1 ]; then
+    [ -f "$R$LIB" ] || fail "libnacu14area.so is not there"
+    if [ "$(cat "$P" 2>/dev/null)" != "$LIB" ]; then mkdir -p "$D/preload" && echo "$LIB" > "$P" && say "the CarPlay service loads libnacu14area.so from the next start on" || fail "cannot write $P"; fi
+elif [ -e "$P" ]; then rm -f "${P:?}"; rmdir "$D/preload" 2>/dev/null; say "the CarPlay service loads libnacu14area.so no more from the next start on"; fi
+if [ -f "$SYNC" ]; then sh "$SYNC" > "$T/nacu14-preload.log" 2>&1 || fail "the list of libraries was not written: $T/nacu14-preload.log"; elif [ "$MARKER" = 1 ]; then fail "no $SYNC"; fi
 if [ "$changed" = 1 ]; then sync; sh "$D6/feature-apply.sh" > "$T/nacu14-06.log" 2>&1 || fail "feature-apply.sh of 06 was not content: $T/nacu14-06.log"; say "it shows after a reboot"; fi
 exit $F

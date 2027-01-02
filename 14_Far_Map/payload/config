@@ -2,3 +2,13 @@
 CONFIG_VERSION=1
 # 1 = the far map, 0 = the map as feature 06 has it (its settings of before come back)
 MAP=1
+# whose cluster the numbers are for: auto = by the sizes of the maps feature 06 has read from this NAC (DS 7, otherwise the
+# Peugeot 508); 508 or ds7 = always that one
+CAR=auto
+# the marker of Yandex Navigator, which stands too low: 1 = raised to the place of the other navigators, 0 = left alone. Read at
+# every connection of the iPhone, no reboot. Firmware 44.06.44.22 only
+MARKER=0
+# how big the change of the free part is: 0 = three bigger ones at the start, then one that is not seen; 1 to 5 = always this one, a bigger number is a bigger change
+MARKER_STEP=0
+# how often, in seconds
+MARKER_EVERY=10

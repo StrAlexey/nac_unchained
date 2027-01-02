@@ -1,0 +1,14 @@
+# Where the car marker stands in the iPhone's cluster picture (1280x592) and where the cluster's map has to show it.
+# Read again within 2 s when it changes, no restart needed.
+# width: so many columns of that picture are made 800 (more = the map from farther away).
+# full, window, popup: the cut CARPLAY_CROP_... of feature 06 (its row and its height) and where in it the marker comes to, in thousandths from above.
+# app: column and row of the marker without a route, column and row with one; * is every navigator.
+# These are the numbers for the cluster of the DS 7 (full 800x480, small maps 344x343). It shows all 480 rows, so 976 is the most
+# that fits: 592 rows of the picture, made smaller in the same measure, are just enough. CALCULATED, no car has shown them yet.
+width 976
+full 0 480 845
+window 96 384 805
+popup 96 384 805
+# The insets leave a strip of 16 columns in the middle (632...648), the navigators put the marker there, with a route and without.
+# A bigger row (the second and the fourth number) = the marker higher on the cluster. Rows from 300 to 541 stay in sight.
+app 640 500 640 500 *

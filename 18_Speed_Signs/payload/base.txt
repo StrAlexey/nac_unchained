@@ -1,0 +1,2 @@
+The base of roads signs.base, made on 2027-01-02 with base-tools.
+Lithuania, Belarus, Poland: map data (c) OpenStreetMap contributors, Open Database License 1.0, openstreetmap.org/copyright; taken from download.geofabrik.de.

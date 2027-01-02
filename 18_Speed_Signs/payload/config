@@ -1,0 +1,14 @@
+# 18 Speed signs: the speed limit and the camera ahead on the phone's map on the cluster (CarPlay).
+CONFIG_VERSION=1
+# 1 = on, 0 = off. 0 takes the signs away within two seconds; after sh feature-apply.sh and a reboot the feature is out of the way altogether
+SHOW=1
+# 1 = also the cameras, 0 = the speed limit only (in some countries a camera warning is not allowed while driving)
+CAMERAS=1
+# how big the sign is, in per cent (50 to 200)
+SIZE=100
+# how far it stands from the left edge of the map, in per cent of the usual distance
+LEFT=100
+# how far it stands from the lower edge of the map, in per cent of the usual distance
+BOTTOM=100
+# the word for metres: ru or en
+METRES=ru

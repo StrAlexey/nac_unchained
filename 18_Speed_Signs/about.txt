@@ -1,0 +1,3 @@
+NAME=Speed Signs
+INFO=the speed limit and the camera ahead on the iPhone's map on the cluster, out of our own base of Lithuania, Belarus and Poland (needs 06)
+FIRMWARE=44.06.44.22 44.07.33.32

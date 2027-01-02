@@ -1,5 +1,5 @@
 #!/bin/sh
-# NAC UNCHAINED, an addition of our own - 14_Far_Map - installer (made by own-features/mk.sh). Only for firmware 44.06.44.22.
+# NAC UNCHAINED, an addition of our own - 14_Far_Map - installer (made by own-features/mk.sh). For firmware 44.06.44.22 and 44.07.33.32, the Peugeot 508 and the DS 7.
 #     sh 14_Far_Map/install.sh [--reset]       run again = update; your config stays unless --reset. Never reboots by itself.
 # NACU_ROOT / NACU_TMP are only for tests on a PC.
 R=${NACU_ROOT:-}

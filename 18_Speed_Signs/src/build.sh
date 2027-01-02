@@ -1,0 +1,1 @@
+cd "$(dirname "$0")"; arm-linux-gnueabihf-gcc -marm -march=armv7-a -mtune=cortex-a9 -mfpu=neon -O3 -Wall -Wno-misleading-indentation -Wno-clobbered -static -U_TIME_BITS -U_FILE_OFFSET_BITS -o ../bin/nacu18-signs nacu18-signs.c -lm && arm-linux-gnueabihf-strip ../bin/nacu18-signs; ls -l ../bin/nacu18-signs | cut -c20-60

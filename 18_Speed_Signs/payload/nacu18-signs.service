@@ -1,0 +1,13 @@
+[Unit]
+Description=NAC UNCHAINED 18: speed limit and cameras on the phone map of the cluster
+ConditionPathExists=!/run/prohibit_service_start
+
+[Service]
+ExecStart=/bin/sh -c 'until test -e /opt/nac-unchained/features/18-speed-signs/signs-run.sh; do usleep 200000; done; exec /bin/sh /opt/nac-unchained/features/18-speed-signs/signs-run.sh'
+ExecStopPost=-/bin/rm -f /tmp/nacu18-frame /tmp/nacu18-frame.own
+StandardOutput=null
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
