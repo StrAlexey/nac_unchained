@@ -74,9 +74,9 @@ if [ "$MAP" = 0 ]; then
         if [ -s "$B" ] && write6 "$B" off; then say "the map of 06 as it was before"; else fail "cannot put the lines of before back into $C6"; fi
     fi
     if [ "$F" = 0 ] && { [ -e "$UD" ] || [ -L "$UW" ]; }; then
-        rw; systemctl stop $U 2>/dev/null
-        rm -f "${UW:?}" "${UD:?}" && say "unit removed" || fail "cannot remove the unit"
-        rm -f "$T/nacu14-frame"; systemctl daemon-reload 2>/dev/null; fi
+        # what runs now stays until the next start: 06 takes its picture from it until then, without it the map would be gone
+        rw; rm -f "${UW:?}" "${UD:?}" && say "unit removed; it runs on until the reboot" || fail "cannot remove the unit"
+        systemctl daemon-reload 2>/dev/null; fi
 else
     # the numbers: ours, until somebody changes them
     if [ ! -f "$D/numbers" ] || [ "$CAR" != "$WAS" ] || cmp -s "$D/numbers" "$D/numbers.was"; then cp "$NUMB" "$D/numbers" && cp "$NUMB" "$D/numbers.was" || fail "cannot write $D/numbers"; fi

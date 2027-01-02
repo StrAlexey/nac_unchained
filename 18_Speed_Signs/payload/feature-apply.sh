@@ -1,7 +1,7 @@
 #!/bin/sh
-# 18 Speed signs: puts its unit in place and the name of its picture into EXTRA in the settings of feature 06; SHOW=0 in ./config or a
-# file DISABLED here takes both back. Run at every start by the framework, by hand after a change; --status only shows; --fits: can it
-# be installed? No file of the firmware and no program of 06 or 14 is changed.
+# 18 Speed signs: puts its unit in place and the name of its picture into EXTRA in the settings of feature 06; a file
+# DISABLED here takes both back. SHOW=0 in ./config is for the program alone: the map goes on through it, without signs.
+# Run at every start by the framework, by hand after a change; --status only shows; --fits: can it be installed? No file of the firmware and no program of 06 or 14 is changed.
 R=${NACU_ROOT:-}; T=${NACU_TMP:-/tmp}; D=$R/opt/nac-unchained/features/18-speed-signs; U=nacu18-signs.service; S=$R/etc/systemd/system
 UD=$S/$U; UW=$S/multi-user.target.wants/$U; D6=$R/opt/nac-unchained/features/06-aa-cluster-map; C6=$D6/config
 W="--frame-file /tmp/nacu18-frame"; F=0; changed=0
@@ -20,12 +20,12 @@ if [ "$1" = --fits ]; then
     say "room in /opt: $((room / 1024)) MB free, this takes $(((need - have / 1024) / 1024 + 1)) MB"
     exit 0
 fi
-SHOW=1; v=$(sed -n 's/^SHOW=\([01]\)[[:space:]]*$/\1/p' "$D/config" 2>/dev/null | tail -n 1); [ -n "$v" ] && SHOW=$v
-[ -e "$D/DISABLED" ] && SHOW=0
+ON=1; [ -e "$D/DISABLED" ] && ON=0
 if [ "$1" = --status ]; then
-    if [ "$SHOW" = 0 ]; then say "switched off"; elif ! six; then say "!! feature 06 is not installed: nothing to show"
+    if [ "$ON" = 0 ]; then say "switched off"; elif ! six; then say "!! feature 06 is not installed: nothing to show"
     elif last && cmp -s "$D/$U" "$UD" && [ -L "$UW" ]; then say "on: 06 takes our picture; $("$D/nacu18-signs" --check "$D/signs.base" 2>/dev/null || echo "!! the base of signs cannot be read")"
     else say "!! not in place: sh $D/feature-apply.sh"; fi
+    [ "$ON" = 1 ] && grep -q '^SHOW=0' "$D/config" 2>/dev/null && say "SHOW=0: the map goes on without signs"
     say "running: $(pidof nacu18-signs || echo no)"; [ -f "$T/nacu18-signs.log" ] && tail -n 3 "$T/nacu18-signs.log"
     exit 0
 fi
@@ -44,12 +44,12 @@ write6() {      # write6 on|off: our word at the end of EXTRA, or nowhere; every
         [ -s "$C6.nacu18.t" ] && grep -q '^CONFIG_VERSION=3' "$C6.nacu18.t" && cat "$C6.nacu18.t" > "$C6.nacu18" && cmp -s "$C6.nacu18.t" "$C6.nacu18" && mv -f "$C6.nacu18" "$C6"
     w6=$?; rm -f "$C6.nacu18" "$C6.nacu18.t"; [ "$w6" = 0 ] && changed=1; return $w6
 }
-if [ "$SHOW" = 0 ]; then
+if [ "$ON" = 0 ]; then
     if word; then if write6 off; then say "06 takes the picture of before again"; else fail "cannot take our word out of $C6"; fi; fi
     if [ "$F" = 0 ] && { [ -e "$UD" ] || [ -L "$UW" ]; }; then
-        rw; systemctl stop $U 2>/dev/null
-        rm -f "${UW:?}" "${UD:?}" && say "unit removed" || fail "cannot remove the unit"
-        rm -f "$T/nacu18-frame" "$T/nacu18-frame.own"; systemctl daemon-reload 2>/dev/null; fi
+        # what runs now stays until the next start: 06 takes its picture from it until then, without it the map would be gone
+        rw; rm -f "${UW:?}" "${UD:?}" && say "unit removed; until the reboot the map goes on without signs" || fail "cannot remove the unit"
+        systemctl daemon-reload 2>/dev/null; fi
 else
     chmod 755 "$D/nacu18-signs" 2>/dev/null; new=0
     if ! "$D/nacu18-signs" --check "$D/signs.base" > /dev/null 2>&1; then

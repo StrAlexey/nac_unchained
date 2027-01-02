@@ -77,6 +77,8 @@ ok('the sign comes, %d'%expect,b is not None,str(b)+' after %.1f s; '%(time.time
 time.sleep(1.2); txt=open(J('log')).read(); ok('the limit is the one of the road',': %d'%expect in txt); ok('no position in the log','54.' not in txt and '25.0' not in txt)
 log('cluster view now: window (366x260); CarPlay, the cut 136,24,520,370 -> 360x256 at 0,2'); time.sleep(.5); b=box(a); ok('small map: inside its cut',b and b[0]>=136 and b[2]<656 and b[1]>=24 and b[3]<394,b)
 cfg(SHOW=0); time.sleep(2.6); a.show(); time.sleep(.1); ok('SHOW=0: the picture as it was',same(a)); cfg(); time.sleep(2.6); ok('SHOW=1 again',box(a) is not None)
+open(J('DISABLED'),'w').close(); time.sleep(2.6); a.show(); time.sleep(.1); ok('DISABLED while it runs: the map goes on, no sign',same(a)); os.remove(J('DISABLED')); time.sleep(2.6); ok('on again',box(a) is not None)
+os.rename(J('cfg'),J('cfg.away')); time.sleep(2.6); a.show(); time.sleep(.1); ok('the folder removed while it runs: the map goes on, no sign',same(a)); cfg(); time.sleep(2.6); ok('there again',box(a) is not None)
 log('cluster view now: full (800x314); CarPlay, the cut 0,94,800,314 -> 800x314 at 0,0')
 mode[0]='silent'; time.sleep(8.5); a.show(); time.sleep(.1); ok('no answers for 8 s: no sign',same(a)); mode[0]='error'; time.sleep(1); ok('the service refuses: alive',p.poll() is None); mode[0]='junk'; time.sleep(11); ok('rubbish on the bus: alive, asks again',p.poll() is None and conns[0]>1,conns[0]); mode[0]='ok'
 pos[:]=cam[0]; time.sleep(5.5); drive(9,cam); hs=[]; t=time.time()
